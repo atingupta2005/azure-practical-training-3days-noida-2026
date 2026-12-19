@@ -84,7 +84,7 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 
 > **Where you run this:** Azure Portal (Azure SQL Database → Query editor)
 
-Open your assigned SQL database (`$Db`) in the **Azure Portal → Query editor** and sign in with your Entra user.
+Open your assigned SQL database (`$Db`) in the **Azure Portal → Query editor** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
 
 1. First check that you are in the right database:
    ```sql

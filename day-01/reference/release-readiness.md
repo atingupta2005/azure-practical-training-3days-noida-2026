@@ -1,11 +1,12 @@
-# Release readiness (M04)
+# Release Readiness (`M04`)
 
-Trainer supplies both ZIP files in `modern-app/artifacts/` and their SHA256 hashes through the approved classroom channel. From the Day 1 directory:
+Your trainer supplies `orderdesk-v1.zip` and `orderdesk-v2.zip` (or you can build them locally using `day-01/modern-app/Build-Releases.ps1`) along with their SHA256 hashes. From `day-01/modern-app/`:
 
 ```powershell
-Get-FileHash ./modern-app/artifacts/orderdesk-v1.zip -Algorithm SHA256
-Get-FileHash ./modern-app/artifacts/orderdesk-v2.zip -Algorithm SHA256
+Get-FileHash ./artifacts/orderdesk-v1.zip -Algorithm SHA256
+Get-FileHash ./artifacts/orderdesk-v2.zip -Algorithm SHA256
 ```
-Compare both hashes with the trainer values. Missing files or a mismatch: stop, request a replacement. This is part of the existing deployment preparation, not an additional lab. ZIPs are not bundled in this draft because the .NET build has not run.
 
-For each modern release: record health, version and orders 101/102 with statuses Ready/Pending. For IIS: check local and probe responses contain the exact expected version. The final state must be V1 for both applications.
+Compare both hashes with the approved values before deploying.
+
+For each modern release (`v1` → `v2` → `v1`), record `/health` and `/api/orders` (`101 Ready`, `102 Pending`). For IIS on `grp0X-iis`, verify both localhost and `Client Test VM (shared-probe)` responses show the expected release. Both applications must end Day 1 on **`v1`**.
