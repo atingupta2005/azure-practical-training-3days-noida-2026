@@ -260,20 +260,21 @@ With our network working, let's solve a common security problem: how does an app
 
 The answer is **Managed Identity**. First, we will check what our own user account is allowed (and blocked) from reading using **RBAC (Role-Based Access Control)**. Then we will turn on a Managed Identity for the IIS Target VM and use it to read a private blob.
 
-### 1. Check allowed vs denied access
+### 1. Check allowed vs read-only access
 
 > **Where you run this:** Azure Portal
 
-1. Open your group's resource group (`$RG`) → **Access control (IAM)** → **View my access** to inspect your role and scope.
-2. Search for `$DeniedRG` (another group's isolated resource group) in **Resource groups**—confirm you cannot open or view it, proving RBAC isolates teams.
+1. Open your group's resource group (`$RG`, e.g. `grp01-rg`) → **Access control (IAM)** → **View my access**. You should see **Contributor** (you can view and edit resources here).
+2. Now open another group's resource group (`$DeniedRG`, e.g. `grp02-rg`) → **Access control (IAM)** → **View my access**. You can **see** their resources (`Reader`), but if you try to add a tag or create a resource in `$DeniedRG`, Azure blocks you with an authorization error—proving RBAC isolates write access per group.
 
 <details>
-<summary>Optional: Check allowed vs denied access using Azure CLI</summary>
+<summary>Optional: Check allowed vs read-only access using Azure CLI</summary>
 
 ```powershell
 az account show --query '{user:user.name,tenant:tenantId}' -o table
 az group show -n $RG --query id -o tsv
-az group show -n $DeniedRG --query id -o tsv
+# Trying to create a tag or NSG in another group's RG should fail with AuthorizationFailed:
+az network nsg create -g $DeniedRG -n test-denied-nsg -l $Region
 ```
 
 </details>
