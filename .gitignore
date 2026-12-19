@@ -1,3 +1,5 @@
+general-info.md
+
 # OS & Editor
 .DS_Store
 Thumbs.db
@@ -31,6 +33,7 @@ obj/
 *.pptx
 *.docx
 *.pdf
+general-info.md
 secrets.json
 local.settings.json
 *.private.*

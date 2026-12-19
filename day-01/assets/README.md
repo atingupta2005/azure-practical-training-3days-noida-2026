@@ -1,0 +1,15 @@
+# Day 1 Assets
+
+Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`).
+
+| File | Purpose |
+|---|---|
+| `M01.png` | Module 1 (Azure Fundamentals) overview diagram |
+| `M02.png` | Module 2 (Networking) overview diagram |
+| `M03.png` | Module 3 (Identity & Access) overview diagram |
+| `M04.png` | Module 4 (Application Hosting) overview diagram |
+| `network-map.png` | VNet, target/probe subnets, NSG, and Private DNS flow |
+| `identity-map.png` | Entra ID, RBAC, and VM Managed Identity flow |
+| `release-map.png` | Modern App Service and Legacy IIS V1/V2/rollback flow |
+| `START.png` | Day 1 starting baseline diagram |
+| `WRAP.png` | Day 1 completion & handoff diagram |
