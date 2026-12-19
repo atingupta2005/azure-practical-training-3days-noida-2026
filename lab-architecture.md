@@ -2,6 +2,8 @@
 
 Welcome! Before running any labs, this guide gives you the **big picture** of our 3-day Azure playground: **what resources exist**, **who creates them**, **how they connect**, and **how all 5 members in each group work together**.
 
+> **Browser Login Tip:** Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) and sign in with your assigned `userXX@attt21.onmicrosoft.com` account so personal or work sessions do not interfere.
+
 ---
 
 ## 1. The Big Picture (At a Glance)
@@ -60,7 +62,7 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 | Name in Azure | Plain-English Role | Who Uses It? | When Is It Used? |
 |---|---|---|---|
 | **Azure Bastion** (`shared-bastion`) | **The secure doorway.** Lets you open a VM's Windows desktop right inside your Azure Portal browser over HTTPS (`443`)—no public IPs on VMs and no RDP port `3389` from your laptop. | All 4 groups | Day 1 (`M02`, `M03`, `M04`) |
-| **Shared VNet** (`shared-vnet`, `10.40.0.0/16`) | **The private highway.** Connects `AzureBastionSubnet`, the `probe` subnet (`shared-probe`), and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) inside one private network so `shared-bastion` and `shared-probe` can reach every group's IIS VM over private IPs without needing 4 separate Bastions or VNet peering. | All 4 groups | Day 1 (`M02`–`M04`) |
+| **Shared VNet** (`shared-vnet`, `10.40.0.0/16`) | **The private highway.** Connects `AzureBastionSubnet`, the `probe` subnet (`shared-probe`), and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) inside one private network so Bastion and `shared-probe` can reach every group's IIS VM over private IPs inside one unified VNet. | All 4 groups | Day 1 (`M02`–`M04`) |
 | **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
 | **Group IIS Web Server VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 
