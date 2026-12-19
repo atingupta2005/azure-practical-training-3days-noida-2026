@@ -11,7 +11,7 @@ pipeline {
   QA_URL = 'REPLACE'
  }
  stages {
-  stage('Build') { steps { sh 'rm -rf build-output && rm -f orderdesk-v3.zip orderdesk-v3.sha256 release-evidence.txt app.log && dotnet publish 05_Source_Code/Integrated/OrderDesk.csproj -c Release -o build-output' } }
+  stage('Build') { steps { sh 'rm -rf build-output && rm -f orderdesk-v3.zip orderdesk-v3.sha256 release-evidence.txt app.log && dotnet publish day-02/integrated-app/OrderDesk.csproj -c Release -o build-output' } }
   stage('Test and quality gate') { steps { sh '''
     set -eu
     # Fail before starting if another process occupies the learner's test port.
@@ -27,7 +27,7 @@ pipeline {
     done
     test "$ready" = true
     if [ "$FAIL_GATE" = true ]; then extra=--force-fail; else extra=; fi
-    python3 05_Source_Code/Testing/smoke.py http://127.0.0.1:5180 --stub $extra
+    python3 shared/testing/smoke.py http://127.0.0.1:5180 --stub $extra
   ''' } }
   stage('Deploy QA') { steps { sh '''
     set -eu
@@ -44,7 +44,7 @@ pipeline {
   stage('Smoke') { steps { sh '''
     set -eu
     for i in $(seq 1 8); do
-      if python3 05_Source_Code/Testing/smoke.py "$QA_URL"; then exit 0; fi
+      if python3 shared/testing/smoke.py "$QA_URL"; then exit 0; fi
       sleep 5
     done
     echo 'HOLD: cloud regression failed after bounded retries' >&2

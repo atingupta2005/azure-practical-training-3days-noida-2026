@@ -1,12 +1,12 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][ValidateSet('Error','Delay','Dependency')][string]$Scenario)
 $ErrorActionPreference='Stop'
-$root=Split-Path $PSScriptRoot -Parent
-. "$root/day-02/learner-day01.ps1"
-. "$root/day-02/learner-day23.ps1"
-& "$root/day-02/Test-QATarget.ps1"
+$repoRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+. "$repoRoot/shared/env/learner-day01.ps1"
+. "$repoRoot/shared/env/learner-day23.ps1"
+& "$repoRoot/shared/env/Test-QATarget.ps1"
 function SetLab([string]$key,[string]$value){
-    & "$root/day-02/Test-QATarget.ps1"
+    & "$repoRoot/shared/env/Test-QATarget.ps1"
     & az webapp config appsettings set -g $QaRG -n $QaApp --settings "$key=$value" -o none
     if($LASTEXITCODE -ne 0){throw "Setting update failed: $key"}
 }
@@ -28,7 +28,7 @@ function WaitFault([string]$path){
     return $false
 }
 # Smoke writes output separately; exit status is authoritative.
-& python "$root/05_Source_Code/Testing/smoke.py" $QaUrl
+& python "$repoRoot/shared/testing/smoke.py" $QaUrl
 if($LASTEXITCODE -ne 0){throw 'Baseline failed; no changes made'}
 $key='LAB_DEFECT';$good='false';$bad='true';$path='/api/orders'
 if($Scenario -eq 'Delay'){$key='LAB_DELAY'}
@@ -56,7 +56,7 @@ try {
             Start-Sleep 5
         }
         if(!$observed){throw 'Delay not observed within window'}
-        & python "$root/05_Source_Code/Testing/load.py" $QaUrl
+        & python "$repoRoot/shared/testing/load.py" $QaUrl
         if($LASTEXITCODE -ne 0){throw 'Delay test had errors'}
     } else {
         if(!(WaitFault $path)){throw 'Expected dependency failure with healthy V3 not observed'}
@@ -68,7 +68,7 @@ try {
     if($LASTEXITCODE -ne 0 -or $confirmed -ne $good){throw 'HOLD: restored setting not confirmed'}
     $restored=$false
     for($i=0;$i -lt 12;$i++){
-        & python "$root/05_Source_Code/Testing/smoke.py" $QaUrl
+        & python "$repoRoot/shared/testing/smoke.py" $QaUrl
         if($LASTEXITCODE -eq 0){$restored=$true;break}
         Start-Sleep 5
     }
