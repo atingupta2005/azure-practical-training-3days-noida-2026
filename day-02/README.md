@@ -1,3 +1,5 @@
+[Course Overview](../README.md) · [Day 1](../day-01/) · [Day 2](../day-02/) · [Day 3](../day-03/) · [Shared Tools](../shared/)
+
 # Day 2 — Data, configuration and automation
 
 **7 hours | Four mandatory labs | OrderDesk V3**
@@ -5,7 +7,7 @@
 ## Start here
 
 **Execution map:** Day 2: use the same PowerShell 7 package root; SQL editor only for database scripts; Terraform in its private directory; Jenkins UI for job runs; return to root before testing.
-Extract your own copy of the ZIP into a private working directory. Open PowerShell 7 in the **Day02_03** directory (the directory containing `day-02`, `day-03` and `05_Source_Code`). The trainer supplies filled copies of both templates, without passwords. Do not reuse another learner’s Terraform state. Day 1 app must be healthy at V1 before starting; trainer retains its rollback ZIP. Day 2 changes only the modern application, not IIS.
+Extract your own copy of the ZIP into a private working directory. Open PowerShell 7 in the **day-02** directory (the directory containing `day-02`, `day-03` and `05_Source_Code`). The trainer supplies filled copies of both templates, without passwords. Do not reuse another learner’s Terraform state. Day 1 app must be healthy at V1 before starting; trainer retains its rollback ZIP. Day 2 changes only the modern application, not IIS.
 
 ```powershell
 $CourseRoot = (Get-Location).Path

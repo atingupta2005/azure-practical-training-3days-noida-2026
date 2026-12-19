@@ -1,10 +1,12 @@
+[Course Overview](../README.md) · [Day 1](../day-01/) · [Day 2](../day-02/) · [Day 3](../day-03/) · [Shared Tools](../shared/)
+
 # Day 3 — QA, monitoring and release readiness
 **7 hours | Four mandatory labs | Use the Day 2 QA application only**
 
 ## Start here
 
-**Execution map:** Day 3: use Day02_03 package root; Azure Portal Logs for KQL; same QA app, no new state. Do not modify the Day 1 app.
-Extract and retain the same Day02_03 working folder used on Day 2. Open PowerShell 7 in its root. Do not create a new Terraform state or use the Day 1 app. Trainer supplies a known-good QA application, telemetry and the successful Jenkins build. Every required task has a checkpoint. The Python QA utilities validate the format of an HTTPS base origin (no path, query, credentials or nonstandard port); they do not independently verify learner ownership. Always use the URL verified by Test-QATarget.ps1; the Jenkins stub is restricted to its explicit loopback address. HTTP redirects are treated as failures by the API tests. Browser navigation checks the final origin, blocks off-origin routed requests and rejects routed HTTP redirects. Service workers are blocked in this simple test. These are test safeguards, not a substitute for network isolation. These checks do not replace the Azure target verification or network isolation. Optional activities are in `optional/day-03.md`.
+**Execution map:** Day 3: run commands from **day-03/**; Azure Portal Logs for KQL; same QA app, no new state. Do not modify the Day 1 app.
+Retain your Terraform state and environment from Day 2, and open PowerShell 7 in **day-03/**. Do not create a new Terraform state or use the Day 1 app. Trainer supplies a known-good QA application, telemetry and the successful Jenkins build. Every required task has a checkpoint. The Python QA utilities validate the format of an HTTPS base origin (no path, query, credentials or nonstandard port); they do not independently verify learner ownership. Always use the URL verified by Test-QATarget.ps1; the Jenkins stub is restricted to its explicit loopback address. HTTP redirects are treated as failures by the API tests. Browser navigation checks the final origin, blocks off-origin routed requests and rejects routed HTTP redirects. Service workers are blocked in this simple test. These are test safeguards, not a substitute for network isolation. These checks do not replace the Azure target verification or network isolation. Optional activities are in `optional/day-03.md`.
 
 ```powershell
 . ../shared/env/learner-day01.ps1
