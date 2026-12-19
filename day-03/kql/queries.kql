@@ -1,0 +1,10 @@
+// Application Insights Logs context (classic table aliases)
+requests | where timestamp > ago(30m) | project timestamp, name, resultCode, success, duration, operation_Id | order by timestamp desc
+// Run separately
+requests | where timestamp > ago(30m) | where success == false | project timestamp, name, resultCode, operation_Id
+// Run separately
+requests | where timestamp > ago(30m) | summarize count(), avg(duration), percentile(duration,95) by name
+// Run separately
+exceptions | where timestamp > ago(30m) | project timestamp, type, outerMessage, operation_Id
+// Run separately
+// Workspace context uses AppRequests, AppExceptions etc.; use workbook/table schema shown in portal.

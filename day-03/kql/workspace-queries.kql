@@ -1,0 +1,20 @@
+// Log Analytics workspace context. Run each block separately.
+// Replace the resource ID with the assigned Application Insights resource ID.
+AppRequests
+| where _ResourceId =~ "REPLACE-APP-INSIGHTS-RESOURCE-ID" and TimeGenerated > ago(30m)
+| project TimeGenerated, Name, ResultCode, Success, DurationMs, OperationId
+| order by TimeGenerated desc
+
+AppRequests
+| where _ResourceId =~ "REPLACE-APP-INSIGHTS-RESOURCE-ID" and TimeGenerated > ago(30m)
+| where Success == false
+| project TimeGenerated, Name, ResultCode, OperationId
+
+AppRequests
+| where _ResourceId =~ "REPLACE-APP-INSIGHTS-RESOURCE-ID" and TimeGenerated > ago(30m)
+| summarize sampledRows=count(), avgMs=avg(DurationMs), p95Ms=percentile(DurationMs,95) by Name
+
+AppExceptions
+| where _ResourceId =~ "REPLACE-APP-INSIGHTS-RESOURCE-ID" and TimeGenerated > ago(30m)
+| where OperationId == "REPLACE-OPERATION-ID"
+| project TimeGenerated, ExceptionType, OuterMessage, OperationId

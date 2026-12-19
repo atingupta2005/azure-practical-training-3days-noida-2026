@@ -1,0 +1,12 @@
+# Python cache & local environment
+__pycache__/
+*.pyc
+.env
+*.pfx
+*.pem
+*.key
+*.ppt
+*.pptx
+secrets.json
+local.settings.json
+_*/

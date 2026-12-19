@@ -1,0 +1,55 @@
+pipeline {
+ // Trainer supplies an isolated, single-executor learner agent (private Azure CLI context).
+ agent { label 'REPLACE_WITH_ASSIGNED_AGENT_LABEL' }
+ options { disableConcurrentBuilds() }
+ parameters { booleanParam(name: 'FAIL_GATE', defaultValue: false, description: 'Training negative control') }
+ environment {
+  QA_SUBSCRIPTION = 'REPLACE'
+  QA_TENANT = 'REPLACE'
+  QA_RG = 'REPLACE'
+  QA_APP = 'REPLACE'
+  QA_URL = 'REPLACE'
+ }
+ stages {
+  stage('Build') { steps { sh 'rm -rf build-output && rm -f orderdesk-v3.zip orderdesk-v3.sha256 release-evidence.txt app.log && dotnet publish 05_Source_Code/Integrated/OrderDesk.csproj -c Release -o build-output' } }
+  stage('Test and quality gate') { steps { sh '''
+    set -eu
+    # Fail before starting if another process occupies the learner's test port.
+    python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",5180)); s.close()'
+    DATA_MODE=stub ASPNETCORE_URLS=http://127.0.0.1:5180 dotnet build-output/OrderDesk.dll --contentRoot "$PWD/build-output" > app.log 2>&1 &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+    ready=false
+    for i in $(seq 1 30); do
+      kill -0 "$pid" || { cat app.log; exit 1; }
+      if curl -fsS http://127.0.0.1:5180/health; then ready=true; break; fi
+      sleep 1
+    done
+    test "$ready" = true
+    if [ "$FAIL_GATE" = true ]; then extra=--force-fail; else extra=; fi
+    python3 05_Source_Code/Testing/smoke.py http://127.0.0.1:5180 --stub $extra
+  ''' } }
+  stage('Deploy QA') { steps { sh '''
+    set -eu
+    test "$(az account show --query id -o tsv)" = "$QA_SUBSCRIPTION"
+    test "$(az account show --query tenantId -o tsv)" = "$QA_TENANT"
+    test "https://$(az webapp show -g "$QA_RG" -n "$QA_APP" --query defaultHostName -o tsv)" = "$QA_URL"
+    test "$(az webapp show -g "$QA_RG" -n "$QA_APP" --query tags.environment -o tsv)" = training-qa
+    rm -f orderdesk-v3.zip
+    (cd build-output && zip -qr ../orderdesk-v3.zip .)
+    sha256sum orderdesk-v3.zip > orderdesk-v3.sha256
+    printf 'BUILD_NUMBER=%s\nCOMMIT=%s\n' "$BUILD_NUMBER" "$(git rev-parse HEAD)" > release-evidence.txt
+    az webapp deploy -g "$QA_RG" -n "$QA_APP" --src-path orderdesk-v3.zip --type zip
+  ''' } }
+  stage('Smoke') { steps { sh '''
+    set -eu
+    for i in $(seq 1 8); do
+      if python3 05_Source_Code/Testing/smoke.py "$QA_URL"; then exit 0; fi
+      sleep 5
+    done
+    echo 'HOLD: cloud regression failed after bounded retries' >&2
+    exit 1
+  ''' } }
+ }
+ post { success { archiveArtifacts artifacts: 'orderdesk-v3.zip,orderdesk-v3.sha256,release-evidence.txt', fingerprint: true } }
+}

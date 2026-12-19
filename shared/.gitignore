@@ -1,0 +1,7 @@
+# Python cache & local environment copies
+__pycache__/
+*.pyc
+learner-day01.ps1
+learner-day23.ps1
+.env
+_*/

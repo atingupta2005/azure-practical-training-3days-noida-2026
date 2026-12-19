@@ -1,0 +1,22 @@
+# Build outputs, Python cache & Terraform local state
+bin/
+obj/
+__pycache__/
+*.pyc
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.auto.tfvars
+!*.auto.tfvars.example
+
+# Local environment & secrets
+.env
+*.pfx
+*.pem
+*.key
+*.ppt
+*.pptx
+secrets.json
+local.settings.json
+_*/

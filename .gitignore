@@ -1,0 +1,41 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# .NET build outputs
+bin/
+obj/
+
+# Terraform state & local variables
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.auto.tfvars
+!*.auto.tfvars.example
+
+# Local environment, secrets & binaries
+.env
+*.pfx
+*.pem
+*.key
+*.ppt
+*.pptx
+*.docx
+*.pdf
+secrets.json
+local.settings.json
+*.private.*
+*private*.csv
+learner-env.ps1
+learner-day01.ps1
+learner-day23.ps1
+_*/

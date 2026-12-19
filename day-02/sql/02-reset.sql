@@ -1,0 +1,6 @@
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DELETE FROM dbo.Orders;
+INSERT INTO dbo.Orders(Id,Status) VALUES (101,'Ready'),(102,'Pending');
+COMMIT;
+SELECT Id,Status FROM dbo.Orders ORDER BY Id;

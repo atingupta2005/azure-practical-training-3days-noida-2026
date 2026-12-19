@@ -1,0 +1,2 @@
+# Legacy application
+These are two ASP.NET Web Forms source-deployment folders targeting .NET Framework 4.8. IIS dynamically compiles the ASPX on first request. Trainer must validate Windows/IIS features and dedicated application pool, site binding and folder ACLs. No Visual Studio required. Copy both folders onto target VM at C:\OrderDeskLab\v1 and v2; do not modify any other IIS site. Test both and revert to baseline before class. No live IIS test performed here.

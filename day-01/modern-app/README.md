@@ -1,0 +1,2 @@
+# Modern API source (Day 1)
+Trainer: verify .NET 10 SDK and App Service runtime availability. From this folder run `pwsh -File ./Build-Releases.ps1`; artifacts appear in `artifacts/`. Publish output, not project source, is zipped at archive root. Run local `dotnet run` and check `/health`, `/api/orders`, `/` before Azure deployment. Build script has not been executed here. Deliver both built ZIP files to learners before M04. Day 2 integrations are supplied separately in the integrated v3 application; do not substitute v3 for Day 1 releases.

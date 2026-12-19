@@ -1,0 +1,13 @@
+# Build outputs & local environment
+bin/
+obj/
+.env
+*.pfx
+*.pem
+*.key
+*.ppt
+*.pptx
+secrets.json
+local.settings.json
+learner-env.ps1
+_*/

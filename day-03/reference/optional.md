@@ -1,0 +1,2 @@
+# Optional Day 3 practice
+After core completion only. M09: compare two already captured test runs; calculate error percentage. M10: group existing request rows by result code in own resource; no additional fault injection. M11: compare process health and dependency results from captured evidence. M12: peer-review another participant’s sanitized release evidence, without accessing their Azure resources.

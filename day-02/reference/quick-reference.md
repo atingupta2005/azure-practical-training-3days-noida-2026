@@ -1,0 +1,2 @@
+# Quick reference
+Blob container = object namespace; SQL database = relational data. Migration changes schema; reset restores known test records. Managed identity obtains tokens, but still needs data permissions. App setting = configuration; Key Vault reference = indirection to secret. Never print all settings. Terraform init prepares providers, validate checks syntax, plan previews, apply executes reviewed plan; state maps managed resources. Jenkins build produces artifacts; test failure must block deployment. Smoke test verifies deployed dependencies.

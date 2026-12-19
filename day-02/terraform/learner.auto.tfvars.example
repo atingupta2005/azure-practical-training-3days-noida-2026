@@ -1,0 +1,4 @@
+subscription_id = "REPLACE"
+resource_group = "REPLACE"
+region = "REPLACE"
+qa_name = "REPLACE"
