@@ -55,6 +55,10 @@ Number yourselves **Member 1–5** in your group (`user01`–`user05` in Group 1
 
 ![M01 Azure Fundamentals](assets/M01.png)
 
+> **What each student does in M01:**
+> - **All 5 Members (Individual):** Sign in to Azure Portal with your own `userXX@attt21.onmicrosoft.com` account, inspect your group's `grp0X-rg`, create your own NSG (`grp0X-<user>-nsg`), and add the `lab=day01` tag.
+> - **Optional:** Run the Cloud Shell / PowerShell check to compare Portal vs. CLI.
+
 Before we touch any servers or networks, we need to make sure we are working in the right Azure account and folder—just like checking you are logged into the right environment before making a change at work.
 
 In Azure, your **Tenant** is the company directory, your **Subscription** is the billing boundary, and a **Resource Group** is the folder that holds related resources. Whether you click in the **Azure Portal**, run **Azure CLI (`az`)**, or use **Azure PowerShell (`Az`)**, all three talk to the exact same Azure Resource Manager behind the scenes.
@@ -140,6 +144,12 @@ Keep all resources created in M01—we need the NSG in M02.
 
 ![M02 Azure Networking](assets/M02.png)
 ![Network Architecture](assets/network-map.png)
+
+> **What each student does in M02:**
+> - **All 5 Members (Individual):** Create your own Practice VNet (`grp0X-<user>-vnet`).
+> - **Member 1 (Driver):** Add the `qa-lab` subnet, Private DNS record (`grp0X-iis`), and `allow-probe-http` / `deny-probe-http` NSG rules.
+> - **Member 2 & 3 (Portal & Network Watcher):** Verify the DNS A-record, NSG priority order, and run **Network Watcher → IP flow verify** before/during/after the deny rule.
+> - **Member 4 & 5 (Client Test & Evidence):** Observe/run `Resolve-DnsName` + `Test-NetConnection` on `shared-probe` and record all 3 states in `reference/evidence.md`.
 
 Now that our account and NSG are ready, let's look at how machines talk to each other inside Azure.
 
@@ -259,6 +269,11 @@ Switch back to the **Client Test VM (Bastion)** and run `Test-NetConnection $Tar
 ![M03 Identity and Access](assets/M03.png)
 ![Identity Architecture](assets/identity-map.png)
 
+> **What each student does in M03:**
+> - **All 5 Members (Individual):** In Azure Portal, check **IAM → View my access** on your own `grp0X-rg` (`Contributor`) and another group's RG (`Reader`—confirm write is blocked).
+> - **Member 2 (Driver):** Confirm/enable System-Assigned Managed Identity on `grp0X-iis` and run the IMDS + Blob read check via **Azure Bastion**.
+> - **Member 1, 3, 4, 5:** Verify the VM's `Storage Blob Data Reader` role assignment in Portal IAM and record the `200` + `identity-ok` proof (never the token) in `reference/evidence.md`.
+
 With our network working, let's solve a common security problem: how does an application running on a VM read a private file in Azure Storage **without storing any password or access key in its config files**?
 
 The answer is **Managed Identity**. First, we will check what our own user account is allowed (and blocked) from reading using **RBAC (Role-Based Access Control)**. Then we will turn on a Managed Identity for the IIS Target VM and use it to read a private blob.
@@ -330,6 +345,11 @@ You should see `200` and `identity-ok`. If you get `403`, wait a minute for RBAC
 
 ![M04 Application Hosting](assets/M04.png)
 ![Release Architecture](assets/release-map.png)
+
+> **What each student does in M04:**
+> - **Member 3 (Driver):** Deploy `orderdesk-v1.zip` → `v2` → rollback `v1` on `grp0X-nd26-app`, and switch `OrderDeskLab` physical path (`v1` → `v2` → `v1`) on `grp0X-iis` via **Azure Bastion**.
+> - **Member 1 & 2 (Browser Testers):** Open `$AppUrl/health` and `$AppUrl/api/orders` in your browser after each deploy to confirm `v1` → `v2` → `v1`.
+> - **Member 4 & 5 (IIS & Evidence):** Verify IIS `http://localhost/Default.aspx` (on Bastion or `shared-probe`) and record all 6 release results in `reference/evidence.md`.
 
 Now we are ready to ship **OrderDesk**! In real companies, teams often maintain both **modern .NET** apps (hosted on **Azure App Service** where Azure manages the OS) and **older .NET Framework 4.8** apps (hosted on **Windows Server + IIS** where you manage the server).
 

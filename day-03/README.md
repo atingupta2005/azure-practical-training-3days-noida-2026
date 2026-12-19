@@ -48,6 +48,11 @@ See [expected outputs](reference/expected-outputs.md), [recovery guide](referenc
 
 ![M09 Azure Testing and QA](assets/m09.png)
 
+> **What each student does in M09:**
+> - **Member 1 (Driver):** Run `smoke.py $QaUrl` and the bounded 20-request `load.py $QaUrl`.
+> - **Member 2 & 3 (API & Browser Testers):** Check `$QaUrl`, `$QaUrl/health`, and `$QaUrl/api/orders` in browser and run `ui.py $QaUrl` (or observe via Bastion).
+> - **Member 4 & 5 (Metrics & Evidence):** Record `errors=0`, `mean_ms`, `max_ms`, and `observed_rps` in `reference/evidence.md`.
+
 Before we declare an app ready for users, checking `/health` is never enough—`/health` can say `ok` even while `/api/orders` or the web UI is broken! In this module, we run three layers of checks against our QA app: **API & integration**, **browser UI**, and a **short controlled load test**.
 
 ### 1. API and integration test (25 min)
@@ -99,6 +104,11 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 ![M10 Monitoring and Troubleshooting](assets/m10.png)
 
+> **What each student does in M10:**
+> - **Member 2 (Driver):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Error` and `-Scenario Delay` (one at a time).
+> - **Member 1 & 3 (Portal Monitor):** Watch **Application Insights → Failures & Performance** in real time during the `503` and `1.2s` delay windows.
+> - **Member 4 & 5 (KQL Analysts):** Run queries from `kql/queries.kql` in **Logs**, correlate `operation_Id`, and verify recovery with `smoke.py`.
+
 When a user reports *"the app is failing"* or *"the app feels slow"*, guessing is slow and risky. In this module, we capture a healthy baseline in **Application Insights**, trigger two reversible experiments (`Error` and `Delay`), and then use **KQL (Kusto Query Language)** to find the exact failing operation and root cause.
 
 ### 1. Inspect the healthy baseline (15 min)
@@ -148,6 +158,11 @@ if ($LASTEXITCODE -ne 0) { throw 'HOLD: monitoring experiment recovery not verif
 
 ![M11 Security and Resilience](assets/m11.png)
 
+> **What each student does in M11:**
+> - **Member 3 (Driver):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency` and verify recovery.
+> - **Member 1 & 2 (Security Auditors):** In Azure Portal, verify `HTTPS Only = On`, private Blob container, `Storage Blob Data Reader`, and `Key Vault Secrets User`.
+> - **Member 4 & 5 (Endpoint & Evidence):** Confirm `/health` stays `200` while `/api/document` returns `503`, then record `smoke.py` recovery.
+
 Now let's verify that our QA app follows **least-privilege security** and handles a broken dependency gracefully without crashing the entire process.
 
 ### 1. Review permissions and exposure (16 min)
@@ -177,6 +192,11 @@ This temporarily points `BLOB_URL` to a missing file, confirms `/api/document` r
 ## M12 — End-to-End Release Assessment (120 min)
 
 ![M12 End-to-End Assessment](assets/m12.png)
+
+> **What each student does in M12:**
+> - **Member 4 & 5 (Release & Fix Drivers):** Trigger the Jenkins deploy, apply the approved fix or rollback after diagnosis, and restore settings.
+> - **Member 1 & 2 (QA Regression):** Run initial and final `smoke.py`, `ui.py`, and browser checks on `$QaUrl`.
+> - **Member 3 (Diagnostics & Decision Lead):** Inspect Application Insights KQL + App Settings to pinpoint the injected defect and lead the group's **GO / HOLD** sign-off.
 
 Everything we practiced over the last 3 days comes together here. Your trainer will introduce an undisclosed, reversible defect into your group's QA environment **after** your initial regression passes. Coordinate inside your group of 5 (one **driver** runs the Jenkins deploy and fix/rollback while teammates inspect Application Insights, run `smoke.py`, and record evidence) to make an evidence-backed **GO** or **HOLD** decision.
 

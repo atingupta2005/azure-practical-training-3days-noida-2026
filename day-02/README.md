@@ -52,6 +52,11 @@ See [expected outputs](reference/expected-outputs.md), [recovery guide](referenc
 
 ![M05 Storage and Databases](assets/m05-board.png)
 
+> **What each student does in M05:**
+> - **Member 4 (Driver):** Upload `proof.txt` to `grp0Xnd26st`, run `01-migrate.sql` & `02-reset.sql` in SQL Query Editor, and deploy `orderdesk-v3.zip` + App Settings.
+> - **Member 1 & 2 (Data Verifiers):** Inspect `proof.txt` in Portal Storage Browser and verify `dbo.Orders` rows (`101 Ready`, `102 Pending`) after reset.
+> - **Member 3 & 5 (API & Evidence):** Test `$AppUrl/api/orders` and `$AppUrl/api/document` in browser, run `wait_readiness.py --phase data`, and log results in `reference/evidence.md`.
+
 Right now, OrderDesk returns hard-coded orders. In real life, orders live in a database and supporting documents live in object storage. In this module, we upload a sample document (`proof.txt`) to **Azure Blob Storage**, set up our `Orders` table in **Azure SQL**, and deploy **OrderDesk V3** so it reads from both using Managed Identity—no database passwords in connection strings!
 
 ### 1. Upload a document to Blob Storage
@@ -118,6 +123,11 @@ You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-doc
 ## M06 — Configuration and Secrets (60 min)
 
 ![M06 Configuration and Secrets](assets/m06-board.png)
+
+> **What each student does in M06:**
+> - **Member 4 (Driver):** Create `training-marker` in `grp0X-nd26-kv`, add `TRAINING_MARKER` Key Vault reference in App Service, then delete and restore it for the `503` test.
+> - **Member 1 & 3 (Portal & Config Verifiers):** Watch **Environment variables** for the green resolved checkmark and check `$AppUrl/api/config` (`200` → `503` → `200`).
+> - **Member 2 & 5 (Regression & Evidence):** Run `smoke.py $AppUrl` after restoration and record positive/negative/restored evidence.
 
 Our app now talks to SQL and Blob Storage, but applications also need secrets and feature settings. Instead of pasting secrets directly into App Service settings, we store them in **Azure Key Vault** and give App Service a **Key Vault reference** so it fetches the value securely using its Managed Identity.
 
@@ -197,6 +207,11 @@ python ../shared/testing/smoke.py $AppUrl
 
 ![M07 Terraform](assets/m07-board.png)
 
+> **What each student does in M07:**
+> - **Member 5 (Driver):** Copy `learner.auto.tfvars.example`, run `terraform init`, `plan`, `check_plan.py`, and `terraform apply`.
+> - **Member 1 & 2 (Plan Reviewers):** Review `terraform show` output and verify subscription, region, RG, `B1` SKU, and `training-qa` tag before `apply`.
+> - **Member 3 & 4 (Portal & Target Verifiers):** Verify the new QA App Service (`grp0X-nd26-qa`) and System-Assigned Identity in Azure Portal and run `Test-QATarget.ps1`.
+
 So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1. Instead of clicking through the Portal again, we use **Terraform** and a reusable module (`terraform/modules/qa/`) to build the QA App Service consistently.
 
 ### 1. Prepare variables, validate, and create a plan
@@ -251,6 +266,11 @@ Set-Location $CourseRoot
 ## M08 — Jenkins CI/CD Quality Gate (120 min)
 
 ![M08 Jenkins CI/CD](assets/m08-board.png)
+
+> **What each student does in M08:**
+> - **Member 5 (Driver):** Update `Jenkinsfile` environment variables and trigger the passing build (`FAIL_GATE=false`) and negative gate (`FAIL_GATE=true`).
+> - **Member 1 & 2 (Pipeline Observers):** Follow stage logs (`Build`, `Test and quality gate`, `Deploy QA`, `Smoke`) and confirm `Deploy QA` is skipped when `FAIL_GATE=true`.
+> - **Member 3 & 4 (Artifact & QA Testers):** Verify archived `orderdesk-v3.zip` + SHA256 fingerprint and test `$QaUrl/health` & `$QaUrl/api/orders` in browser.
 
 Now that our QA App Service exists, we want every code change to be built, tested, and verified automatically before it reaches QA. In this module, we use [jenkins/Jenkinsfile](jenkins/Jenkinsfile) to run a multi-stage pipeline and prove that a **failing quality gate stops a bad deployment**.
 
