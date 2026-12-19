@@ -74,17 +74,16 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 <details>
 <summary>Optional: Check context from Azure Cloud Shell / PowerShell 7</summary>
 
+*(First copy `scripts/learner-env.template.ps1` to `scripts/learner-env.ps1` and fill in your group's values.)*
+
 ```powershell
 . ./scripts/learner-env.ps1
 az login --tenant $Tenant
 az account set --subscription $Subscription
 az account show --query '{name:name,subscription:id,tenant:tenantId}' -o table
-Connect-AzAccount -Tenant $Tenant -ErrorAction Stop
-Set-AzContext -Subscription $Subscription -ErrorAction Stop
-./scripts/preflight.ps1
 ```
 
-Sample output:
+Expected output:
 ```text
 Name    Subscription                          Tenant
 ------  ------------------------------------  ------------------------------------
@@ -110,11 +109,22 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
    - Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
 
 <details>
-<summary>Optional: Create the NSG using Azure CLI</summary>
+<summary>Optional: Create and tag the NSG using Azure CLI</summary>
 
 ```powershell
 az network nsg create -g $RG -n $Nsg -l $Region --tags purpose=training
-az network nsg show -g $RG -n $Nsg --query id -o tsv
+az network nsg update -g $RG -n $Nsg --set tags.lab=day01 --query "{name:name, tags:tags}" -o json
+```
+
+Expected output:
+```json
+{
+  "name": "grp01-user03-nsg",
+  "tags": {
+    "lab": "day01",
+    "purpose": "training"
+  }
+}
 ```
 
 </details>
@@ -166,6 +176,8 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 > **Where you run this:** Azure Portal  
 > **Who does this:** **All 5 members** (each creates their own isolated `grp0X-<user>-vnet` + `qa-lab` subnet)
 
+*Why create a Practice VNet?* Think of this as your personal sandbox network so you can practice creating a VNet and non-overlapping subnets without touching `shared-vnet` (where Bastion and the live IIS VMs run). *(If your group is short on time, your trainer may mark this step optional.)*
+
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
 2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
 3. Click **Next** until the **IP addresses** tab:
@@ -176,11 +188,18 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 
 <details>
-<summary>Optional: Create the practice VNet and QA subnet using Azure CLI</summary>
+<summary>Optional: Create the practice VNet and qa-lab subnet using Azure CLI</summary>
 
 ```powershell
-az network vnet create -g $RG -n $PracticeVNet -l $Region --address-prefixes $PracticeCIDR --subnet-name practice --subnet-prefixes $PracticeSubnetCIDR
-az network vnet subnet create -g $RG --vnet-name $VNet -n qa-lab --address-prefixes $NewSubnetCIDR
+az network vnet create -g $RG -n $PracticeVNet -l $Region --address-prefixes 10.50.0.0/16 --subnet-name practice --subnet-prefixes 10.50.1.0/24
+az network vnet subnet create -g $RG --vnet-name $PracticeVNet -n qa-lab --address-prefixes 10.50.2.0/24 -o table
+```
+
+Expected output:
+```text
+AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNetworkPolicies    ProvisioningState    ResourceGroup
+---------------  ------  --------------------------------  -----------------------------------  -------------------  ---------------
+10.50.2.0/24     qa-lab  Disabled                          Enabled                              Succeeded            grp01-rg
 ```
 
 </details>
@@ -382,63 +401,43 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 
 ### Part A — Modern .NET 10 API on Azure App Service
 
-> **Where you run this:** Azure Portal + Azure Cloud Shell (or your laptop PowerShell 7)  
-> **Who does this:** **Member 3 (Driver)** runs `az webapp deploy` (`v1` → `v2` → `v1`); **All 5 members** test `$AppUrl/health` and `$AppUrl/api/orders` in their browser after each deploy
+> **Where you run this:** Azure Portal (Kudu Zip Push Deploy + Browser) — or optionally Azure Cloud Shell / CLI  
+> **Who does this:** **Member 3 (Driver)** deploys `v1` → `v2` → `v1`; **All 5 members** open `$AppUrl/health` and `$AppUrl/api/orders` in their browser after each deploy
 
-First, open your group's App Service (`$App`) in the **Azure Portal** → **Overview** and **Settings → Configuration** to confirm its URL (`$AppUrl`), **State = Running**, and Linux runtime (`DOTNETCORE:10.0`).
+First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **Azure Portal** → **Overview** (note the **Default domain**, e.g., `https://grp01-nd26-app.azurewebsites.net`) and **Settings → Configuration** to confirm **Status = Running** and Linux runtime (`DOTNETCORE:10.0`).
+
+#### Deploy V1 and verify (Azure Portal UI)
+1. In your App Service left menu, click **Development Tools → Advanced Tools** → click **Go →** (opens Kudu in a new tab).
+2. In Kudu's top menu, click **Tools → Zip Push Deploy**.
+3. Drag and drop **`orderdesk-v1.zip`** onto the deploy area and wait for the deployment to finish.
+4. Wait ~50–80 seconds for the Linux container to start, then open these URLs in your browser:
+   - `$AppUrl/health` → expected: `{"status":"ok","release":"v1"}`
+   - `$AppUrl/api/orders` → expected: `[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}]`
+
+#### Upgrade to V2, then roll back to V1 (Azure Portal UI)
+1. Repeat **Tools → Zip Push Deploy** with **`orderdesk-v2.zip`**, wait ~50–80 seconds, and verify `$AppUrl/health` returns `{"status":"ok","release":"v2"}`.
+2. Now practice a safe **rollback**: deploy **`orderdesk-v1.zip`** again via **Zip Push Deploy**, wait ~50–80 seconds, and confirm `$AppUrl/health` returns `{"status":"ok","release":"v1"}` and `/api/orders` still returns orders `101` and `102`.
 
 <details>
-<summary>Optional: Inspect the App Service using Azure CLI</summary>
+<summary>Optional: Deploy V1 → V2 → V1 and validate using Azure Cloud Shell / CLI</summary>
 
 ```powershell
-./scripts/preflight.ps1
-az webapp show -g $RG -n $App --query '{state:state,host:defaultHostName}' -o table
-az webapp config show -g $RG -n $App --query '{linuxRuntime:linuxFxVersion,windowsRuntime:netFrameworkVersion}'
+# Deploy V1
+az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
+./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
+
+# Upgrade to V2
+az webapp deploy -g $RG -n $App --src-path ./orderdesk-v2.zip --type zip
+./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v2
+
+# Roll back to V1
+az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
+./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
 ```
+
+> **Live Azure Tip:** On Linux App Service (`B1`), containers take ~50–80 seconds to restart after `az webapp deploy`, so `Test-OrderDeskRelease.ps1` polls `/health` up to 16 times (80s) until the new release appears.
 
 </details>
-
-#### Deploy V1 and verify
-Use **Azure Cloud Shell** (or your laptop) to deploy `orderdesk-v1.zip` (supplied by your trainer, or built locally with `modern-app/Build-Releases.ps1`), then open `$AppUrl/health` and `$AppUrl/api/orders` in your browser (or run `Test-OrderDeskRelease.ps1`).
-
-```powershell
-az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
-if ($LASTEXITCODE -ne 0) { throw "V1 deployment failed" }
-./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
-```
-
-> **Live Azure Tip:** On Linux App Service (`B1`), the container takes roughly **50–80 seconds** to restart after `az webapp deploy`. Always let `Test-OrderDeskRelease.ps1` poll `/health` until the expected release appears—checking too early (e.g., after 5 seconds) can still hit the previous container instance!
-
-Sample live output:
-```text
-status release
------- -------
-ok     v1
-
-id status
--- ------
-101 Ready
-102 Pending
-```
-
-#### Upgrade to V2, then roll back to V1
-```powershell
-az webapp deploy -g $RG -n $App --src-path ./orderdesk-v2.zip --type zip
-if ($LASTEXITCODE -ne 0) { throw "V2 deployment failed" }
-./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v2
-Invoke-RestMethod "$AppUrl/health"
-Invoke-RestMethod "$AppUrl/api/orders"
-```
-
-Once `v2` is confirmed, practice rolling back by redeploying the known-good `v1` package:
-
-```powershell
-az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
-if ($LASTEXITCODE -ne 0) { throw "V1 rollback failed" }
-./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
-Invoke-RestMethod "$AppUrl/health"
-Invoke-RestMethod "$AppUrl/api/orders"
-```
 
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
