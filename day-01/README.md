@@ -43,7 +43,7 @@ Number yourselves **Member 1–5** in your group (`user01`–`user05` in Group 1
 | Module | Driver (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
 |---|---|---|---|---|
 | **M01** | **Everyone** (individual) | Create your own `grp0X-<user>-nsg` & tags | Active subscription/tenant, NSG created, `lab=day01` tag | [M01](#lab-m01) |
-| **M02** | **Member 1** (shared DNS/NSG) + **Everyone** (`grp0X-<user>-vnet`) | Create own Practice VNet; verify NSG rules in Portal & Probe VM | Private DNS resolves, TCP 80 & HTTP 200 pass, NSG deny blocks TCP, then recovers | [M02](#lab-m02) |
+| **M02** | **Member 1** (shared DNS/NSG) + **Everyone** (`grp0X-<user>-vnet`) | Create own Practice VNet; verify NSG rules in Portal & Client Test VM | Private DNS resolves, TCP 80 & HTTP 200 pass, NSG deny blocks TCP, then recovers | [M02](#lab-m02) |
 | **M03** | **Member 2** (VM identity + IMDS) | Everyone checks Portal IAM (`Reader` vs `Contributor`) on `$RG` and `$DeniedRG` | Write denied on `$DeniedRG`, VM identity enabled, Blob read returns `identity-ok` | [M03](#lab-m03) |
 | **M04** | **Member 3** (App Service & IIS deploy) | Test `$AppUrl/health`, `$AppUrl/api/orders`, and IIS pages in browser | App Service & IIS both deploy `v1` → `v2` → roll back to `v1` | [M04](#lab-m04) |
 
@@ -163,9 +163,9 @@ az network vnet subnet create -g $RG --vnet-name $VNet -n qa-lab --address-prefi
 
 </details>
 
-### 2. Point Private DNS to the target VM and test from the Probe VM
+### 2. Point Private DNS to the target VM and test from the Client Test VM
 
-> **Where you run this:** Azure Portal, then **Azure VM (Probe VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**
 
 1. In the **Azure Portal**, search for **Private DNS zones** and open your group's zone (`$DnsZone`).
 2. Click **+ Record set**, enter Name = `orderdesk`, Type = `A`, IP address = your IIS Target VM's private IP (`$TargetIP`), and click **OK**.
@@ -182,9 +182,9 @@ az network private-dns record-set a show -g $RG -z $DnsZone -n orderdesk --query
 
 > **Switch to Azure VM — Client Test VM (`shared-probe` via Azure Bastion) or Network Watcher:**
 > Windows Server allows up to **2 concurrent Bastion/RDP sessions** on `shared-probe`, so your trainer will either run this on the projector or have 1 group driver connect at a time via **Azure Portal → Virtual machines → `shared-probe` → Connect → Bastion**. *(All 4 groups can also verify NSG Allow/Deny anytime in **Azure Portal → Network Watcher → IP flow verify**.)*
-> Never copy your Azure CLI login to the Probe VM.
+> Never copy your Azure CLI login to the Client Test VM.
 
-Let's verify three separate layers from the Probe VM: name resolution (`Resolve-DnsName`), TCP port 80 (`Test-NetConnection`), and HTTP response (`Invoke-WebRequest`).
+Let's verify three separate layers from the Client Test VM: name resolution (`Resolve-DnsName`), TCP port 80 (`Test-NetConnection`), and HTTP response (`Invoke-WebRequest`).
 
 ```powershell
 Resolve-DnsName $TargetDNS
@@ -216,7 +216,7 @@ az network vnet subnet update -g $RG --vnet-name $VNet -n $TargetSubnet --networ
 
 ### 4. Test an intentional block and recover
 
-> **Where you run this:** Azure Portal, then **Azure VM (Probe VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**
 
 Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall:
 
@@ -234,7 +234,7 @@ az network nsg rule list -g $RG --nsg-name $Nsg -o table
 
 </details>
 
-> **Switch to Azure VM — Probe VM (via Azure Bastion):**
+> **Switch to Azure VM — Client Test VM (via Azure Bastion):**
 > Run `Resolve-DnsName $TargetDNS` and `Test-NetConnection $TargetIP -Port 80`. Notice that **DNS still resolves**, but **TCP port 80 now fails** (`TcpTestSucceeded : False`). That proves DNS and firewall rules are completely separate layers!
 
 Now return to the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules**, select **`deny-probe-http`**, and click **Delete** to restore traffic.
@@ -248,7 +248,7 @@ az network nsg rule delete -g $RG --nsg-name $Nsg -n deny-probe-http
 
 </details>
 
-Switch back to the **Probe VM (Bastion)** and run `Test-NetConnection $TargetIP -Port 80` and `Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing`—both should pass again (`True` and `200`).
+Switch back to the **Client Test VM (Bastion)** and run `Test-NetConnection $TargetIP -Port 80` and `Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing`—both should pass again (`True` and `200`).
 
 ---
 
@@ -396,7 +396,7 @@ Invoke-RestMethod "$AppUrl/api/orders"
 
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
-> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Probe VM (via Azure Bastion)**
+> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and start an **elevated Windows PowerShell** window. (Do not run IIS commands on your laptop.)
 
@@ -417,13 +417,13 @@ Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDe
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
-Now switch IIS to `v2`, check locally, and also verify from your **Probe VM (Bastion)** using `Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing`:
+Now switch IIS to `v2`, check locally, and also verify from your **Client Test VM (Bastion)** using `Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing`:
 ```powershell
 Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v2'
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
-Finally, roll IIS back to `v1` and verify both locally and from the Probe VM:
+Finally, roll IIS back to `v1` and verify both locally and from the Client Test VM:
 ```powershell
 Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v1'
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content

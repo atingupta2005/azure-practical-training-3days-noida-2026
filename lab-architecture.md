@@ -147,7 +147,7 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 ## 6. Region & Quota Strategy (Avoiding Subscription Limits)
 
-- **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs inside `shared-vnet` (`centralindia`). With 4 group IIS VMs + 1 shared Probe VM (`Standard_B2s`, 2 vCPUs each = **10 vCPUs total**), we stay comfortably inside the 20-vCPU `centralindia` regional quota.
+- **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs inside `shared-vnet` (`centralindia`). With 4 group IIS VMs + 1 shared Client Test VM (`Standard_B2s`, 2 vCPUs each = **10 vCPUs total**), we stay comfortably inside the 20-vCPU `centralindia` regional quota.
 - **PaaS & Terraform QA Environments (1 Region per Group):** Spreading App Service Plans (`B1`) and SQL across 4 regions prevents per-region quota bottlenecks:
   - **Group 1 (`grp01-rg`):** `centralindia`
   - **Group 2 (`grp02-rg`):** `eastus`

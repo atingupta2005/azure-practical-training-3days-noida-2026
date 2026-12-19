@@ -16,4 +16,4 @@ Use these examples to check whether your commands worked as expected. Always rec
 | Managed Identity Blob read | HTTP `200` and `identity-ok` | Never print or save the bearer token |
 | App Service `/health` | `{"status":"ok","release":"v1"}` (then `v2`, then `v1`) | Poll `/health` while container restarts (50–80s) |
 | App Service `/api/orders` | `[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}]` | Confirm both orders appear |
-| Legacy IIS HTML | `Release: v1` (then `v2`, then `v1`) | Verify both locally and from the Probe VM |
+| Legacy IIS HTML | `Release: v1` (then `v2`, then `v1`) | Verify both locally and from the Client Test VM |
