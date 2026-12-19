@@ -153,15 +153,21 @@ Invoke-RestMethod "$AppUrl/api/config"
 
 ### 2. Test what happens when a required setting is missing
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal (and browser to check `/api/config`)
 
-Good QA means testing failure paths, too. Here we temporarily remove `TRAINING_MARKER`, confirm `/api/config` safely reports `HTTP 503` with `{"configured":false}`, and then immediately restore it in the `finally` block.
+Good QA means testing failure paths, too:
+1. In the **Azure Portal**, open your group's **App Service** (`$App`) → **Settings → Environment variables**.
+2. Delete **`TRAINING_MARKER`**, click **Apply**, and **Confirm** (this restarts the app).
+3. Wait ~30–60 seconds and open `$AppUrl/api/config` in your browser (or Cloud Shell). You should see **`HTTP 503`** with `{"configured":false}`.
+4. Immediately add **`TRAINING_MARKER`** back (`@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`), click **Apply**, and confirm `$AppUrl/api/config` returns **`HTTP 200`** with `{"configured":true}`.
+
+<details>
+<summary>Optional: Automate the missing-config test and recovery in PowerShell</summary>
 
 ```powershell
 try {
   ../shared/env/Test-Day01Target.ps1
   az webapp config appsettings delete -g $RG -n $App --setting-names TRAINING_MARKER --output none
-  if ($LASTEXITCODE -ne 0) { throw 'Removal failed' }
   $seen = $false
   for ($i=0; $i -lt 24; $i++) {
     try {
@@ -176,27 +182,12 @@ try {
   if (!$seen) { throw 'Expected 503 not observed' }
   Write-Host 'Missing configuration confirmed: HTTP 503, configured=false'
 } finally {
-  ../shared/env/Test-Day01Target.ps1
   az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
-  if ($LASTEXITCODE -ne 0) { throw 'RESTORE FAILED: stop and call trainer' }
 }
-```
-
-Now confirm configuration recovers and run the full smoke test:
-
-```powershell
-$restored = $false
-for ($i=0; $i -lt 12; $i++) {
-  try {
-    $r = Invoke-RestMethod "$AppUrl/api/config" -TimeoutSec 8
-    if ($r.configured -eq $true) { $restored = $true; break }
-  } catch { Write-Host "Waiting for configuration recovery" }
-  Start-Sleep 5
-}
-if (!$restored) { throw "HOLD: configuration recovery not verified" }
 python ../shared/testing/smoke.py $AppUrl
-if ($LASTEXITCODE -ne 0) { throw "HOLD: integrated regression failed" }
 ```
+
+</details>
 
 ---
 

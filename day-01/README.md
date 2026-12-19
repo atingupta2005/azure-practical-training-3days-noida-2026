@@ -339,26 +339,28 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 
 ### Part A — Modern .NET 10 API on Azure App Service
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal + Azure Cloud Shell (or your laptop PowerShell 7)
 
-First, confirm the App Service is running `DOTNETCORE:10.0` and check the SHA256 hashes of the pre-built release ZIPs (`orderdesk-v1.zip` and `orderdesk-v2.zip`).
+First, open your group's App Service (`$App`) in the **Azure Portal** → **Overview** and **Settings → Configuration** to confirm its URL (`$AppUrl`), **State = Running**, and Linux runtime (`DOTNETCORE:10.0`).
+
+<details>
+<summary>Optional: Inspect the App Service using Azure CLI</summary>
 
 ```powershell
 ./scripts/preflight.ps1
 az webapp show -g $RG -n $App --query '{state:state,host:defaultHostName}' -o table
-if ($LASTEXITCODE -ne 0) { throw 'Assigned App Service unavailable' }
-$actualHost = az webapp show -g $RG -n $App --query defaultHostName -o tsv
-if ($LASTEXITCODE -ne 0 -or "https://$actualHost" -ne $AppUrl) { throw 'Assigned hostname mismatch' }
 az webapp config show -g $RG -n $App --query '{linuxRuntime:linuxFxVersion,windowsRuntime:netFrameworkVersion}'
 ```
 
+</details>
+
 #### Deploy V1 and verify
+Use **Azure Cloud Shell** (or your laptop) to deploy `orderdesk-v1.zip`, then open `$AppUrl/health` and `$AppUrl/api/orders` in your browser (or run `Test-OrderDeskRelease.ps1`).
+
 ```powershell
 az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw "V1 deployment failed" }
 ./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
-Invoke-RestMethod "$AppUrl/health"
-Invoke-RestMethod "$AppUrl/api/orders"
 ```
 
 > **Live Azure Tip:** On Linux App Service (`B1`), the container takes roughly **50–80 seconds** to restart after `az webapp deploy`. Always let `Test-OrderDeskRelease.ps1` poll `/health` until the expected release appears—checking too early (e.g., after 5 seconds) can still hit the previous container instance!

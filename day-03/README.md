@@ -52,7 +52,7 @@ Before we declare an app ready for users, checking `/health` is never enough—`
 
 ### 1. API and integration test (25 min)
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`)
+> **Where you run this:** Azure Cloud Shell / your laptop (and you can also open `$QaUrl/health` and `$QaUrl/api/orders` in your browser)
 
 ```powershell
 Invoke-RestMethod "$QaUrl/health"
@@ -178,7 +178,7 @@ This temporarily points `BLOB_URL` to a missing file, confirms `/api/document` r
 
 ![M12 End-to-End Assessment](assets/m12.png)
 
-Everything we practiced over the last 3 days comes together here. Your trainer will introduce an undisclosed, reversible defect into your QA environment **after** your initial regression passes. Your job is to deploy cleanly, catch the defect, find the root cause, fix or roll back, and make an evidence-backed **GO** or **HOLD** decision.
+Everything we practiced over the last 3 days comes together here. Your trainer will introduce an undisclosed, reversible defect into your group's QA environment **after** your initial regression passes. Coordinate inside your group of 5 (one **driver** runs the Jenkins deploy and fix/rollback while teammates inspect Application Insights, run `smoke.py`, and record evidence) to make an evidence-backed **GO** or **HOLD** decision.
 
 | Step | Time | Marks | What to capture |
 |---|---:|---:|---|

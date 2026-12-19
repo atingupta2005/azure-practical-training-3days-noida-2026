@@ -16,7 +16,18 @@ Enable developers and QA engineers to deploy, configure, test and troubleshoot .
 
 Shared environment helpers and test runners used across Days 2 and 3 are in [shared/](shared/).
 
-## 3. Detailed Training Content
+## 3. Student & Group Assignments
+
+Students work in **4 groups of 5**. Sign in to the [Azure Portal](https://portal.azure.com) using your assigned `@attt21.onmicrosoft.com` account (your trainer provides your initial password in class).
+
+| Group | Assigned Accounts | Resource Group |
+|---|---|---|
+| **Group 1** | `user01` – `user05` (`user01@attt21.onmicrosoft.com` .. `user05@attt21.onmicrosoft.com`) | `grp01-rg` |
+| **Group 2** | `user06` – `user10` (`user06@attt21.onmicrosoft.com` .. `user10@attt21.onmicrosoft.com`) | `grp02-rg` |
+| **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` |
+| **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` |
+
+## 4. Detailed Training Content
 
 ### Day 1 — Foundations & Deployment
 
