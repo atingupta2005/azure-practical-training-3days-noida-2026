@@ -1,5 +1,5 @@
 # Day 2 advanced practice (trainer-controlled)
-Do not distribute by default. Use an isolated clone; trainer verifies target, budget and recovery.
+Use an isolated clone; verify target and recovery before running.
 
 ## A05: wrong database target
 Trainer clones V3 with an intentionally nonexistent training DB name. Learner checks `/health` versus `/api/orders`, inspects logs and identifies connection target mismatch. Restore original known-good connection via protected settings; rerun smoke. Never display credentials or alter shared SQL server.
