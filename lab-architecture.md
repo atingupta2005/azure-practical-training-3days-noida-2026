@@ -60,10 +60,12 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 | Name in Azure | Plain-English Role | Who Uses It? | When Is It Used? |
 |---|---|---|---|
 | **Azure Bastion** (`shared-bastion`) | **The secure doorway.** Lets you open a VM's Windows desktop right inside your Azure Portal browser over HTTPS (`443`)—no public IPs on VMs and no RDP port `3389` from your laptop. | All 4 groups | Day 1 (`M02`, `M03`, `M04`) |
-| **Shared Probe VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). We use it as an outside-the-subnet machine to test whether Private DNS resolves and whether our NSG firewall rules allow or block traffic to the IIS VM. *(Sometimes referred to as the shared VM.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
-| **Group IIS Target VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords. | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
+| **Shared Probe VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
+| **Group IIS Target VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 
-> **Why don't we use VMs on Days 2 and 3?** On Days 2 and 3, OrderDesk runs completely on **Azure PaaS** (App Service, Azure SQL, Blob Storage, Key Vault, Terraform, Jenkins, and Application Insights), which you manage directly from **Azure Portal + Cloud Shell**.
+> **Do individual students need their own separate VM?** **No.** One `grp0X-iis` VM per group of 5 (plus 1 shared `shared-probe`) is all we need:
+> - VMs are only used in 3 short steps on Day 1 (`M02`, `M03` IMDS, `M04` IIS)—Days 2 and 3 use zero VMs.
+> - Creating 20 separate VMs would hit regional vCPU quotas (20 vCPUs in `centralindia`) and isolate teammates instead of letting your group collaborate (up to 2 teammates can open Bastion on `grp0X-iis` while others verify in Azure Portal & Cloud Shell).
 
 ---
 

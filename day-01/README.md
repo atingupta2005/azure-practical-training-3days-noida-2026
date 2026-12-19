@@ -180,8 +180,9 @@ az network private-dns record-set a show -g $RG -z $DnsZone -n orderdesk --query
 
 </details>
 
-> **Switch to Azure VM — Probe VM (via Azure Bastion):**
-> Open **Azure Portal → Virtual machines → your Probe VM → Connect → Bastion** and sign in. Open PowerShell on the Probe VM and run the checks below (never copy your Azure CLI login to the Probe VM).
+> **Switch to Azure VM — Probe VM (`shared-probe` via Azure Bastion) or Network Watcher:**
+> Windows Server allows up to **2 concurrent Bastion/RDP sessions** on `shared-probe`, so your trainer will either run this on the projector or have 1 group driver connect at a time via **Azure Portal → Virtual machines → `shared-probe` → Connect → Bastion**. *(All 4 groups can also verify NSG Allow/Deny anytime in **Azure Portal → Network Watcher → IP flow verify**.)*
+> Never copy your Azure CLI login to the Probe VM.
 
 Let's verify three separate layers from the Probe VM: name resolution (`Resolve-DnsName`), TCP port 80 (`Test-NetConnection`), and HTTP response (`Invoke-WebRequest`).
 
