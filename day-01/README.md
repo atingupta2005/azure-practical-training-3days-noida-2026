@@ -161,7 +161,8 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 1. Search for **Virtual networks** → click **+ Create**.
 2. Create your standalone practice VNet (`$PracticeVNet`, `10.50.0.0/16`) in `$RG` / `$Region` with one subnet named `practice` (`10.50.1.0/24`). *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
-3. Next, inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets `grp01-subnet`–`grp04-subnet` so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering) and add a new subnet named `qa-lab` using the non-overlapping CIDR (`$NewSubnetCIDR`).
+3. Inside your new practice VNet (`$PracticeVNet`), go to **Subnets** → **+ Subnet** and add a second subnet named `qa-lab` (`10.50.2.0/24`) so you see how non-overlapping subnets are carved inside a VNet.
+4. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 
 <details>
 <summary>Optional: Create the practice VNet and QA subnet using Azure CLI</summary>
@@ -204,22 +205,23 @@ Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing | Select-Object StatusCo
 
 You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCode : 200`.
 
-### 3. Attach the NSG and allow traffic from the Probe subnet
+### 3. Attach the NSG and allow traffic from the Client Test subnet
 
 > **Where you run this:** Azure Portal
 
-1. Open your NSG (`$Nsg`) → **Settings → Inbound security rules** → **+ Add**:
-   - **Source:** IP Addresses (`$ProbeCIDR`)
+1. Open your NSG (`$Nsg`, inside `$RG`) → **Settings → Inbound security rules** → **+ Add**:
+   - **Source:** IP Addresses (`10.40.2.0/24` — the `probe` subnet)
    - **Destination:** IP Addresses (`$TargetIP`), **Destination port:** `80`, **Protocol:** `TCP`
    - **Action:** `Allow`, **Priority:** `200`, **Name:** `allow-probe-http`
-2. Go to **Settings → Subnets** on your NSG (or open your VNet `$VNet` → **Subnets** → `$TargetSubnet`) and attach `$Nsg` to `$TargetSubnet`.
+2. Go to **Settings → Network interfaces** on your NSG (or open your group's IIS VM `$TargetVM` → **Networking → Network settings**) and attach `$Nsg` to **`$TargetVM`'s Network Interface (NIC)** inside `$RG`. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
 
 <details>
-<summary>Optional: Configure and attach the NSG rule using Azure CLI</summary>
+<summary>Optional: Configure and attach the NSG rule to the VM NIC using Azure CLI</summary>
 
 ```powershell
 az network nsg rule create -g $RG --nsg-name $Nsg -n allow-probe-http --priority 200 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Allow --direction Inbound
-az network vnet subnet update -g $RG --vnet-name $VNet -n $TargetSubnet --network-security-group $Nsg
+$nicName = az vm show -g $RG -n $TargetVM --query "networkProfile.networkInterfaces[0].id" -o tsv | Split-Path -Leaf
+az network nic update -g $RG -n $nicName --network-security-group $Nsg
 ```
 
 </details>

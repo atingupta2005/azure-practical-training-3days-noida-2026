@@ -125,7 +125,7 @@ flowchart LR
 
 ---
 
-## 4. Day-by-Day Architecture Angles (What Changes & Why)
+## 5. Day-by-Day Architecture Angles (What Changes & Why)
 
 ### Angle 2: Day 1 — Foundations, Networking, Identity & Dual Hosting (`M01`–`M04`)
 ```mermaid
@@ -168,7 +168,7 @@ flowchart LR
 
 ---
 
-## 5. Why Are Foundation Resources Pre-Created? (Ownership Matrix)
+## 6. Why Are Foundation Resources Pre-Created? (Ownership Matrix)
 
 Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspaces takes **15–25 minutes per resource** and requires subscription-level rights. Pre-creating the foundation lets your group spend **80% of class time** on practical configuration, deployment, automation, and troubleshooting.
 
@@ -183,7 +183,7 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 ---
 
-## 6. Region & Quota Strategy (Avoiding Subscription Limits)
+## 7. Region & Quota Strategy (Avoiding Subscription Limits)
 
 - **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs inside `shared-vnet` (`centralindia`). With 4 group IIS VMs + 1 shared Client Test VM (`Standard_B2s`, 2 vCPUs each = **10 vCPUs total**), we stay comfortably inside the 20-vCPU `centralindia` regional quota.
 - **PaaS & Terraform QA Environments (1 Region per Group):** Spreading App Service Plans (`B1`) and SQL across 4 regions prevents per-region quota bottlenecks:
@@ -194,7 +194,7 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 ---
 
-## 7. Keeping All 5 Group Members Engaged (`Member 1` – `Member 5`)
+## 8. Keeping All 5 Group Members Engaged (`Member 1` – `Member 5`)
 
 In every group, number yourselves **Member 1** through **Member 5** (e.g., in Group 1: `user01` = Member 1, ..., `user05` = Member 5):
 
