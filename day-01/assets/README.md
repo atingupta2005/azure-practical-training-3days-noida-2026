@@ -8,6 +8,8 @@ Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`).
 | `M02.png` | Module 2 (Networking) overview diagram |
 | `M03.png` | Module 3 (Identity & Access) overview diagram |
 | `M04.png` | Module 4 (Application Hosting) overview diagram |
+| `orderdesk-home.png` | Live browser screenshot of OrderDesk landing page (`Release: v1`) |
+| `orderdesk-orders.png` | Live browser screenshot of `/api/orders` JSON response |
 | `bastion-architecture.png` | Single Azure Bastion + Shared VNet architecture for VM access |
 | `network-map.png` | VNet, target/probe subnets, NSG, and Private DNS flow |
 | `identity-map.png` | Entra ID, RBAC, and VM Managed Identity flow |

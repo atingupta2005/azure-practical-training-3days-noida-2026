@@ -411,8 +411,12 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 2. In Kudu's top menu, click **Tools → Zip Push Deploy**.
 3. Drag and drop **`orderdesk-v1.zip`** onto the deploy area and wait for the deployment to finish.
 4. Wait ~50–80 seconds for the Linux container to start, then open these URLs in your browser:
+   - `$AppUrl/` → shows `OrderDesk`, `Release: v1`, and `View orders`
    - `$AppUrl/health` → expected: `{"status":"ok","release":"v1"}`
    - `$AppUrl/api/orders` → expected: `[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}]`
+
+![OrderDesk Live Home Page](assets/orderdesk-home.png)
+![OrderDesk Live Orders API](assets/orderdesk-orders.png)
 
 #### Upgrade to V2, then roll back to V1 (Azure Portal UI)
 1. Repeat **Tools → Zip Push Deploy** with **`orderdesk-v2.zip`**, wait ~50–80 seconds, and verify `$AppUrl/health` returns `{"status":"ok","release":"v2"}`.
