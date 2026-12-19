@@ -19,7 +19,7 @@ By the end of the day, we will:
 ### How we work today
 - **Your browser (Incognito / InPrivate Azure Portal + Cloud Shell) & VS Code:** Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) so your training `@attt21.onmicrosoft.com` login does not clash with any personal or company Microsoft account. Use **VS Code** on your laptop to view and edit files. If your laptop network blocks tool installs or direct Azure/web access, open **Azure Cloud Shell (PowerShell)** inside the Azure Portal (`>_` icon at the top)—it already has `az`, PowerShell 7, `Az` modules, `terraform`, `git`, and `python3` ready to use! (If your laptop allows local PowerShell 7, you can run from `day-01/` there as well.)
 - **Work together in your group of 5:** Each group shares one isolated Azure resource group and one **IIS Target VM** (`grp01`–`grp04`). Take turns as the **driver** running write commands (`create`, `deploy`, `nsg rule`), while teammates follow along in the Azure Portal and Cloud Shell—never run two write commands at the same time in the same group.
-- **Azure Virtual Machines (via Azure Bastion):** Your group's Windows VM has **no public IP address** and does **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to IIS Target VM** (or **Client Test VM** `shared-probe`), connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
+- **Azure Virtual Machines (via Azure Bastion):** Every student also has a **dedicated Windows VM (`user01-vm`–`user20-vm`)** (in `eastus2` for Groups 1–2 and `westus2` for Groups 3–4), alongside each group's `grp0X-iis` VM and `shared-probe`. All VMs have **no public IP address** and do **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to your VM / IIS Target VM / Client Test VM**, connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
   1. In your **Incognito / InPrivate browser window** signed into the [Azure Portal](https://portal.azure.com), go to **Virtual machines**.
   2. Click your assigned VM (`probe` or `iis` target).
   3. In the left menu, click **Connect** → **Bastion** (or **Connect via Bastion**).
@@ -228,7 +228,7 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
 2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`** **(1)**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
-3. Click **Next** **(3)** until the **Address space** (**IP addresses**) tab **(1)**:
+3. Click **Next** **(2)** until the **Address space** (**IP addresses**) tab **(3)**:
    - On the **Address space** tab **(1)**, click **+ Add a subnet** **(2)** if needed, set **Starting address** to `10.50.0.0` **(3)** and **Size** to `/16` **(4)**, and add a subnet named **`practice`** (`10.50.1.0/24`).
    - Click **Review + create** **(5)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
 
@@ -238,7 +238,7 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 ![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
 
-> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Switch to **IP addresses** (`Address space`) · **3** Click **Next** through tabs · **4** Click **Review + create**.
+> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Click **Next** through tabs · **3** Switch to **Address space** · **4** Click **Review + create**.
 5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** **(1)** in the left menu → click **+ Subnet** **(2)** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
 6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`) → **Settings → Subnets** **(1)**, which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) **(3)** so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 

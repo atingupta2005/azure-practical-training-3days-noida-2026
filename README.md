@@ -20,12 +20,12 @@ Shared environment helpers and test runners used across Days 2 and 3 are in [sha
 
 Students work in **4 groups of 5**. Open a **new Incognito / InPrivate browser window** (`Ctrl+Shift+N` in Chrome/Edge) and sign in to the [Azure Portal](https://portal.azure.com) using your assigned `@attt21.onmicrosoft.com` account (your trainer provides your initial password in class). Using an Incognito/InPrivate window avoids conflicts with any personal or work Microsoft accounts already signed into your browser.
 
-| Group | Assigned Accounts | Resource Group |
-|---|---|---|
-| **Group 1** | `user01` – `user05` (`user01@attt21.onmicrosoft.com` .. `user05@attt21.onmicrosoft.com`) | `grp01-rg` |
-| **Group 2** | `user06` – `user10` (`user06@attt21.onmicrosoft.com` .. `user10@attt21.onmicrosoft.com`) | `grp02-rg` |
-| **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` |
-| **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` |
+| Group | Assigned Accounts | Resource Group | Dedicated Student Windows VMs |
+|---|---|---|---|
+| **Group 1** | `user01` – `user05` (`user01@attt21.onmicrosoft.com` .. `user05@attt21.onmicrosoft.com`) | `grp01-rg` | `user01-vm` – `user05-vm` (`eastus2`) |
+| **Group 2** | `user06` – `user10` (`user06@attt21.onmicrosoft.com` .. `user10@attt21.onmicrosoft.com`) | `grp02-rg` | `user06-vm` – `user10-vm` (`eastus2`) |
+| **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` | `user11-vm` – `user15-vm` (`westus2`) |
+| **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` | `user16-vm` – `user20-vm` (`westus2`) |
 
 > **Start here before Day 1:** Read the [Lab Architecture & Ownership Guide](lab-architecture.md) (who creates what, why, network flow, and group member roles), the [Application & Architecture Guide](architecture-guide.md), and the [Naming Conventions](naming-conventions.md).
 
@@ -52,4 +52,4 @@ Students work in **4 groups of 5**. Open a **new Incognito / InPrivate browser w
 - **M11 · Security & resilience (1h)** — Check permissions and exposure; simulate a dependency failure and verify recovery.
 - **M12 · End-to-end assessment (2h)** — Deploy a release, run regression tests, diagnose an injected defect, fix or roll back, and validate release readiness.
 
-> **Classroom Setup (Restricted Networks & Group Labs):** You will work in **groups of 5** (sharing one isolated group environment per team). You only need **VS Code** on your laptop and a **web browser in an Incognito / InPrivate window** signed into the [Azure Portal](https://portal.azure.com). Run CLI, PowerShell, Terraform, and API checks directly in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (no local installs needed), and connect to your group's Azure VM over HTTPS using **Azure Bastion** in the browser (no RDP port 3389 needed).
+> **Classroom Setup (Restricted Networks & Group Labs):** You will work in **groups of 5** (sharing one isolated group environment per team) and each student also has a **dedicated Windows VM (`user01-vm`–`user20-vm`)** accessible in the browser via **Azure Bastion** (HTTPS `443`, no public IP or RDP port `3389` needed). You only need a **web browser in an Incognito / InPrivate window** signed into the [Azure Portal](https://portal.azure.com). Run CLI, PowerShell, Terraform, and API checks directly in **Azure Cloud Shell (PowerShell)**, on your dedicated Windows VM via **Azure Bastion**, or in your personal **Apache Guacamole** Linux terminal (`http://<jenkins-vm-ip>/guacamole/` over port `80`) and **Jenkins** (`http://<jenkins-vm-ip>/` over port `80`).

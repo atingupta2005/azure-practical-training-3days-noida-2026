@@ -10,8 +10,8 @@ Welcome! Before running any labs, this guide gives you the **big picture** of ou
 
 We have **20 students** working in **4 groups of 5** (`Group 1` .. `Group 4`). Instead of every student building heavy infrastructure from scratch, the environment is split into three color-coded layers:
 
-- 🔵 **Blue — Shared Foundation (Trainer-Prepared Once):** One shared network (`shared-vnet`), one **Azure Bastion** (`shared-bastion`), and one **Client Test VM** (`shared-probe` — a tester machine used to check network connectivity) used by everyone.
-- 🟢 **Green — Group Foundation (Trainer-Prepared per Group):** Each group gets its own isolated Resource Group (`grp01-rg` .. `grp04-rg`) with its own **IIS Target VM**, **App Service**, **Storage**, **SQL**, **Key Vault**, and **Application Insights**.
+- 🔵 **Blue — Shared Foundation (Trainer-Prepared Once):** One shared network (`shared-vnet`), one **Azure Bastion** (`shared-bastion`, Standard SKU), one **Client Test VM** (`shared-probe`), and one **Linux Jenkins & Apache Guacamole VM** (`shared-jenkins` over port `80`).
+- 🟢 **Green — Group & Student Foundation (Trainer-Prepared):** Each group gets its own Resource Group (`grp01-rg` .. `grp04-rg`) with its **IIS Target VM**, **App Service**, **Storage**, **SQL**, **Key Vault**, **Application Insights**, and **5 dedicated student Windows VMs (`user01-vm`–`user20-vm`)** across `eastus2` and `westus2`.
 - 🟠 **Amber — Created by Students & Groups During Labs:** The NSGs, Practice VNets, DNS records, NSG rules, Key Vault secrets, SQL tables, and Terraform QA App Services that **you** create and configure during class.
 
 ```mermaid
@@ -24,11 +24,13 @@ flowchart TB
         VNET["Azure Virtual Network<br/>shared-vnet (10.40.0.0/16)"]:::shared
         BAS["Azure Bastion<br/>shared-bastion (Browser HTTPS 443)"]:::shared
         PRB["Azure Virtual Machine (Client Test VM)<br/>shared-probe (10.40.2.4)"]:::shared
+        JNK["Linux VM (Jenkins + Apache Guacamole)<br/>shared-jenkins (Port 80 / 10.40.2.5)"]:::shared
         DNS["Azure Private DNS Zone<br/>training.internal"]:::shared
     end
 
     subgraph G["🟢 Group 1..4 Foundation (grp01-rg .. grp04-rg · Trainer)"]
         IIS["Azure Virtual Machine (IIS Web Server)<br/>grp0X-iis (10.40.1X.4)"]:::grp
+        UVM["Dedicated Student Windows VMs<br/>user01-vm..user20-vm (eastus2 / westus2)"]:::grp
         APP["Azure App Service (Linux .NET 10)<br/>grp0X-nd26-app (v1/v2/v3)"]:::grp
         ST["Azure Storage Account<br/>grp0Xnd26st"]:::grp
         SQL["Azure SQL Database<br/>grp0X-nd26-sql / orderdeskdb"]:::grp
@@ -65,6 +67,8 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 | **Shared VNet** (`shared-vnet`, `10.40.0.0/16`) | **The private highway.** Connects `AzureBastionSubnet`, the `probe` subnet (`shared-probe`), and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) inside one private network so Bastion and `shared-probe` can reach every group's IIS VM over private IPs inside one unified VNet. | All 4 groups | Day 1 (`M02`–`M04`) |
 | **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
 | **Group IIS Web Server VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
+| **Dedicated Student Windows VM** (`user01-vm` .. `user20-vm`) | **Your personal Windows workstation.** `user01`–`user10` in `eastus2`, `user11`–`user20` in `westus2` (Bastion-only, `Standard_LRS` HDD). Run PowerShell, Playwright (`ui.py`), and browser checks independently. | 1 VM per student (`20` total) | Days 1–3 |
+| **Linux Jenkins & Guacamole VM** (`shared-jenkins`) | **Browser-based CI/CD & Linux terminal host.** Serves **Jenkins** (`http://<ip>/`) and **Apache Guacamole** (`http://<ip>/guacamole/` with `user01`–`user20` logins) over port `80`, with `.NET 10`, `az`, `terraform`, and `python3`. | Shared (`20` individual Guacamole logins) | Days 2–3 (`M07`, `M08`) |
 
 ---
 

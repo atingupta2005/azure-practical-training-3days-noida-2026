@@ -10,8 +10,8 @@ Yesterday we built our isolated QA environment with Terraform and automated our 
 
 ### How we work today
 - **Work together in your group of 5:** Your group shares one QA App Service (`$QaUrl`) and Application Insights workspace. Coordinate before running `Invoke-QAExperiment.ps1` (`Error`, `Delay`, or `Dependency`) so one teammate's fault experiment doesn't affect another teammate's `smoke.py` or `load.py` run.
-- **Azure Cloud Shell (PowerShell) or Laptop + VS Code:**
-  1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-03/`:
+- **Dedicated Windows VM (`user01-vm`–`user20-vm` via Bastion), Apache Guacamole (`http://20.219.142.167/guacamole/`), or Cloud Shell:**
+  1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal), your **Apache Guacamole** terminal (`user01`–`user20`), or your dedicated **Windows VM** (`user01-vm`–`user20-vm` via Bastion) and switch to `day-03/`.
      ```powershell
      cd ~/azure-practical-training-3days-noida-2026/day-03
      ```
@@ -181,11 +181,11 @@ Experiment 'Delay' active: observed ~1200ms response delay; restored healthy set
 > **Who does this:** **All 5 members** (run queries from `kql/queries.kql` in **Logs** and correlate `operation_Id`)
 
 1. In your Application Insights resource (`grp0X-ai`), click **Monitoring → Logs** in the left menu (close the sample Queries hub popup if it appears).
-2. Confirm the **Time range** **(2)** covers your experiment window, paste one query block at a time from [kql/queries.kql](kql/queries.kql) into the **KQL query editor** **(3)** (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly), and click **Run** **(1)**.
+2. Confirm the **Time range** **(1)** covers your experiment window, paste one query block at a time from [kql/queries.kql](kql/queries.kql) into the **KQL query editor** **(2)** (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly), and click **Run** **(3)**.
 
 ![Azure Portal Application Insights Logs (KQL)](assets/portal-appinsights-logs.png)
 
-> **Screenshot guide:** **1** Click **Run** · **2** Adjust **Time range** · **3** Paste your KQL query in the editor.
+> **Screenshot guide:** **1** Adjust **Time range** · **2** Paste your KQL query in the editor · **3** Click **Run**.
 3. Find the failed `503` requests (`where success == false`) **(1)** and copy an `operation_Id` **(2)**.
 4. Correlate that `operation_Id` with `exceptions` and `traces` **(3)** to see the exact cause (`System.InvalidOperationException: Training defect enabled`).
 
