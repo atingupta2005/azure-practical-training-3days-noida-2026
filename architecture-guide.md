@@ -62,6 +62,16 @@ Both VMs have **no public IP addresses** and are accessed only through **Azure B
 - **Architecture:** Automated **API (`smoke.py`), Browser UI (`ui.py`), and Load (`load.py`)** tests target the Day 2 QA App Service, while **Application Insights & KQL** capture requests, failures (`503`), and server latency.
 - **Why:** A successful deployment (`200` on `/health`) does not guarantee a healthy release. We learn to verify business behavior, trace failures with KQL, test dependency resilience, and make an evidence-backed **GO or HOLD** decision.
 
+### Architecture Progression (Days 1 → 3)
+
+```mermaid
+flowchart LR
+    D1["Day 1: Foundations<br/>App Service v1/v2 + IIS VM + VNet/Bastion"] --> D2["Day 2: Data & Automation<br/>OrderDesk v3 + SQL/Blob/KV + Terraform + Jenkins"]
+    D2 --> D3["Day 3: QA & Resilience<br/>smoke/ui/load + App Insights/KQL + GO/HOLD"]
+```
+
+For the full resource ownership matrix (who creates what, why, when, and group member rotation), see [Lab Architecture & Ownership Guide](lab-architecture.md).
+
 ---
 
 ## 5. Plain-English Glossary of Azure Terms

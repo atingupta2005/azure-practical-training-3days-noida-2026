@@ -27,7 +27,7 @@ Students work in **4 groups of 5**. Sign in to the [Azure Portal](https://portal
 | **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` |
 | **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` |
 
-> **Start here before Day 1:** Read the [Application & Architecture Guide](architecture-guide.md) (what OrderDesk does, how the VMs/Bastion/PaaS fit together, and plain-English terms) and the [Naming Conventions](naming-conventions.md).
+> **Start here before Day 1:** Read the [Lab Architecture & Ownership Guide](lab-architecture.md) (who creates what, why, network flow, and group member roles), the [Application & Architecture Guide](architecture-guide.md), and the [Naming Conventions](naming-conventions.md).
 
 ## 4. Detailed Training Content
 

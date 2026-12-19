@@ -33,14 +33,14 @@ $ctx = az account show -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $ctx.id -ne $Subscription -or $ctx.tenantId -ne $Tenant) { throw 'Wrong Azure context' }
 ```
 
-## Day 2 Checkpoints
+## Day 2 Checkpoints & Group Roles
 
-| Module | Where you work | What to verify | Reference |
-|---|---|---|---|
-| **M05** | Your laptop + Azure SQL Query Editor | `proof.txt` in Blob, SQL `Orders` seeded (`101 Ready`, `102 Pending`), `v3` live | [M05](#lab-m05) |
-| **M06** | Your laptop + Azure Portal | Key Vault reference returns `configured=true`, missing config returns `503`, then recovers | [M06](#lab-m06) |
-| **M07** | `day-02/terraform/` → `day-02/` | Saved plan passes `check_plan.py`, new QA App Service + Managed Identity created | [M07](#lab-m07) |
-| **M08** | Jenkins UI | Pipeline builds & passes smoke test, negative quality gate stops bad deploy | [M08](#lab-m08) |
+| Module | Driver (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
+|---|---|---|---|---|
+| **M05** | **Member 4** (SQL/Blob/V3 deploy) | Inspect Blob container, SQL `Orders` rows, and test `/api/orders` & `/api/document` in browser | `proof.txt` in Blob, SQL `Orders` seeded (`101 Ready`, `102 Pending`), `v3` live | [M05](#lab-m05) |
+| **M06** | **Member 4** (Key Vault & App Settings) | Watch green checkmark in Portal Environment variables & test `/api/config` (`200` / `503`) | Key Vault reference returns `configured=true`, missing config returns `503`, then recovers | [M06](#lab-m06) |
+| **M07** | **Member 5** (Terraform `plan`/`apply`) | Review `terraform plan` output, run `check_plan.py` logic, verify new QA App in Portal | Saved plan passes `check_plan.py`, new QA App Service + Managed Identity created | [M07](#lab-m07) |
+| **M08** | **Member 5** (Jenkins job runs) | Watch pipeline console logs, verify SHA256 artifact & skipped deploy on `FAIL_GATE=true` | Pipeline builds & passes smoke test, negative quality gate stops bad deploy | [M08](#lab-m08) |
 
 See [expected outputs](reference/expected-outputs.md), [recovery guide](reference/recovery.md), and [evidence sheet](reference/evidence.md) whenever you need examples or troubleshooting help.
 

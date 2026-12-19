@@ -29,14 +29,14 @@ python ../shared/testing/smoke.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Baseline not ready; ask trainer for recovery' }
 ```
 
-## Day 3 Checkpoints
+## Day 3 Checkpoints & Group Roles
 
-| Module | Where you work | What to verify | Reference |
-|---|---|---|---|
-| **M09** | Your laptop (PowerShell + Chromium) | `smoke.py`, `ui.py`, and 20-request `load.py` all pass with `errors=0` | [M09](#lab-m09) |
-| **M10** | Azure Portal Logs + PowerShell | Trigger `Error` (`503`) and `Delay` (`~1.2s`), trace with KQL, restore baseline | [M10](#lab-m10) |
-| **M11** | Azure Portal + PowerShell | Verify RBAC/HTTPS exposure, trigger `Dependency` (`503`) fault, restore & pass smoke | [M11](#lab-m11) |
-| **M12** | Jenkins + PowerShell + Portal | End-to-end release, regression, diagnose injected defect, fix/rollback, final **GO/HOLD** | [M12](#lab-m12) |
+| Module | Driver (runs experiments/fixes) | What the other 4 teammates do | What to verify | Reference |
+|---|---|---|---|---|
+| **M09** | **Member 1** (`load.py`) | Run `smoke.py`, check browser UI/endpoints, compare latency & RPS | `smoke.py`, `ui.py`, and 20-request `load.py` all pass with `errors=0` | [M09](#lab-m09) |
+| **M10** | **Member 2** (`Error` / `Delay` script) | Query Application Insights Logs (`queries.kql`), track `operation_Id` & latency spike | Trigger `Error` (`503`) and `Delay` (`~1.2s`), trace with KQL, restore baseline | [M10](#lab-m10) |
+| **M11** | **Member 3** (`Dependency` script) | Audit RBAC, HTTPS Only, and private Blob settings in Azure Portal | Verify RBAC/HTTPS exposure, trigger `Dependency` (`503`) fault, restore & pass smoke | [M11](#lab-m11) |
+| **M12** | **Member 4 & 5** (Deploy & fix/rollback) | Run regression (`smoke.py` + `ui.py`), diagnose root cause in KQL/Portal, record **GO/HOLD** | End-to-end release, regression, diagnose injected defect, fix/rollback, final **GO/HOLD** | [M12](#lab-m12) |
 
 See [expected outputs](reference/expected-outputs.md), [recovery guide](reference/recovery.md), [evidence sheet](reference/evidence.md), and [quick reference](reference/quick-reference.md) as needed.
 
