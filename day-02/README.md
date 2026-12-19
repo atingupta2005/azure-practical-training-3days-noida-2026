@@ -119,7 +119,11 @@ proof.txt
 ![Azure Portal SQL Database Overview](assets/portal-sql-orderdeskdb.png)
 
 > **Screenshot guide:** **1** Open **Query editor** · **2** Use **Set server firewall** if your client IP needs access · **3** Confirm the **Server name** (`grp0X-nd26-sql.database.windows.net`).
-2. In the left menu, click **Query editor (preview)** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
+2. In the left menu, click **Query editor (preview)** **(1)** and sign in with your trainer-provided `sqladmin` credentials **(2 → 3)** (or click **Continue as ...** **(4)** if Entra ID is enabled).
+
+![Azure Portal SQL Query Editor](assets/portal-sql-query-editor.png)
+
+> **Screenshot guide:** **1** Open **Query editor** · **2–3** Enter `sqladmin` login + password and click **OK** · **4** Or sign in via **Microsoft Entra authentication**.
 3. First check that you are in the right database:
    ```sql
    SELECT DB_NAME() AS CurrentDatabase;
@@ -181,6 +185,10 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 ![Azure Portal Key Vault Secrets](assets/portal-keyvault-secrets.png)
 
 > **Screenshot guide:** **1** Open **Objects → Secrets** · **2** Click **+ Generate/Import** to create `training-marker`.
+
+![Azure Portal Key Vault Create Secret](assets/portal-keyvault-create-secret.png)
+
+> **Screenshot guide:** **1** Keep **Upload options = Manual** · **2** Enter **Name** = `training-marker` · **3** Enter **Secret value** = `training-only-marker` · **4** Click **Create**.
 
 3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** **(1)** → **App settings** tab → click **+ Add** **(2)** to open the **Add/Edit application setting** panel:
    - Enter **Name:** `TRAINING_MARKER` **(1)**

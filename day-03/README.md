@@ -150,6 +150,10 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 > **Screenshot guide:** **1** Open **Investigate → Failures** · **2** Inspect the **Operations** tab for failing endpoints · **3** Click **View in Logs** to open KQL.
 
+![Azure Portal Application Insights Performance](assets/portal-appinsights-performance.png)
+
+> **Screenshot guide:** **1** Open **Investigate → Performance** · **2** Inspect **Operations** · **3** Compare **Avg / 50th / 95th / 99th** response times before and during the `Delay` experiment.
+
 ### 2. Run the error and slowness experiments (30 min)
 
 > **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
@@ -225,8 +229,17 @@ Now let's verify that our QA app follows **least-privilege security** and handle
 > **Who does this:** **All 5 members** (inspect Identity, HTTPS Only, private Blob, and Key Vault RBAC across your group's resources)
 
 Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across these exact blades:
-- **App Service (`grp0X-nd26-qa`):** **Settings → Identity** (**System assigned = On**) and **Settings → Configuration** (**HTTPS Only = On**).
-- **Storage Account (`grp0Xnd26st`):** **Data storage → Containers** (**Anonymous access level = Private**) and **Access control (IAM)** (**`Storage Blob Data Reader`** assigned only to your app/VM identities).
+- **App Service (`grp0X-nd26-qa`):** **Settings → Identity** (**System assigned = On**) and **Settings → Configuration** **(1)** (**HTTPS Only = On** **(2)**, **Minimum TLS = 1.2** **(3)**).
+
+![Azure Portal App Service Configuration HTTPS Only](assets/portal-appservice-https.png)
+
+> **Screenshot guide:** **1** Open **Settings → Configuration** · **2** Confirm **HTTPS only** is checked · **3** Confirm **Minimum Inbound TLS Version = 1.2**.
+
+- **Storage Account (`grp0Xnd26st`):** **Data storage → Containers** **(1)** (**Anonymous access level = Private** **(2)**) and **Access control (IAM)** (**`Storage Blob Data Reader`** assigned only to your app/VM identities).
+
+![Azure Portal Storage Containers Private Access](assets/portal-storage-containers.png)
+
+> **Screenshot guide:** **1** Open **Data storage → Containers** · **2** Confirm both `identity-proof` and `orders-docs` show **Anonymous access level = Private**.
 - **Key Vault (`grp0X-nd26-kv`):** **Settings → Access configuration** (**Azure role-based access control**) and **Access control (IAM)** (**`Key Vault Secrets User`** assigned to your app).
 - **Azure SQL (`orderdeskdb`):** Least-privilege database permissions (`SELECT` only for the app identity, never `db_owner`).
 

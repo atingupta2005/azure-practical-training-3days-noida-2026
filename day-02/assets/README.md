@@ -14,6 +14,8 @@ Architecture and module reference diagrams for Day 2 (`M05`–`M08`).
 | `jenkins-stage-view.png` | Annotated Jenkins Stage View showing Build #12 (`PASS`) vs Build #13 (`FAIL_GATE=true` blocked) |
 | `portal-storage-orders-docs.png` | Annotated Azure Portal screenshot of `grp01nd26st` Storage browser (`proof.txt`) |
 | `portal-sql-orderdeskdb.png` | Annotated Azure Portal screenshot of `orderdeskdb` SQL Database overview |
+| `portal-sql-query-editor.png` | Annotated Azure Portal screenshot of `orderdeskdb` Query editor (preview) login (`M05`) |
 | `portal-keyvault-secrets.png` | Annotated Azure Portal screenshot of `grp01-nd26-kv` Secrets blade (`M06`) |
+| `portal-keyvault-create-secret.png` | Annotated Azure Portal screenshot of Key Vault Create a secret form (`M06`) |
 | `portal-appservice-envvars.png` | Annotated Azure Portal screenshot of `grp01-nd26-app` Environment variables (`M06`) |
 | `portal-appservice-add-envvar.png` | Annotated Azure Portal screenshot of Add/Edit application setting panel (`M06`) |
