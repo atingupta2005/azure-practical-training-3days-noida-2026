@@ -15,11 +15,11 @@ Consistent names make it easy to see **which group**, **which student**, and **w
 |---|---|---|
 | **Shared Network RG** | `shared-net-rg` | Holds shared VNet, Bastion, Client Test VM, and Private DNS |
 | **Shared VNet** | `shared-vnet` (`10.40.0.0/16`) | Connects `probe`, `AzureBastionSubnet`, and `grp01`–`grp04` subnets (`centralindia`) |
-| **Student VM VNets** | `eastus2-vnet` (`10.41.0.0/16`), `westus2-vnet` (`10.42.0.0/16`) | Globally peered to `shared-vnet` for `user01-vm`–`user20-vm` |
-| **Azure Bastion** | `shared-bastion` (Standard) | Browser-based HTTPS (`443`) access to all VMs across all 3 VNets |
+| **Student VM VNets** | `eastus2-vnet` (`10.41.0.0/16`), `eastus-vnet` (`10.43.0.0/16`), `westus2-vnet` (`10.42.0.0/16`) | Globally peered to `shared-vnet` for `user01-vm`–`user20-vm` |
+| **Azure Bastion** | `shared-bastion` (Standard) | Browser-based HTTPS (`443`) access to all VMs across all peered VNets |
 | **Client Test VM** | `shared-probe` (`10.40.2.4`) | Cross-subnet connectivity & DNS test client |
 | **Linux Jenkins & Guacamole VM** | `shared-jenkins` (`10.40.2.5`) | Hosts **Jenkins** (`/`), **Apache Guacamole** (`/guacamole/`, 20 student logins), `.NET 10`, `az`, `terraform` on port `80` |
-| **Dedicated Student Windows VMs** | `user01-vm`–`user10-vm` (`eastus2`), `user11-vm`–`user20-vm` (`westus2`) | Individual Windows Server VMs (`Standard_LRS` HDD, Bastion-only) inside each group's RG |
+| **Dedicated Student Windows VMs** | `user01-vm`–`user08-vm` (`eastus2`), `user09-vm`–`user10-vm` (`eastus`), `user11-vm`–`user20-vm` (`westus2`) | Individual Windows Server VMs (`Standard_LRS` HDD, Bastion-only) in `grp01-vms-rg`–`grp04-vms-rg` |
 | **Private DNS Zone** | `training.internal` | Internal DNS zone linked to `shared-vnet` |
 
 ---

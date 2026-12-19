@@ -22,10 +22,10 @@ Students work in **4 groups of 5**. Open a **new Incognito / InPrivate browser w
 
 | Group | Assigned Accounts | Resource Group | Dedicated Student Windows VMs |
 |---|---|---|---|
-| **Group 1** | `user01` – `user05` (`user01@attt21.onmicrosoft.com` .. `user05@attt21.onmicrosoft.com`) | `grp01-rg` | `user01-vm` – `user05-vm` (`eastus2`) |
-| **Group 2** | `user06` – `user10` (`user06@attt21.onmicrosoft.com` .. `user10@attt21.onmicrosoft.com`) | `grp02-rg` | `user06-vm` – `user10-vm` (`eastus2`) |
-| **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` | `user11-vm` – `user15-vm` (`westus2`) |
-| **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` | `user16-vm` – `user20-vm` (`westus2`) |
+| **Group 1** | `user01` – `user05` (`user01@attt21.onmicrosoft.com` .. `user05@attt21.onmicrosoft.com`) | `grp01-rg` | `user01-vm` – `user05-vm` (`grp01-vms-rg`, `eastus2`) |
+| **Group 2** | `user06` – `user10` (`user06@attt21.onmicrosoft.com` .. `user10@attt21.onmicrosoft.com`) | `grp02-rg` | `user06-vm` – `user10-vm` (`grp02-vms-rg`, `eastus2` / `eastus`) |
+| **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` | `user11-vm` – `user15-vm` (`grp03-vms-rg`, `westus2`) |
+| **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` | `user16-vm` – `user20-vm` (`grp04-vms-rg`, `westus2`) |
 
 > **Start here before Day 1:** Read the [Lab Architecture & Ownership Guide](lab-architecture.md) (who creates what, why, network flow, and group member roles), the [Application & Architecture Guide](architecture-guide.md), and the [Naming Conventions](naming-conventions.md).
 
