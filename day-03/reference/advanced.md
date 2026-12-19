@@ -1,2 +1,2 @@
-# Trainer-only advanced Day 3 practice
+# Advanced Day 3 Practice (Optional)
 On request, use isolated clone or sanitized existing telemetry only. A09: compare an intentionally incorrect response fixture with expected data; explain assertion failure. A10: correlate one operation across requests, exceptions and dependencies; identify evidence gaps. A11: trainer injects a missing training marker on clone; learner diagnoses and restores. A12: compare release evidence from two mock builds and justify HOLD/GO. No extra load, production access or unapproved resource changes.
