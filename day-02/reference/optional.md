@@ -12,3 +12,9 @@ From own Terraform directory run `terraform state list`. Compare the addresses w
 
 ## O08: compare two builds
 Open successful and deliberately failed build logs. Compare completed stages and duration; identify the first failed stage. No rerun required.
+
+## O08 (Bonus): Verify SHA256 Checksum Locally
+After downloading or building `orderdesk-v3.zip`, compute its SHA256 hash in PowerShell and compare against Jenkins's `orderdesk-v3.sha256` artifact:
+```powershell
+Get-FileHash ./orderdesk-v3.zip -Algorithm SHA256
+```

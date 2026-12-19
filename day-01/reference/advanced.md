@@ -9,3 +9,9 @@ A: token issued for ARM, not Storage. B: correct audience but no Blob Data Reade
 
 ## M04: reject a false-positive release
 On the retained V1, run `./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v2` from Day 1 folder. Expected failure even when HTTP 200. Then run with v1 and expect PASS. No application change or cleanup required.
+
+## M02 (Bonus): Network Watcher Next Hop
+In **Azure Portal → Network Watcher → Next hop**:
+1. Select your group's resource group (`$RG`), VM (`$TargetVM`), and NIC (`grp01-iisVMNic`).
+2. Enter **Source IP:** `10.40.11.4` and **Destination IP:** `10.40.2.4` (Client Test VM).
+3. Click **Next hop** — expected result: `VirtualNetwork` (proving `shared-vnet` routes directly between subnets with no custom UDR).

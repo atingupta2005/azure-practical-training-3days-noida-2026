@@ -19,3 +19,7 @@ Portal → assigned RG → Access control (IAM) → View my access. Identify inh
 
 ## M04: validate retained release
 From the Day 1 folder run `./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1`. Expected PASS. Explain why the order check matters in addition to health. No redeployment required.
+
+## M04 (Bonus): Inspect App Service Deployment Logs & IIS Site State
+- **App Service (Portal):** Open `$App` → **Deployment → Deployment Center → Logs** to see Kudu Zip Push Deploy timestamps and commit status.
+- **IIS Target VM (Bastion PowerShell):** Run `& "$env:windir\system32\inetsrv\appcmd.exe" list site OrderDeskLab /config` to inspect the live `physicalPath` and bindings without changing anything.

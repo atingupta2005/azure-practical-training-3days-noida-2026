@@ -11,6 +11,7 @@ Architecture and module reference diagrams for Day 2 (`M05`–`M08`).
 | `terraform-plan-output.png` | Annotated Cloud Shell screenshot of `terraform init`, `validate`, `plan`, and `check_plan.py` |
 | `m08-board.png` | Module 8 (Jenkins CI/CD quality gate) workflow |
 | `jenkins-pipeline-flow.png` | Annotated Module 8 Jenkins 4-stage pipeline + `FAIL_GATE=true` block diagram |
+| `jenkins-stage-view.png` | Annotated Jenkins Stage View showing Build #12 (`PASS`) vs Build #13 (`FAIL_GATE=true` blocked) |
 | `portal-storage-orders-docs.png` | Annotated Azure Portal screenshot of `grp01nd26st` Storage browser (`proof.txt`) |
 | `portal-sql-orderdeskdb.png` | Annotated Azure Portal screenshot of `orderdeskdb` SQL Database overview |
 | `portal-keyvault-secrets.png` | Annotated Azure Portal screenshot of `grp01-nd26-kv` Secrets blade (`M06`) |

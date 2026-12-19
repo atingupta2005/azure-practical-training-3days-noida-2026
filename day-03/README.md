@@ -88,6 +88,10 @@ PASS: smoke checks passed for https://grp01-nd26-qa.azurewebsites.net
 
 `smoke.py` checks `/health`, release `v3`, exact order data (`101 Ready`, `102 Pending`), Key Vault config (`configured=true`), and Blob document content—all without printing any secret values.
 
+![Module 09 Testing Outputs](assets/m09-testing-outputs.png)
+
+> **Screenshot guide:** **1** `smoke.py` verifies `/health`, `/api/orders`, `/api/config`, and `/api/document` · **2** `ui.py` verifies Chromium navigation (`OrderDesk` → `View orders`) · **3** `load.py` runs 20 sequential requests with `0` errors.
+
 ### 2. Browser UI test (20 min)
 
 > **Where you run this:** Your laptop (or Client Test VM via **Azure Bastion** if your laptop network blocks Playwright/Chromium or `*.azurewebsites.net`)  
@@ -178,8 +182,12 @@ Experiment 'Delay' active: observed ~1200ms response delay; restored healthy set
 ![Azure Portal Application Insights Logs (KQL)](assets/portal-appinsights-logs.png)
 
 > **Screenshot guide:** **1** Click **Run** · **2** Adjust **Time range** · **3** Paste your KQL query in the editor.
-3. Find the failed `503` requests (`where success == false`) and copy an `operation_Id`.
-4. Correlate that `operation_Id` with `exceptions` and `traces` to see the exact cause.
+3. Find the failed `503` requests (`where success == false`) **(1)** and copy an `operation_Id` **(2)**.
+4. Correlate that `operation_Id` with `exceptions` and `traces` **(3)** to see the exact cause (`System.InvalidOperationException: Training defect enabled`).
+
+![Application Insights KQL Query Results](assets/m10-kql-results.png)
+
+> **Screenshot guide:** **1** Query failed `503` requests · **2** Copy `operation_Id` from the result table · **3** Correlate in `exceptions` to pinpoint the root cause.
 5. Compare average request duration before and during the `Delay` window.
 6. *(If Azure log ingestion is delayed during class, use [reference/telemetry-fallback.md](reference/telemetry-fallback.md) and mark it as fallback.)*
 
@@ -245,6 +253,9 @@ This temporarily points `BLOB_URL` to a missing file, confirms `/api/document` r
 ## M12 — End-to-End Release Assessment (120 min)
 
 ![M12 End-to-End Assessment](assets/m12.png)
+![Module 12 Release Assessment and GO/HOLD Flow](assets/m12-release-decision.png)
+
+> **Screenshot guide:** **1** Deploy known-good release (`20` marks) · **2** Run `smoke.py` + `ui.py` regression (`20` marks) · **3** Triage injected defect via KQL/App Settings (`25` marks) · **4** Fix or roll back, re-verify, and record **GO / HOLD** (`35` marks).
 
 > **What each student does in M12:**
 > - **Member 4 & 5 (Release & Fix Drivers):** Trigger the Jenkins deploy, apply the approved fix or rollback after diagnosis, and restore settings.

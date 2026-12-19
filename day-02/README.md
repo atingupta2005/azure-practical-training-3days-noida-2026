@@ -372,8 +372,19 @@ Notice the four stages:
 4. **Smoke:** Polls `shared/testing/smoke.py "$QA_URL"` against the live QA App Service.
 
 ### 2. Run a passing build, then test the negative quality gate
-1. Run the Jenkins job with `FAIL_GATE = false`. All 4 stages should pass, and `orderdesk-v3.zip` + `release-evidence.txt` are archived.
-2. Run the Jenkins job again with `FAIL_GATE = true`. The **Test and quality gate** stage intentionally fails, and Jenkins **skips Deploy QA and Smoke**—proving broken builds never reach QA.
+
+> **Where you run this:** Jenkins UI (or review [jenkins/Jenkinsfile](jenkins/Jenkinsfile) + Stage View below)  
+> **Who does this:** **Member 5 (Driver)** triggers both builds; **Members 1–4** compare Stage View logs, SHA256 fingerprints, and verify `$QaUrl`
+
+![Jenkins Stage View Pass vs Blocked](assets/jenkins-stage-view.png)
+
+> **Screenshot guide:** **1–4** Passing build (`FAIL_GATE=false`) completes **Build**, **Quality Gate**, **Deploy QA**, and **Smoke** · **5** Negative control (`FAIL_GATE=true`) fails at **Quality Gate**, so **Deploy QA** and **Smoke** are safely **SKIPPED**.
+
+1. Trigger the pipeline with `FAIL_GATE = false` **(1–4)** and watch all four stages turn green.
+2. Open the archived `orderdesk-v3.zip`, `orderdesk-v3.sha256`, and `release-evidence.txt` (contains `BUILD_NUMBER` and `COMMIT`).
+3. Confirm `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` all pass.
+4. Now trigger the pipeline with `FAIL_GATE = true` **(5)** to simulate a broken build.
+5. Verify **Test and quality gate** fails (`smoke.py --stub --force-fail`), **Deploy QA** and **Smoke** are **SKIPPED**, and your live `$QaUrl` stays on the previous known-good release.
 
 ---
 
