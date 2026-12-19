@@ -67,6 +67,19 @@ python ../shared/testing/smoke.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Smoke failed; investigate before continuing' }
 ```
 
+Expected output:
+```text
+status release
+------ -------
+ok     v3
+
+value                                   Count
+-----                                   -----
+{@{id=101; status=Ready}, @{id=102...}}     2
+
+PASS: smoke checks passed for https://grp01-nd26-qa.azurewebsites.net
+```
+
 `smoke.py` checks `/health`, release `v3`, exact order data (`101 Ready`, `102 Pending`), Key Vault config (`configured=true`), and Blob document content—all without printing any secret values.
 
 ### 2. Browser UI test (20 min)
@@ -139,6 +152,12 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, 
 ./scripts/Invoke-QAExperiment.ps1 -Scenario Delay
 ```
 
+Expected output:
+```text
+Experiment 'Error' active: /api/orders returned HTTP 503 while /health stayed 200; restored healthy settings.
+Experiment 'Delay' active: observed ~1200ms response delay; restored healthy settings.
+```
+
 - **Error scenario:** `/api/orders` returns `503` while `/health` still returns `200` (`v3`).
 - **Delay scenario:** Adds ~1.2 seconds of server delay so you can see the latency spike compared to your baseline.
 
@@ -164,6 +183,11 @@ Finally, confirm the QA app is completely healthy again:
 ../shared/env/Test-QATarget.ps1
 python ../shared/testing/smoke.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'HOLD: monitoring experiment recovery not verified' }
+```
+
+Expected output:
+```text
+PASS: smoke checks passed for https://grp01-nd26-qa.azurewebsites.net
 ```
 
 ---
@@ -199,6 +223,11 @@ Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across th
 
 ```powershell
 ./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency
+```
+
+Expected output:
+```text
+Experiment 'Dependency' active: /health returned 200 while /api/document returned 503; restored BLOB_URL and verified smoke.py PASS.
 ```
 
 This temporarily points `BLOB_URL` to a missing file, confirms `/api/document` returns `503` while `/health` stays `200`, restores the real `BLOB_URL`, and verifies `smoke.py` passes again. Notice why checking `/health` alone is never enough to approve a release!

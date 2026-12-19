@@ -12,3 +12,4 @@ Architecture and module reference diagrams for Day 2 (`M05`–`M08`).
 | `portal-sql-orderdeskdb.png` | Annotated Azure Portal screenshot of `orderdeskdb` SQL Database overview |
 | `portal-keyvault-secrets.png` | Annotated Azure Portal screenshot of `grp01-nd26-kv` Secrets blade (`M06`) |
 | `portal-appservice-envvars.png` | Annotated Azure Portal screenshot of `grp01-nd26-app` Environment variables (`M06`) |
+| `portal-appservice-add-envvar.png` | Annotated Azure Portal screenshot of Add/Edit application setting panel (`M06`) |

@@ -113,8 +113,15 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
      - **Resource group:** your group's RG (`$RG`) **(1)**
      - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user01-nsg`) **(2)**
      - **Region:** `Central India` **(3)**
-   - Click **Next: Tags >** → add **Name** = `purpose`, **Value** = `training` (plus `group` and `owner` tags if desired).
-   - Click **Review + create** **(4)** → once validation passes, click **Create**, then **Go to resource**.
+   - Click **Next: Tags >** to switch to the **Tags** tab **(1)**:
+     1. Confirm you are on the **Tags** tab.
+     2. Enter **Name** = `purpose`.
+     3. Enter **Value** = `training`.
+     4. Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
+
+![Azure Portal Create NSG Tags Tab](assets/portal-create-nsg-tags.png)
+
+> **Screenshot guide:** **1** Open the **Tags** tab · **2** Enter **Name** = `purpose` · **3** Enter **Value** = `training` · **4** Click **Review + create**.
 
 ![Azure Portal Create NSG](assets/portal-create-nsg.png)
 
@@ -160,6 +167,12 @@ Update-AzTag -ResourceId $resource.ResourceId -Tag @{lab='day01'} -Operation Mer
 (Get-AzResource -ResourceId $resource.ResourceId).Tags
 ```
 
+Expected output:
+```text
+Name     : grp01-user01-nsg
+Tags     : {[lab, day01], [purpose, training]}
+```
+
 </details>
 
 Keep all resources created in M01—we need the NSG in M02.
@@ -192,10 +205,13 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
 2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`** **(1)**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
-3. Click **Next** **(3)** until the **IP addresses** tab **(2)**:
-   - Set **IPv4 address space** to `10.50.0.0/16` (remove any other default range if present).
-   - Edit or add a subnet named **`practice`** with address range **`10.50.1.0/24`**.
-4. Click **Review + create** **(4)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
+3. Click **Next** **(3)** until the **Address space** (**IP addresses**) tab **(1)**:
+   - On the **Address space** tab **(1)**, click **+ Add a subnet** **(2)** if needed, set **Starting address** to `10.50.0.0` **(3)** and **Size** to `/16` **(4)**, and add a subnet named **`practice`** (`10.50.1.0/24`).
+   - Click **Review + create** **(5)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
+
+![Azure Portal Create Virtual Network IP Addresses](assets/portal-vnet-ip.png)
+
+> **Screenshot guide:** **1** **Address space** tab · **2** Click **+ Add a subnet** · **3** **Starting address** (`10.50.0.0`) · **4** **Size** (`/16`) · **5** Click **Review + create**.
 
 ![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
 
@@ -262,23 +278,39 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 > **Where you run this:** Azure Portal  
 > **Who does this:** **Member 1 (Driver)** adds `allow-probe-http` and attaches the NSG to `grp0X-iis` NIC; **Members 2–5** verify the rules and NIC association in Azure Portal
 
-1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** → click **+ Add**:
+1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** **(1)** → click **+ Add** **(2)** and inspect the priority order in the rule table **(3)**:
    - **Source:** `IP Addresses` → **Source IP addresses/CIDR ranges:** `10.40.2.0/24` (the `probe` subnet)
    - **Source port ranges:** `*`
    - **Destination:** `IP Addresses` → **Destination IP addresses/CIDR ranges:** `$TargetIP` (your group's IIS VM private IP)
    - **Service:** `Custom` → **Destination port ranges:** `80` → **Protocol:** `TCP`
    - **Action:** `Allow` → **Priority:** `200` → **Name:** `allow-probe-http` → click **Add**.
+
+![Azure Portal NSG Inbound Security Rules](assets/portal-nsg-inbound-rules.png)
+
+> **Screenshot guide:** **1** Open **Inbound security rules** · **2** Click **+ Add** · **3** Lower **Priority** numbers are evaluated first.
+
 2. Now attach this NSG to your group's IIS VM NIC:
-   - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`) → **Networking → Network settings** → click the **Network interface** link (`grp0X-iisVMNic`).
+   - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`) → **Networking → Network settings** **(1)** → click the **Network interface** link (`grp0X-iisVMNic`) **(2 / 3)**.
    - On the NIC, click **Settings → Network security group** → **Edit** → select your NSG (`$Nsg`) → click **Save**. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
+
+![Azure Portal VM Network Settings](assets/portal-vm-nic-nsg.png)
+
+> **Screenshot guide:** **1** Open **Networking → Network settings** · **2–3** Click your VM's **Network interface** (`grp0X-iisVMNic`) to attach the NSG.
 
 <details>
 <summary>Optional: Configure and attach the NSG rule to the VM NIC using Azure CLI</summary>
 
 ```powershell
-az network nsg rule create -g $RG --nsg-name $Nsg -n allow-probe-http --priority 200 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Allow --direction Inbound
+az network nsg rule create -g $RG --nsg-name $Nsg -n allow-probe-http --priority 200 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Allow --direction Inbound -o table
 $nicName = az vm show -g $RG -n $TargetVM --query "networkProfile.networkInterfaces[0].id" -o tsv | Split-Path -Leaf
-az network nic update -g $RG -n $nicName --network-security-group $Nsg
+az network nic update -g $RG -n $nicName --network-security-group $Nsg --query "{nic:name, nsg:networkSecurityGroup.id}" -o json
+```
+
+Expected output:
+```text
+Access    Direction    Name              Priority    Protocol
+--------  -----------  ----------------  ----------  ----------
+Allow     Inbound      allow-probe-http  200         Tcp
 ```
 
 </details>
@@ -298,15 +330,27 @@ Because Azure VNets allow internal traffic by default, we add a higher-priority 
 <summary>Optional: Add the temporary deny rule using Azure CLI</summary>
 
 ```powershell
-az network nsg rule create -g $RG --nsg-name $Nsg -n deny-probe-http --priority 100 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Deny --direction Inbound
+az network nsg rule create -g $RG --nsg-name $Nsg -n deny-probe-http --priority 100 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Deny --direction Inbound -o none
 az network nsg rule list -g $RG --nsg-name $Nsg -o table
+```
+
+Expected output:
+```text
+Name              Priority    SourcePortRanges    DestinationPortRanges    Protocol    Access    Direction
+----------------  ----------  ------------------  -----------------------  ----------  --------  -----------
+deny-probe-http   100         *                   80                       Tcp         Deny      Inbound
+allow-probe-http  200         *                   80                       Tcp         Allow     Inbound
 ```
 
 </details>
 
 > **Switch to Azure VM — Client Test VM (`shared-probe` via Azure Bastion) or Network Watcher:**
 > Run `Resolve-DnsName $TargetDNS` and `Test-NetConnection $TargetIP -Port 80`. Notice that **DNS still resolves**, but **TCP port 80 now fails** (`TcpTestSucceeded : False`).
-> *All 4 groups can also verify this simultaneously in **Azure Portal → Network Watcher → Network diagnostic tools → IP flow verify**:* select `$RG`, `$TargetVM`, **Direction = `Inbound`**, **Protocol = `TCP`**, **Local IP = `$TargetIP`**, **Local port = `80`**, **Remote IP = `10.40.2.4`**, **Remote port = `50000`**, and click **Check** — it should report **Access: Denied** by `deny-probe-http`.
+> *All 4 groups can also verify this simultaneously in **Azure Portal → Network Watcher → Network diagnostic tools → IP flow verify** **(1)**:* select **Virtual machine = `$TargetVM`** **(2)**, **Network interface = `grp0X-iisVMNic`** **(3)**, **Protocol = `TCP`** **(4)**, **Direction = `Inbound`** **(5)**, **Local IP = `$TargetIP`**, **Local port = `80`**, **Remote IP = `10.40.2.4`**, **Remote port = `50000`**, and click **Check** — it should report **Access: Denied** by `deny-probe-http`.
+
+![Azure Portal Network Watcher IP Flow Verify](assets/portal-ip-flow-verify.png)
+
+> **Screenshot guide:** **1** Open **IP flow verify** · **2** Select **Virtual machine** · **3** Confirm **Network interface** · **4** Select **TCP** · **5** Select **Inbound**.
 
 Now return to the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules**, select **`deny-probe-http`**, and click **Delete** to restore traffic.
 
@@ -315,6 +359,14 @@ Now return to the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound securit
 
 ```powershell
 az network nsg rule delete -g $RG --nsg-name $Nsg -n deny-probe-http
+az network nsg rule list -g $RG --nsg-name $Nsg --query "[].{Name:name,Priority:priority,Access:access}" -o table
+```
+
+Expected output:
+```text
+Name              Priority    Access
+----------------  ----------  --------
+allow-probe-http  200         Allow
 ```
 
 </details>
@@ -344,8 +396,12 @@ The answer is **Managed Identity**. First, we will check what our own user accou
 > **Where you run this:** Azure Portal  
 > **Who does this:** **All 5 members** (each checks **IAM → View my access** on `$RG` and `$DeniedRG`)
 
-1. Open your group's resource group (`$RG`, e.g. `grp01-rg`) → **Access control (IAM)** → **View my access**. You should see **Contributor** (you can view and edit resources here).
-2. Now open another group's resource group (`$DeniedRG`, e.g. `grp02-rg`) → **Access control (IAM)** → **View my access**. You can **see** their resources (`Reader`), but if you try to add a tag or create a resource in `$DeniedRG`, Azure blocks you with an authorization error—proving RBAC isolates write access per group.
+1. Open your group's resource group (`$RG`, e.g. `grp01-rg`) → **Access control (IAM)** **(1)** → **View my access** **(2)**. You should see **Contributor** (you can view and edit resources here).
+2. Now open another group's resource group (`$DeniedRG`, e.g. `grp02-rg`) → **Access control (IAM)** **(1)** → **View my access** **(2)**. You can **see** their resources (`Reader`), but if you try to add a tag or create a resource in `$DeniedRG`, Azure blocks you with an authorization error—proving RBAC isolates write access per group.
+
+![Azure Portal Resource Group IAM](assets/portal-rg-iam.png)
+
+> **Screenshot guide:** **1** Open **Access control (IAM)** · **2** Click **View my access** to inspect your role (`Contributor` on your group's RG vs `Reader` on other groups).
 
 <details>
 <summary>Optional: Check allowed vs read-only access using Azure CLI</summary>
@@ -355,6 +411,15 @@ az account show --query '{user:user.name,tenant:tenantId}' -o table
 az group show -n $RG --query id -o tsv
 # Trying to create a tag or NSG in another group's RG should fail with AuthorizationFailed:
 az network nsg create -g $DeniedRG -n test-denied-nsg -l $Region
+```
+
+Expected output:
+```text
+User                            Tenant
+------------------------------  ------------------------------------
+user01@attt21.onmicrosoft.com   <your-tenant-id>
+
+ERROR: (AuthorizationFailed) The client 'user01@attt21.onmicrosoft.com' with object id '...' does not have authorization to perform action 'Microsoft.Network/networkSecurityGroups/write' over scope '/subscriptions/.../resourceGroups/grp02-rg/...'.
 ```
 
 </details>
@@ -378,6 +443,13 @@ az network nsg create -g $DeniedRG -n test-denied-nsg -l $Region
 ```powershell
 az vm identity assign -g $RG -n $TargetVM
 az vm identity show -g $RG -n $TargetVM --query '{principal:principalId,type:type}' -o table
+```
+
+Expected output:
+```text
+Principal                             Type
+------------------------------------  --------------
+6edb6b0e-36b0-4767-ba0c-62728f499a76  SystemAssigned
 ```
 
 </details>
@@ -435,7 +507,12 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 > **Screenshot guide:** **1** Click **Browse** to open the live app · **2** Copy the **Default domain** (`$AppUrl`) · **3** Open **Settings** to manage configuration.
 
 #### Deploy V1 and verify (Azure Portal UI)
-1. In your App Service left menu, click **Development Tools → Advanced Tools** → click **Go →** (opens Kudu in a new tab).
+1. In your App Service left menu, click **Development Tools → Advanced Tools** **(1)** → click **Go →** **(2)** (opens Kudu in a new tab).
+
+![Azure Portal App Service Advanced Tools](assets/portal-appservice-kudu.png)
+
+> **Screenshot guide:** **1** Open **Development Tools → Advanced Tools** · **2** Click **Go →** to launch Kudu.
+
 2. In Kudu's top menu, click **Tools → Zip Push Deploy**.
 3. Drag and drop **`orderdesk-v1.zip`** onto the deploy area and wait for the deployment to finish.
 4. Wait ~50–80 seconds for the Linux container to start, then open these URLs in your browser:
@@ -468,6 +545,12 @@ az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
 ./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1
 ```
 
+Expected output:
+```text
+{"status":"ok","release":"v1"}
+{"value":[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}],"Count":2}
+```
+
 > **Live Azure Tip:** On Linux App Service (`B1`), containers take ~50–80 seconds to restart after `az webapp deploy`, so `Test-OrderDeskRelease.ps1` polls `/health` up to 16 times (80s) until the new release appears.
 
 </details>
@@ -496,16 +579,31 @@ Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDe
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
+Expected output:
+```text
+OrderDesk Legacy | Release: v1 | Status: Running
+```
+
 Now switch IIS to `v2`, check locally, and also verify from your **Client Test VM (Bastion)** using `Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing`:
 ```powershell
 Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v2'
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
+Expected output:
+```text
+OrderDesk Legacy | Release: v2 | Status: Running
+```
+
 Finally, roll IIS back to `v1` and verify both locally and from the Client Test VM:
 ```powershell
 Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v1'
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
+```
+
+Expected output:
+```text
+OrderDesk Legacy | Release: v1 | Status: Running
 ```
 
 ---

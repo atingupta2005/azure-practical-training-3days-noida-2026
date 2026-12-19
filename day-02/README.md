@@ -82,6 +82,13 @@ az storage blob upload --account-name $Storage --container-name $Container --nam
 az storage blob list --account-name $Storage --container-name $Container --auth-mode login --query '[].name' -o table
 ```
 
+Expected output:
+```text
+Result
+---------
+proof.txt
+```
+
 > **Note:** If you get a `403` permission error, your account needs the `Storage Blob Data Contributor` role on the storage account.
 
 </details>
@@ -159,14 +166,18 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 
 > **Screenshot guide:** **1** Open **Objects → Secrets** · **2** Click **+ Generate/Import** to create `training-marker`.
 
-3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** **(1)** → **App settings** tab → click **+ Add** **(2)**:
-   - **Name:** `TRAINING_MARKER`
-   - **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`
-   - Click **Apply**, then click **Apply** **(3)** at the bottom of the **App settings** list and **Confirm** to save and restart.
+3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** **(1)** → **App settings** tab → click **+ Add** **(2)** to open the **Add/Edit application setting** panel:
+   - Enter **Name:** `TRAINING_MARKER` **(1)**
+   - Enter **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)` **(2)**
+   - Click **Apply** **(3)**, then click **Apply** at the bottom of the **App settings** list and **Confirm** to save and restart.
 
 ![Azure Portal App Service Environment Variables](assets/portal-appservice-envvars.png)
 
 > **Screenshot guide:** **1** Open **Settings → Environment variables** · **2** Click **+ Add** · **3** Click **Apply** to save and restart the app.
+
+![Azure Portal Add/Edit Application Setting](assets/portal-appservice-add-envvar.png)
+
+> **Screenshot guide:** **1** Enter **Name** (`TRAINING_MARKER`) · **2** Enter **Value** (`@Microsoft.KeyVault(...)`) · **3** Click **Apply**.
 4. Click **Refresh** on **Environment variables** and verify the **green resolved checkmark** next to `TRAINING_MARKER`, then open `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
 
 <details>
@@ -222,6 +233,12 @@ try {
   az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
 }
 python ../shared/testing/smoke.py $AppUrl
+```
+
+Expected output:
+```text
+Missing configuration confirmed: HTTP 503, configured=false
+PASS: smoke checks passed for https://grp01-nd26-app.azurewebsites.net
 ```
 
 </details>
@@ -286,6 +303,15 @@ Expected guard output: `PASS: exact assigned plan and web app creates`. Once app
 terraform apply qa.tfplan
 Set-Location $CourseRoot
 ../shared/env/Test-QATarget.ps1
+```
+
+Expected output:
+```text
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 ```
 
 ---
