@@ -148,7 +148,7 @@ Your trainer pre-configured the App Service Managed Identity with `Storage Blob 
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
-az webapp deploy -g $RG -n $App --src-path ./integrated-app/orderdesk-v3.zip --type zip
+az webapp deploy -g $RG -n $App --src-path ./orderdesk-v3.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:$SqlServer.database.windows.net,1433;Database=$Db;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
 $BlobUrl = "https://$Storage.blob.core.windows.net/$Container/proof.txt"
