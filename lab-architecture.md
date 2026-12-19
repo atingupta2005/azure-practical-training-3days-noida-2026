@@ -1,53 +1,152 @@
-# Detailed Lab Architecture, Ownership & Group Engagement Guide
+# Lab Architecture, Ownership & Classroom Big Picture
 
-This document explains **who creates each Azure resource**, **why it exists**, **when it is used (Days 1–3)**, **how traffic flows**, and **how all 5 members in each group stay engaged** in every module.
-
----
-
-## 1. Why Are Some Resources Pre-Created?
-
-Creating VMs, Azure Bastion, App Service Plans, SQL Servers, and Log Analytics workspaces from scratch takes **15–25 minutes per resource** and requires subscription-level permissions. To keep **80% of class time focused on real hands-on skills** (networking, security, deployments, Terraform, CI/CD, QA testing, and troubleshooting), the trainer pre-creates the heavy foundation before class, while **groups and individual students create and configure the targeted lab resources**.
+Welcome! Before running any labs, this guide gives you the **big picture** of our 3-day Azure playground: **what resources exist**, **who creates them**, **how they connect**, and **how all 5 members in each group work together**.
 
 ---
 
-## 2. Resource Ownership Matrix (Who Creates What, Why & When)
+## 1. The Big Picture (At a Glance)
 
-### A. Trainer-Created Shared Foundation (`shared-net-rg`)
-| Resource | Name | Purpose (Why) | Used In |
+We have **20 students** working in **4 groups of 5** (`Group 1` .. `Group 4`). Instead of every student building heavy infrastructure from scratch, the environment is split into three color-coded layers:
+
+- 🔵 **Blue — Shared Foundation (Trainer-Prepared Once):** One shared network (`shared-vnet`), one **Azure Bastion** (`shared-bastion`), and one **Probe VM** (`shared-probe`) used by everyone.
+- 🟢 **Green — Group Foundation (Trainer-Prepared per Group):** Each group gets its own isolated Resource Group (`grp01-rg` .. `grp04-rg`) with its own **IIS Target VM**, **App Service**, **Storage**, **SQL**, **Key Vault**, and **Application Insights**.
+- 🟠 **Amber — Created by Students & Groups During Labs:** The NSGs, Practice VNets, DNS records, NSG rules, Key Vault secrets, SQL tables, and Terraform QA App Services that **you** create and configure during class.
+
+```mermaid
+flowchart TB
+    classDef shared fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:2px
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    subgraph S["🔵 Shared Foundation (shared-net-rg · Trainer)"]
+        VNET["shared-vnet (10.40.0.0/16)"]:::shared
+        BAS["shared-bastion (Browser HTTPS 443)"]:::shared
+        PRB["shared-probe (Probe VM · 10.40.2.4)"]:::shared
+        DNS["training.internal (Private DNS)"]:::shared
+    end
+
+    subgraph G["🟢 Group 1..4 Foundation (grp01-rg .. grp04-rg · Trainer)"]
+        IIS["grp0X-iis (IIS Target VM · 10.40.1X.4)"]:::grp
+        APP["grp0X-nd26-app (App Service v1/v2/v3)"]:::grp
+        ST["grp0Xnd26st (Blob Storage)"]:::grp
+        SQL["grp0X-nd26-sql (Azure SQL)"]:::grp
+        KV["grp0X-nd26-kv (Key Vault)"]:::grp
+        AI["grp0X-ai (App Insights)"]:::grp
+    end
+
+    subgraph U["🟠 Created During Labs (Students & Group Drivers)"]
+        NSG["grp0X-userXX-nsg (M01/M02)"]:::student
+        PVN["grp0X-userXX-vnet (M02)"]:::student
+        QA["grp0X-nd26-qa (Terraform QA App · M07)"]:::student
+    end
+
+    BAS -->|RDP over Private IP| PRB
+    BAS -->|RDP over Private IP| IIS
+    PRB -->|Test DNS & HTTP 80| IIS
+    IIS -->|IMDS Token| ST
+    APP -->|Managed Identity| ST
+    APP -->|Managed Identity| SQL
+    APP -->|Key Vault Ref| KV
+    APP -->|Logs & Metrics| AI
+    QA -->|Jenkins Deploy + Tests| AI
+```
+
+---
+
+## 2. Clearing Up the VM Names (Bastion vs. Probe VM vs. IIS Target VM)
+
+It is easy to confuse the VM names at first, so here is the exact role of each machine:
+
+| Name in Azure | Plain-English Role | Who Uses It? | When Is It Used? |
 |---|---|---|---|
-| **Resource Group** | `shared-net-rg` | Holds the shared VNet, Bastion, Probe VM, and Private DNS | Day 1 |
-| **Virtual Network** | `shared-vnet` (`10.40.0.0/16`) | Private cloud network connecting `probe` and all 4 group subnets | Day 1 (`M02`–`M04`) |
-| **Azure Bastion** | `shared-bastion` | Browser-based HTTPS (`443`) access to all VMs without public IPs or open RDP (`3389`) | Day 1 (`M02`–`M04`) |
-| **Probe VM** | `shared-probe` (`10.40.2.4`) | Acts as a client in a separate subnet to test Private DNS and NSG `Allow`/`Deny` rules | Day 1 (`M02`, `M04`) |
-| **Private DNS Zone** | `training.internal` | Resolves internal names (`grp0X-iis.training.internal`) inside `shared-vnet` | Day 1 (`M02`, `M04`) |
+| **Azure Bastion** (`shared-bastion`) | **The secure doorway.** Lets you open a VM's Windows desktop right inside your Azure Portal browser over HTTPS (`443`)—no public IPs on VMs and no RDP port `3389` from your laptop. | All 4 groups | Day 1 (`M02`, `M03`, `M04`) |
+| **Shared Probe VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). We use it as an outside-the-subnet machine to test whether Private DNS resolves and whether our NSG firewall rules allow or block traffic to the IIS VM. *(Sometimes referred to as the shared VM.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
+| **Group IIS Target VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords. | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 
-### B. Trainer-Created Group Foundation (`grp01-rg` .. `grp04-rg`)
-| Resource | Pattern | Purpose (Why) | Used In |
-|---|---|---|---|
-| **Group RG** | `grp01-rg` .. `grp04-rg` | Isolates each 5-student team (`Contributor` on own RG; `Reader` across subscription) | Days 1–3 |
-| **IIS Target VM** | `grp01-iis` .. `grp04-iis` | Runs legacy `.NET Framework 4.8` on IIS and tests VM Managed Identity (IMDS) | Day 1 (`M03`, `M04`) |
-| **App Service Plan & App** | `grp0X-plan`, `grp0X-nd26-app` | Hosts modern `.NET 10` OrderDesk (`v1`, `v2`, `v3`) | Days 1–2 (`M04`–`M06`) |
-| **Storage Account** | `grp01nd26st` .. `grp04nd26st` | Stores `proof.txt` for Managed Identity (`M03`) and OrderDesk `v3` (`M05`) | Days 1–3 |
-| **Azure SQL Server & DB** | `grp0X-nd26-sql` / `orderdeskdb` | Stores real `Orders` rows (`101 Ready`, `102 Pending`) | Days 2–3 (`M05`, `M09`, `M12`) |
-| **Key Vault** | `grp01-nd26-kv` .. `grp04-nd26-kv` | Stores `training-marker` secret resolved by App Service Managed Identity | Days 2–3 (`M06`, `M09`, `M12`) |
-| **App Insights & LAW** | `grp0X-ai`, `grp0X-law` | Captures requests, `503` errors, and latency for KQL investigation | Day 3 (`M10`, `M12`) |
+> **Why don't we use VMs on Days 2 and 3?** On Days 2 and 3, OrderDesk runs completely on **Azure PaaS** (App Service, Azure SQL, Blob Storage, Key Vault, Terraform, Jenkins, and Application Insights), which you manage directly from **Azure Portal + Cloud Shell**.
 
-### C. Group- & Student-Created Resources (During Class)
-| Module | Created By | Resource | Pattern | Purpose (Why) |
+---
+
+## 3. Network & Bastion Traffic Flow (Angle 1: Connectivity & Security)
+
+```mermaid
+flowchart LR
+    classDef shared fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:2px
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    BR["Student Browser<br/>(Azure Portal)"] -->|HTTPS 443| BAS["Azure Bastion<br/>(AzureBastionSubnet: 10.40.250.0/26)"]:::shared
+    BAS -->|Private RDP 3389| PRB["shared-probe<br/>(probe subnet: 10.40.2.4)"]:::shared
+    BAS -->|Private RDP 3389| IIS["grp0X-iis<br/>(grp0X-subnet: 10.40.1X.4)"]:::grp
+    PRB -->|"1. Resolve-DnsName (training.internal)"| DNS["Private DNS<br/>(grp0X-iis -> 10.40.1X.4)"]:::student
+    PRB -->|"2. TCP / HTTP 80"| NSG["Group NSG<br/>(allow 200 / deny 100)"]:::student
+    NSG --> IIS
+```
+
+---
+
+## 4. Day-by-Day Architecture Angles (What Changes & Why)
+
+### Angle 2: Day 1 — Foundations, Networking, Identity & Dual Hosting (`M01`–`M04`)
+```mermaid
+flowchart LR
+    classDef shared fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:2px
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    U["Student (Portal + Cloud Shell)"] -->|M01: Create & Tag| NSG["grp0X-userXX-nsg"]:::student
+    U -->|M02: Create Practice VNet| PVN["grp0X-userXX-vnet"]:::student
+    PRB["shared-probe"]:::shared -->|M02: DNS + HTTP 80| IIS["grp0X-iis (Legacy IIS v1/v2)"]:::grp
+    IIS -->|M03: IMDS Token| ST["grp0Xnd26st (identity-proof)"]:::grp
+    U -->|M04: Deploy v1 -> v2 -> v1| APP["grp0X-nd26-app (.NET 10)"]:::grp
+```
+
+### Angle 3: Day 2 — Integrated Data, Secrets, Terraform & Jenkins (`M05`–`M08`)
+```mermaid
+flowchart LR
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    APP["grp0X-nd26-app (v3)"]:::grp -->|Managed Identity| SQL["orderdeskdb (01-migrate / 02-reset)"]:::student
+    APP -->|Managed Identity| ST["grp0Xnd26st (proof.txt)"]:::student
+    APP -->|Key Vault Ref| KV["training-marker secret"]:::student
+    TF["Terraform (M07)"]:::student -->|Provisions| QA["grp0X-nd26-qa (Isolated QA App)"]:::student
+    JK["Jenkins (M08)"]:::student -->|Build + Smoke Gate + Deploy| QA
+```
+
+### Angle 4: Day 3 — QA Testing, Monitoring & Release Gate (`M09`–`M12`)
+```mermaid
+flowchart LR
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    QA["grp0X-nd26-qa"]:::student -->|M09: API / UI / Load| TST["smoke.py · ui.py · load.py"]:::student
+    QA -->|M10: Error & Delay Telemetry| AI["grp0X-ai (App Insights + KQL)"]:::grp
+    QA -->|M11: Missing Blob 503 Test| ST["grp0Xnd26st"]:::grp
+    AI -->|M12: Root Cause + Fix/Rollback| GO["Final Release Decision: GO / HOLD"]:::student
+```
+
+---
+
+## 5. Why Are Foundation Resources Pre-Created? (Ownership Matrix)
+
+Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspaces takes **15–25 minutes per resource** and requires subscription-level rights. Pre-creating the foundation lets your group spend **80% of class time** on practical configuration, deployment, automation, and troubleshooting.
+
+| Layer | Resource | Pattern | Created By | Used In |
 |---|---|---|---|---|
-| **M01** | **Each Student** | NSG + Tags | `grp0X-<user>-nsg` | Practice creating & tagging resources in Portal/CLI |
-| **M02** | **Each Student** | Practice VNet | `grp0X-<user>-vnet` | Practice CIDR & subnet creation safely |
-| **M02** | **Group Driver** | QA Subnet + DNS A-Record + NSG Rules | `grp0X-qa`, `grp0X-iis`, `allow/deny-probe-http` | Connect Private DNS and test NSG firewall allow/deny/recovery |
-| **M05** | **Group Driver** | Blob upload & SQL tables | `proof.txt`, `dbo.Orders` | Seed database & document for OrderDesk `v3` |
-| **M06** | **Group Driver** | Key Vault Secret & App Setting | `training-marker` | Link secret via Key Vault reference & test `503` recovery |
-| **M07** | **Group Driver** | QA App Service & Plan (Terraform) | `grp0X-nd26-qa` | Provision isolated QA environment via IaC |
+| 🔵 **Shared** | Shared RG, VNet, Bastion, Probe VM, Private DNS | `shared-net-rg`, `shared-vnet`, `shared-bastion`, `shared-probe`, `training.internal` | Trainer (before class) | Day 1 |
+| 🟢 **Group** | Group RG & Subnet | `grp01-rg`..`grp04-rg`, `grp0X-subnet` | Trainer (before class) | Days 1–3 |
+| 🟢 **Group** | IIS Target VM | `grp01-iis`..`grp04-iis` | Trainer (before class) | Day 1 (`M03`, `M04`) |
+| 🟢 **Group** | App Service, Storage, SQL, Key Vault, App Insights | `grp0X-nd26-app`, `grp0Xnd26st`, `grp0X-nd26-sql`, `grp0X-nd26-kv`, `grp0X-ai` | Trainer (before class) | Days 1–3 |
+| 🟠 **Student** | Individual NSG & Practice VNet | `grp0X-<user>-nsg`, `grp0X-<user>-vnet` | **Each Student** | Day 1 (`M01`, `M02`) |
+| 🟠 **Group** | QA Subnet, DNS record, NSG rules, SQL schema, KV secret, Terraform QA App | `grp0X-qa`, `grp0X-iis`, `training-marker`, `grp0X-nd26-qa` | **Group Driver** | Days 1–3 |
 
 ---
 
-## 3. Region & Quota Strategy (Avoiding Subscription Limits)
+## 6. Region & Quota Strategy (Avoiding Subscription Limits)
 
-- **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs in the same VNet (`shared-vnet` in `centralindia`). With 4 group IIS VMs + 1 Probe VM (`Standard_B2s`, 2 vCPUs each = 10 vCPUs total), we stay comfortably inside the 20-vCPU `centralindia` regional limit.
-- **PaaS & Terraform QA Environments (1 Region per Group):** To prevent App Service Plan (`B1`) or SQL quota bottlenecks when all 4 groups deploy simultaneously, each group's PaaS/QA resources can target a dedicated region:
+- **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs inside `shared-vnet` (`centralindia`). With 4 group IIS VMs + 1 shared Probe VM (`Standard_B2s`, 2 vCPUs each = **10 vCPUs total**), we stay comfortably inside the 20-vCPU `centralindia` regional quota.
+- **PaaS & Terraform QA Environments (1 Region per Group):** Spreading App Service Plans (`B1`) and SQL across 4 regions prevents per-region quota bottlenecks:
   - **Group 1 (`grp01-rg`):** `centralindia`
   - **Group 2 (`grp02-rg`):** `eastus`
   - **Group 3 (`grp03-rg`):** `southeastasia`
@@ -55,37 +154,18 @@ Creating VMs, Azure Bastion, App Service Plans, SQL Servers, and Log Analytics w
 
 ---
 
-## 4. Network & Deployment Flow
+## 7. Keeping All 5 Group Members Engaged (`Member 1` – `Member 5`)
+
+In every group, number yourselves **Member 1** through **Member 5** (e.g., in Group 1: `user01` = Member 1, ..., `user05` = Member 5):
 
 ```mermaid
 flowchart LR
-    P["Student Browser<br/>(Azure Portal + Cloud Shell)"] -->|HTTPS 443| B["Azure Bastion<br/>(shared-bastion)"]
-    P -->|HTTPS 443| AS["App Service<br/>(grp0X-nd26-app / qa)"]
-    B -->|Private RDP| PR["Probe VM<br/>(shared-probe: 10.40.2.4)"]
-    B -->|Private RDP| IIS["Group IIS VM<br/>(grp0X-iis: 10.40.1X.4)"]
-    PR -->|DNS: training.internal<br/>HTTP 80 via NSG| IIS
-    IIS -->|IMDS 169.254.169.254| ST["Storage Account<br/>(grp0Xnd26st)"]
-    AS -->|Managed Identity| SQL["Azure SQL<br/>(orderdeskdb)"]
-    AS -->|Managed Identity| ST
-    AS -->|Key Vault Ref| KV["Key Vault<br/>(grp0X-nd26-kv)"]
-    AS -->|Telemetry| AI["App Insights<br/>(grp0X-ai)"]
+    M1["Driver (Rotates each module)<br/>Runs write/deploy commands"] --> M2["Portal Verifier<br/>Checks IAM, Tags, KV & Metrics"]
+    M2 --> M3["Endpoint & Browser Tester<br/>Tests /health, /orders, /config & IIS"]
+    M3 --> M4["QA & Log Analyst<br/>Runs smoke.py, load.py & KQL"]
+    M4 --> M5["Evidence Scribe<br/>Captures PASS/FAIL & timestamps"]
 ```
 
----
-
-## 5. Keeping All 5 Group Members Engaged (`Member 1` – `Member 5`)
-
-In every group, number yourselves **Member 1** through **Member 5** (for example, in Group 1: `user01` = Member 1, `user02` = Member 2, ..., `user05` = Member 5):
-
-| Role | What they do during each module |
-|---|---|
-| **Driver (Rotates each module)** | Runs the shared write action (`M02` DNS/NSG, `M04` deploy, `M05` SQL/deploy, `M06` KV, `M07` Terraform, `M08` Jenkins, `M10`/`M11` fault script, `M12` fix) |
-| **Portal Verifier** | Watches the resource in Azure Portal (Tags, NSG effective rules, IAM, Key Vault green checkmark, App Insights Failures/Performance) |
-| **Endpoint & Browser Tester** | Tests `/health`, `/api/orders`, `/api/document`, `/api/config`, and IIS pages in the browser and checks expected responses |
-| **QA & Log Analyst** | Runs `smoke.py`, `load.py`, and KQL queries (`queries.kql`) and compares baseline vs. failure metrics |
-| **Evidence Scribe** | Records actual PASS/FAIL outputs, timestamps, and screenshots into the group's `evidence.md` |
-
-### Driver Rotation Schedule
 - **M01:** Everyone creates their own NSG (`grp0X-<user>-nsg`)
 - **M02:** **Member 1** drives shared DNS/NSG; everyone creates their own Practice VNet (`grp0X-<user>-vnet`)
 - **M03:** **Member 2** drives IIS VM Managed Identity & IMDS check; everyone verifies Portal IAM (`Reader` vs `Contributor`)
