@@ -136,19 +136,19 @@ MSDN    <your-subscription-id>                <your-tenant-id>
      - **Resource group:** your group's RG (`$RG`) **(1)**
      - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user01-nsg`) **(2)**
      - **Region:** `Central India` **(3)**
-   - Click **Next: Tags >** to switch to the **Tags** tab **(1)**:
+   - Click **Next: Tags >** **(4)** to switch to the **Tags** tab **(1)**:
      1. Confirm you are on the **Tags** tab.
      2. Enter **Name** = `purpose`.
      3. Enter **Value** = `training`.
      4. Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
 
+![Azure Portal Create NSG](assets/portal-create-nsg.png)
+
+> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Enter `grp0X-<user>-nsg` · **3** Select **Central India** · **4** Click **Next : Tags >**.
+
 ![Azure Portal Create NSG Tags Tab](assets/portal-create-nsg-tags.png)
 
 > **Screenshot guide:** **1** Open the **Tags** tab · **2** Enter **Name** = `purpose` · **3** Enter **Value** = `training` · **4** Click **Review + create**.
-
-![Azure Portal Create NSG](assets/portal-create-nsg.png)
-
-> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Enter `grp0X-<user>-nsg` · **3** Select **Central India** · **4** Click **Review + create**.
 
 <details>
 <summary>Optional: Create and tag the NSG using Azure CLI</summary>
