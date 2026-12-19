@@ -59,93 +59,76 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 
 ### 1. Sign in and check your Azure context
 
-> **Where you run this:** Your laptop (PowerShell 7, inside the `day-01/` folder)
+> **Where you run this:** Azure Portal (web browser)
 
-First, load your assigned lab variables from `scripts/learner-env.ps1`, sign in to Azure CLI, and make sure your active subscription and tenant match what you were given.
+1. Open the [Azure Portal](https://portal.azure.com) and sign in with your assigned account.
+2. Click the **Settings (gear)** icon in the top bar → **Directories + subscriptions** and confirm your active **Tenant** and **Subscription** match your group worksheet.
+
+<details>
+<summary>Optional: Check context from Azure Cloud Shell / PowerShell 7</summary>
 
 ```powershell
 . ./scripts/learner-env.ps1
-foreach ($name in @('Subscription','Tenant','RG','ScratchRG','Region','Nsg')) {
-  $value = Get-Variable -Name $name -ValueOnly -ErrorAction Stop
-  if ([string]::IsNullOrWhiteSpace($value) -or $value -eq 'REPLACE') { throw "Missing assigned value: $name" }
-}
 az login --tenant $Tenant
-if ($LASTEXITCODE -ne 0) { throw "Login failed" }
 az account set --subscription $Subscription
-if ($LASTEXITCODE -ne 0) { throw "Context selection failed" }
 az account show --query '{name:name,subscription:id,tenant:tenantId}' -o table
-if ($LASTEXITCODE -ne 0) { throw "Account lookup failed" }
-$activeSub = az account show --query id -o tsv
-if ($LASTEXITCODE -ne 0 -or $activeSub -ne $Subscription) { throw "Subscription mismatch" }
-$activeTenant = az account show --query tenantId -o tsv
-if ($LASTEXITCODE -ne 0 -or $activeTenant -ne $Tenant) { throw "Tenant mismatch" }
+Connect-AzAccount -Tenant $Tenant -ErrorAction Stop
+Set-AzContext -Subscription $Subscription -ErrorAction Stop
+./scripts/preflight.ps1
 ```
 
-Sample output from a live check:
+Sample output:
 ```text
 Name    Subscription                          Tenant
 ------  ------------------------------------  ------------------------------------
 MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c90805a
 ```
 
-Azure PowerShell keeps its own separate login from Azure CLI, so let's sign in there too and run our preflight check to confirm both tools point to the same subscription and web app.
-
-```powershell
-Connect-AzAccount -Tenant $Tenant -ErrorAction Stop
-Set-AzContext -Subscription $Subscription -ErrorAction Stop
-./scripts/preflight.ps1
-```
-
-If `preflight.ps1` reports any mismatch, stop and fix your context before creating anything.
+</details>
 
 ### 2. Inspect your resource group and create an NSG
 
-> **Where you run this:** Azure Portal, then your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal
 
-Open the **Azure Portal**, go to **Resource groups**, and click your assigned group (`$RG`). Look at its region, tags, and the resources already inside it.
+1. In the **Azure Portal**, search for **Resource groups** and open your group's resource group (`$RG`). Review its **Location**, **Tags**, and existing resources.
+2. Now create a **Network Security Group (NSG)** for Module 2:
+   - Search for **Network security groups** → click **+ Create**.
+   - Select your **Subscription** and **Resource group** (`$RG`).
+   - Enter your assigned **Name** (`$Nsg`) and **Region** (`$Region`).
+   - Click **Next: Tags** → add `purpose` = `training` → **Review + create** → **Create**.
 
-Now let's create a **Network Security Group (NSG)** from Azure CLI—we will use this same NSG in Module 2 to control network traffic.
+<details>
+<summary>Optional: Create the NSG using Azure CLI</summary>
 
 ```powershell
-az group show -n $ScratchRG --query id -o tsv
-if ($LASTEXITCODE -ne 0) { throw "Scratch group unavailable" }
-$existingNsg = az network nsg list -g $RG --query "[?name=='$Nsg'].name" -o tsv
-if ($LASTEXITCODE -ne 0 -or $existingNsg) { throw 'NSG name already exists; ask trainer before continuing' }
 az network nsg create -g $RG -n $Nsg -l $Region --tags purpose=training
-if ($LASTEXITCODE -ne 0) { throw "NSG creation failed" }
 az network nsg show -g $RG -n $Nsg --query id -o tsv
-if ($LASTEXITCODE -ne 0) { throw "NSG verification failed" }
 ```
 
-### 3. View the same resources with Azure PowerShell
+</details>
 
-> **Where you run this:** Your laptop (PowerShell 7)
+### 3. Add a tag in the Azure Portal
 
-Let's list the resource group and the NSG we just created using `Az` PowerShell, and notice how it shows the exact same resources you saw in the Portal and CLI.
+> **Where you run this:** Azure Portal
+
+1. Open the NSG you just created (`$Nsg`).
+2. In the left menu, click **Tags**.
+3. Add a new tag: **Name** = `lab`, **Value** = `day01`, then click **Apply**.
+4. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
+
+<details>
+<summary>Optional: Inspect and merge tags using Azure PowerShell</summary>
 
 ```powershell
-./scripts/preflight.ps1
-Get-AzResourceGroup -Name $RG
 Get-AzResource -ResourceGroupName $RG | Select-Object Name, ResourceType
-```
-
-### 4. Add a tag without overwriting existing tags
-
-> **Where you run this:** Your laptop (PowerShell 7)
-
-Tags help teams track owners, environments, and costs (tags never grant permissions). Using `-Operation Merge` adds our new `lab=day01` tag while keeping `purpose=training` intact.
-
-```powershell
-./scripts/preflight.ps1
 $resource = Get-AzResource -ResourceGroupName $RG -Name $Nsg -ResourceType Microsoft.Network/networkSecurityGroups -ErrorAction Stop
-if (-not $resource.ResourceId) { throw "NSG not found" }
 Update-AzTag -ResourceId $resource.ResourceId -Tag @{lab='day01'} -Operation Merge -ErrorAction Stop
 (Get-AzResource -ResourceId $resource.ResourceId).Tags
 ```
 
-Refresh the **Tags** blade on your NSG in the Azure Portal—you should see both `purpose=training` and `lab=day01`.
+</details>
 
-### 5. Check cost visibility
+### 4. Check cost visibility
 
 In the Azure Portal, open **Cost Management** on your resource group (if your role allows) or review the trainer's cost sheet. Notice the difference between:
 - **Fixed / hourly resources** (like App Service Plans, Azure Bastion, and running VMs) that bill even when idle.
@@ -168,45 +151,38 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 ### 1. Create a practice VNet and add a QA subnet
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal
 
-First, we create a small standalone practice VNet (`$PracticeVNet`) so you can see how CIDR address spaces and subnets work without disturbing our running lab VMs.
+1. Search for **Virtual networks** → click **+ Create**.
+2. Create your standalone practice VNet (`$PracticeVNet`) in `$RG` / `$Region` with address space `$PracticeCIDR` and one subnet named `practice` (`$PracticeSubnetCIDR`).
+3. Next, open your group's working VNet (`$VNet`) → **Subnets** → **+ Subnet**, and add a new subnet named `qa-lab` using the non-overlapping CIDR (`$NewSubnetCIDR`).
+
+<details>
+<summary>Optional: Create the practice VNet and QA subnet using Azure CLI</summary>
 
 ```powershell
-./scripts/preflight.ps1
-$practiceMatches = az network vnet list -g $RG --query "[?name=='$PracticeVNet'].name" -o tsv
-if ($LASTEXITCODE -ne 0 -or $practiceMatches) { throw 'Practice VNet name already exists; check with trainer' }
 az network vnet create -g $RG -n $PracticeVNet -l $Region --address-prefixes $PracticeCIDR --subnet-name practice --subnet-prefixes $PracticeSubnetCIDR
-if ($LASTEXITCODE -ne 0) { throw "Network operation failed" }
-az network vnet show -g $RG -n $PracticeVNet --query '{name:name,prefixes:addressSpace.addressPrefixes,subnets:subnets[].name}' -o json
-```
-
-Next, inspect our main working VNet (`$VNet`) and add a new `qa-lab` subnet using a non-overlapping IP range (`$NewSubnetCIDR`).
-
-```powershell
-az network vnet show -g $RG -n $VNet --query addressSpace.addressPrefixes -o tsv
-if ($LASTEXITCODE -ne 0) { throw 'Assigned working VNet unavailable' }
-az network vnet subnet list -g $RG --vnet-name $VNet -o table
-if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect assigned subnets' }
-$existingQaSubnet = az network vnet subnet list -g $RG --vnet-name $VNet --query "[?name=='qa-lab'].name" -o tsv
-if ($LASTEXITCODE -ne 0 -or $existingQaSubnet) { throw 'qa-lab already exists; stop before modifying' }
 az network vnet subnet create -g $RG --vnet-name $VNet -n qa-lab --address-prefixes $NewSubnetCIDR
-if ($LASTEXITCODE -ne 0) { throw "Subnet creation failed" }
 ```
+
+</details>
 
 ### 2. Point Private DNS to the target VM and test from the Probe VM
 
-> **Where you run this:** Your laptop (PowerShell 7), then **Azure VM (Probe VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Probe VM via Azure Bastion)**
 
-Let's add an `A` record named `orderdesk` inside our Private DNS zone pointing to the IIS Target VM's private IP (`$TargetIP`).
+1. In the **Azure Portal**, search for **Private DNS zones** and open your group's zone (`$DnsZone`).
+2. Click **+ Record set**, enter Name = `orderdesk`, Type = `A`, IP address = your IIS Target VM's private IP (`$TargetIP`), and click **OK**.
+
+<details>
+<summary>Optional: Add the Private DNS A-record using Azure CLI</summary>
 
 ```powershell
-$existingDnsRecord = az network private-dns record-set a list -g $RG -z $DnsZone --query "[?name=='orderdesk'].name" -o tsv
-if ($LASTEXITCODE -ne 0 -or $existingDnsRecord) { throw 'OrderDesk DNS record already exists; check with trainer' }
 az network private-dns record-set a add-record -g $RG -z $DnsZone -n orderdesk -a $TargetIP
-if ($LASTEXITCODE -ne 0) { throw "DNS creation failed" }
 az network private-dns record-set a show -g $RG -z $DnsZone -n orderdesk --query aRecords -o table
 ```
+
+</details>
 
 > **Switch to Azure VM — Probe VM (via Azure Bastion):**
 > Open **Azure Portal → Virtual machines → your Probe VM → Connect → Bastion** and sign in. Open PowerShell on the Probe VM and run the checks below (never copy your Azure CLI login to the Probe VM).
@@ -223,55 +199,57 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 ### 3. Attach the NSG and allow traffic from the Probe subnet
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal
 
-Back on your laptop, check if the target subnet already has an NSG attached. Then add an explicit `Allow` rule (priority `200`) for TCP port `80` from `$ProbeCIDR` to `$TargetIP`, and attach `$Nsg` to `$TargetSubnet`.
+1. Open your NSG (`$Nsg`) → **Settings → Inbound security rules** → **+ Add**:
+   - **Source:** IP Addresses (`$ProbeCIDR`)
+   - **Destination:** IP Addresses (`$TargetIP`), **Destination port:** `80`, **Protocol:** `TCP`
+   - **Action:** `Allow`, **Priority:** `200`, **Name:** `allow-probe-http`
+2. Go to **Settings → Subnets** on your NSG (or open your VNet `$VNet` → **Subnets** → `$TargetSubnet`) and attach `$Nsg` to `$TargetSubnet`.
+
+<details>
+<summary>Optional: Configure and attach the NSG rule using Azure CLI</summary>
 
 ```powershell
-./scripts/preflight.ps1
-$OriginalNsgId = az network vnet subnet show -g $RG --vnet-name $VNet -n $TargetSubnet --query networkSecurityGroup.id -o tsv
-if ($LASTEXITCODE -ne 0) { throw "Cannot inspect subnet association" }
-$OriginalNsgId
-$ExpectedNsgId = "/subscriptions/$Subscription/resourceGroups/$RG/providers/Microsoft.Network/networkSecurityGroups/$Nsg"
-if ($OriginalNsgId -and $OriginalNsgId -ne $ExpectedNsgId) { throw "Unexpected existing NSG; stop" }
-
-$namedRules = az network nsg rule list -g $RG --nsg-name $Nsg --query "[?name=='allow-probe-http' || name=='deny-probe-http'].name" -o tsv
-if ($LASTEXITCODE -ne 0 -or $namedRules) { throw 'Training rules already exist; check with trainer' }
 az network nsg rule create -g $RG --nsg-name $Nsg -n allow-probe-http --priority 200 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Allow --direction Inbound
-if ($LASTEXITCODE -ne 0) { throw "NSG rule creation failed" }
 az network vnet subnet update -g $RG --vnet-name $VNet -n $TargetSubnet --network-security-group $Nsg
-if ($LASTEXITCODE -ne 0) { throw "Network operation failed" }
 ```
+
+</details>
 
 ### 4. Test an intentional block and recover
 
-> **Where you run this:** Your laptop (PowerShell 7), then **Azure VM (Probe VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Probe VM via Azure Bastion)**
 
-Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall.
+Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall:
+
+1. In the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules** → **+ Add**:
+   - **Source:** IP Addresses (`$ProbeCIDR`), **Destination:** IP Addresses (`$TargetIP`), **Port:** `80`, **Protocol:** `TCP`
+   - **Action:** `Deny`, **Priority:** `100`, **Name:** `deny-probe-http`
+
+<details>
+<summary>Optional: Add the temporary deny rule using Azure CLI</summary>
 
 ```powershell
 az network nsg rule create -g $RG --nsg-name $Nsg -n deny-probe-http --priority 100 --source-address-prefixes $ProbeCIDR --destination-address-prefixes $TargetIP --destination-port-ranges 80 --source-port-ranges '*' --protocol Tcp --access Deny --direction Inbound
-if ($LASTEXITCODE -ne 0) { throw "NSG rule creation failed" }
 az network nsg rule list -g $RG --nsg-name $Nsg -o table
 ```
+
+</details>
 
 > **Switch to Azure VM — Probe VM (via Azure Bastion):**
 > Run `Resolve-DnsName $TargetDNS` and `Test-NetConnection $TargetIP -Port 80`. Notice that **DNS still resolves**, but **TCP port 80 now fails** (`TcpTestSucceeded : False`). That proves DNS and firewall rules are completely separate layers!
 
-Now return to your laptop, verify we are deleting only our temporary `deny-probe-http` rule, and remove it to restore traffic.
+Now return to the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules**, select **`deny-probe-http`**, and click **Delete** to restore traffic.
+
+<details>
+<summary>Optional: Delete the temporary deny rule using Azure CLI</summary>
 
 ```powershell
-./scripts/preflight.ps1
-$denyRule = az network nsg rule show -g $RG --nsg-name $Nsg -n deny-probe-http -o json | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0 -or !$denyRule) { throw 'Cannot inspect temporary deny rule' }
-function Test-LabRuleValue($single,$multiple,[string]$expected) {
-    $values = @(@($single) + @($multiple) | Where-Object { $_ -ne $null -and "$_" -ne '' } | Select-Object -Unique)
-    return ($values.Count -eq 1 -and "$($values[0])" -eq $expected)
-}
-if ($denyRule.priority -ne 100 -or $denyRule.access -ne 'Deny' -or $denyRule.direction -ne 'Inbound' -or $denyRule.protocol -ne 'Tcp' -or !(Test-LabRuleValue $denyRule.sourceAddressPrefix $denyRule.sourceAddressPrefixes $ProbeCIDR) -or !(Test-LabRuleValue $denyRule.destinationAddressPrefix $denyRule.destinationAddressPrefixes $TargetIP) -or !(Test-LabRuleValue $denyRule.destinationPortRange $denyRule.destinationPortRanges '80') -or !(Test-LabRuleValue $denyRule.sourcePortRange $denyRule.sourcePortRanges '*')) { throw 'Rule does not match expected experiment' }
 az network nsg rule delete -g $RG --nsg-name $Nsg -n deny-probe-http
-if ($LASTEXITCODE -ne 0) { throw "Network operation failed" }
 ```
+
+</details>
 
 Switch back to the **Probe VM (Bastion)** and run `Test-NetConnection $TargetIP -Port 80` and `Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing`—both should pass again (`True` and `200`).
 
@@ -290,33 +268,39 @@ The answer is **Managed Identity**. First, we will check what our own user accou
 
 ### 1. Check allowed vs denied access
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal
 
-The first command shows who you are signed in as. The second reads your assigned resource group (should succeed). The third tries to read a separate isolated group `$DeniedRG` (should fail with an authorization error, proving RBAC isolates teams).
+1. Open your group's resource group (`$RG`) → **Access control (IAM)** → **View my access** to inspect your role and scope.
+2. Search for `$DeniedRG` (another group's isolated resource group) in **Resource groups**—confirm you cannot open or view it, proving RBAC isolates teams.
+
+<details>
+<summary>Optional: Check allowed vs denied access using Azure CLI</summary>
 
 ```powershell
-./scripts/preflight.ps1
 az account show --query '{user:user.name,tenant:tenantId}' -o table
 az group show -n $RG --query id -o tsv
-if ($LASTEXITCODE -ne 0) { throw 'Assigned group read failed; stop' }
 az group show -n $DeniedRG --query id -o tsv
-$deniedExit = $LASTEXITCODE
-if ($deniedExit -eq 0) { throw 'HOLD: denied group unexpectedly readable; trainer must review role scope' }
 ```
 
-In the Azure Portal, open your resource group `$RG` → **Access control (IAM)** → **View my access** to see your role and scope.
+</details>
 
 ### 2. Turn on Managed Identity on the IIS Target VM
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal
 
-Now let's give our Windows IIS VM (`$TargetVM`) its own Entra ID identity. Notice that creating the identity only registers the VM in Entra—it does **not** grant access to Storage yet (your trainer grants `Storage Blob Data Reader` on the proof container).
+1. Open your group's **IIS Target VM** (`$TargetVM`) in the **Azure Portal**.
+2. In the left menu, click **Security → Identity** → under **System assigned**, set **Status** to **On** and click **Save**.
+3. Copy the **Object (principal) ID** shown—your trainer uses this ID to grant `Storage Blob Data Reader` on the proof container.
+
+<details>
+<summary>Optional: Enable Managed Identity using Azure CLI</summary>
 
 ```powershell
 az vm identity assign -g $RG -n $TargetVM
-if ($LASTEXITCODE -ne 0) { throw "Identity assignment failed" }
 az vm identity show -g $RG -n $TargetVM --query '{principal:principalId,type:type}' -o table
 ```
+
+</details>
 
 > **Note:** Azure Windows VM computer names have a **15-character limit**, so target VM names are kept short (for example, `azlab1219-iis`).
 

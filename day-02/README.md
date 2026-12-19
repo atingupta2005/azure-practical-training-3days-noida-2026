@@ -56,19 +56,24 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 
 ### 1. Upload a document to Blob Storage
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/`)
+> **Where you run this:** Azure Portal
 
-We verify our Day 1 target first, then upload `sql/proof.txt` using our Entra ID login (`--auth-mode login`).
+1. In the **Azure Portal**, open your group's **Storage account** (`$Storage`) → **Containers** → open `$Container`.
+2. Click **Upload** and upload [sql/proof.txt](sql/proof.txt) (enable **Overwrite if files already exist**).
+3. Confirm `proof.txt` appears in the container list.
+
+<details>
+<summary>Optional: Upload proof.txt using Azure CLI</summary>
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az storage blob upload --account-name $Storage --container-name $Container --name proof.txt --file ./sql/proof.txt --auth-mode login --overwrite true
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 az storage blob list --account-name $Storage --container-name $Container --auth-mode login --query '[].name' -o table
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 ```
 
-> **Note:** If you get a `403` permission error here, your account needs the `Storage Blob Data Contributor` role on the storage account—even Subscription Owners don't get Blob data-plane access automatically.
+> **Note:** If you get a `403` permission error, your account needs the `Storage Blob Data Contributor` role on the storage account.
+
+</details>
 
 ### 2. Run the SQL migration and reset script
 
@@ -118,19 +123,29 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Azure Portal (and Cloud Shell for readiness check)
+
+1. In the **Azure Portal**, open your group's **Key Vault** (`$Vault`) → **Objects → Secrets** → **+ Generate/Import**.
+2. Set **Name** = `training-marker`, **Secret value** = `training-only-marker`, and click **Create**.
+3. Open your **App Service** (`$App`) → **Settings → Environment variables** → **+ Add**:
+   - **Name:** `TRAINING_MARKER`
+   - **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`
+   - Click **Apply** and **Confirm** to save.
+4. Refresh **Environment variables** and check for the green checkmark showing the Key Vault reference resolved, then test `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
+
+<details>
+<summary>Optional: Set Key Vault secret and reference using Azure CLI</summary>
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az keyvault secret set --vault-name $Vault --name training-marker --value 'training-only-marker' --output none
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 $Ref = "@Microsoft.KeyVault(SecretUri=https://$Vault.vault.azure.net/secrets/training-marker/)"
 az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 python ../shared/testing/wait_readiness.py $AppUrl --phase config
-if ($LASTEXITCODE -ne 0) { throw 'HOLD: Key Vault reference readiness failed' }
 Invoke-RestMethod "$AppUrl/api/config"
 ```
+
+</details>
 
 > **Windows Tip:** If you ever set App Settings that contain semicolons (`;`—for example `VaultName=...;SecretName=...` or `APPLICATIONINSIGHTS_CONNECTION_STRING`), pass them via a JSON file (`--settings "@appsettings.json"`) so Windows `cmd.exe` does not split the string at `;`.
 
