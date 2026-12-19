@@ -1,0 +1,83 @@
+# OrderDesk Application & Architecture Guide
+
+Before jumping into the labs, this guide explains **what we are building**, **how the OrderDesk application works**, **which Azure architecture we use on each day (and why)**, and **the playground rules** for working in groups.
+
+---
+
+## 1. The Playground, Rules & Communication
+
+- **4 Groups of 5 (`group-01` .. `group-04`):** Each group works inside its own isolated Resource Group (`grp01-rg` .. `grp04-rg`).
+- **Visibility vs. Edit Rights:** Everyone has **read-only (`Reader`)** visibility across the subscription so you can see other groups' setups, but you only have **edit (`Contributor`)** rights inside your own group's Resource Group.
+- **One Driver at a Time:** Because 5 teammates share one group environment, pick one **driver** per lab step to make changes (like `az webapp deploy`, `terraform apply`, or Portal edits) while teammates follow along.
+- **How We Connect (No Local Installs or Open RDP Needed):**
+  - **Azure Portal & Cloud Shell:** Manage resources and run CLI/PowerShell/Terraform/Python commands right in your browser.
+  - **VS Code:** Inspect and edit code, SQL, Terraform, Jenkins, and KQL files on your laptop.
+  - **Azure Bastion (HTTPS `443`):** Connect to Windows VMs right inside the Azure Portal browser—no public IP on VMs and no RDP port `3389` required.
+
+---
+
+## 2. What OrderDesk Does (Application Details)
+
+**OrderDesk** is a small order-tracking web application built in two flavors to mirror real enterprise teams:
+
+1. **Modern OrderDesk (.NET 10 Web API)** — runs on **Azure App Service (Linux)** across 3 versions:
+   - **`v1` (Day 1):** Returns static health (`{"status":"ok","release":"v1"}`), static orders (`101 Ready`, `102 Pending`), and a simple HTML home page (`/`).
+   - **`v2` (Day 1):** Same API with `release: "v2"` so we can practice upgrading and rolling back.
+   - **`v3` (Days 2 & 3):** Connects to **Azure SQL** (real orders), **Azure Blob Storage** (order proof document), **Azure Key Vault** (configuration marker), and **Application Insights** (logs & performance).
+2. **Legacy OrderDesk (ASP.NET Framework 4.8)** — runs on **Windows Server + IIS** (`v1` and `v2`) so we practice managing classic Windows-hosted web apps alongside modern cloud apps.
+
+### OrderDesk Endpoints (`v3`)
+| Endpoint | What it checks / returns |
+|---|---|
+| `GET /` | HTML landing page showing the active release and a link to orders |
+| `GET /health` | Process health (`{"status":"ok","release":"v3"}`) — proves the web process is running, not that databases work |
+| `GET /api/orders` | Returns orders from Azure SQL (`101 Ready`, `102 Pending`); returns `503` if `LAB_DEFECT=true` or SQL fails |
+| `GET /api/document` | Reads `proof.txt` from Azure Blob Storage via Managed Identity (`{"document":"orderdesk-document-ok"}`); returns `503` if Blob is unreachable |
+| `GET /api/config` | Checks `TRAINING_MARKER` resolved from Key Vault (`{"configured":true}`); returns `503` (`{"configured":false}`) if missing |
+
+---
+
+## 3. Why We Have an IIS Target VM and a Probe VM
+
+| VM | Where it lives | Why we need it |
+|---|---|---|
+| **IIS Target VM** (`grp0X-iis`) | Your group's subnet (`10.40.1X.0/24`) | Hosts the legacy `.NET Framework 4.8` IIS site (`M04 Part B`) and lets us test **VM Managed Identity / IMDS** (`169.254.169.254`) in `M03` |
+| **Probe VM** (`shared-probe`) | `probe` subnet (`10.40.2.0/24`) | Acts as a separate "client" inside the VNet (`M02` & `M04 Part B`) so we can test **Private DNS** (`Resolve-DnsName`) and **NSG Allow/Deny firewall rules** across subnets |
+
+Both VMs have **no public IP addresses** and are accessed only through **Azure Bastion** in the Azure Portal.
+
+---
+
+## 4. Day-by-Day Architecture (What Changes & Why)
+
+### Day 1 — Foundations & Dual Hosting (`M01`–`M04`)
+- **Architecture:** Single VNet (`shared-vnet`, `10.40.0.0/16`) with `AzureBastionSubnet`, `probe` subnet, and per-group subnets + Private DNS (`training.internal`) + Linux App Service (`v1`/`v2`) + Windows IIS Target VM (`v1`/`v2`).
+- **Why:** Before automating anything, we learn how Azure organizes resources (Resource Groups, Tags, RBAC), how private networking and NSG firewalls work inside a VNet, how Managed Identity removes stored passwords, and how **PaaS (App Service)** compares to **IaaS (Windows IIS VM)**.
+
+### Day 2 — Integrated Data, Secrets & Automation (`M05`–`M08`)
+- **Architecture:** OrderDesk `v3` on App Service connects to **Azure SQL**, **Azure Blob Storage**, and **Azure Key Vault** using **Managed Identity** (zero passwords in config). Then **Terraform** provisions a separate **QA App Service**, and **Jenkins** builds, tests, and enforces a quality gate before deploying to QA.
+- **Why:** Real applications need persistent data, secure secrets, repeatable infrastructure (IaC), and automated CI/CD gates so broken builds never reach QA.
+
+### Day 3 — QA, Monitoring & Release Readiness (`M09`–`M12`)
+- **Architecture:** Automated **API (`smoke.py`), Browser UI (`ui.py`), and Load (`load.py`)** tests target the Day 2 QA App Service, while **Application Insights & KQL** capture requests, failures (`503`), and server latency.
+- **Why:** A successful deployment (`200` on `/health`) does not guarantee a healthy release. We learn to verify business behavior, trace failures with KQL, test dependency resilience, and make an evidence-backed **GO or HOLD** decision.
+
+---
+
+## 5. Plain-English Glossary of Azure Terms
+
+| Term | Plain-English Meaning |
+|---|---|
+| **Tenant** | Your organization's Microsoft Entra ID directory (who can sign in). |
+| **Subscription** | The billing and quota boundary in Azure (`MSDN`). |
+| **Resource Group (RG)** | A logical folder that holds related Azure resources (`grp01-rg`). |
+| **VNet & Subnet** | Your private cloud network (`10.40.0.0/16`) divided into smaller IP ranges (`10.40.11.0/24`). |
+| **NSG (Network Security Group)** | Firewall rules that allow or deny traffic by IP, port, and priority (lower number wins). |
+| **Private DNS** | Translates internal names (like `grp01-iis.training.internal`) into private IPs inside your VNet. |
+| **Azure Bastion** | Browser-based HTTPS (`443`) jump service in Azure Portal to reach VMs without opening RDP (`3389`) to the internet. |
+| **RBAC** | Role-Based Access Control—who (`user01`) can do what (`Reader`, `Contributor`) on which scope (`grp01-rg`). |
+| **Managed Identity & IMDS** | Gives an Azure VM or App Service its own Entra ID identity so it gets tokens from `169.254.169.254` without saving passwords. |
+| **App Service** | Managed PaaS web hosting where Azure manages the OS and runtime (`DOTNETCORE:10.0`). |
+| **Key Vault Reference** | Lets App Service read secrets from Key Vault automatically using its Managed Identity. |
+| **Terraform** | Infrastructure-as-Code tool that plans (`terraform plan`) and builds Azure resources repeatably. |
+| **Application Insights & KQL** | Collects app requests, errors, and traces so you can query them with Kusto Query Language (KQL). |

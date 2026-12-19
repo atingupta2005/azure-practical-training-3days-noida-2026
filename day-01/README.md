@@ -40,7 +40,7 @@ Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop a
 
 | Module | Where you work | What to verify | Reference |
 |---|---|---|---|
-| **M01** | Your laptop + Azure Portal | Active subscription/tenant, NSG created, `lab=day01` tag, cost view | [M01](#lab-m01) |
+| **M01** | Your laptop + Azure Portal | Active subscription/tenant, NSG created, `lab=day01` tag | [M01](#lab-m01) |
 | **M02** | Your laptop → **Probe VM (Bastion)** | Private DNS resolves, TCP 80 & HTTP 200 pass, NSG deny blocks TCP, then recovers | [M02](#lab-m02) |
 | **M03** | Your laptop → **IIS Target VM (Bastion)** | Permitted vs denied resource group, VM identity enabled, Blob read returns `identity-ok` | [M03](#lab-m03) |
 | **M04** | Your laptop + **IIS Target VM (Bastion)** | App Service & IIS both deploy `v1` → `v2` → roll back to `v1` | [M04](#lab-m04) |
@@ -127,12 +127,6 @@ Update-AzTag -ResourceId $resource.ResourceId -Tag @{lab='day01'} -Operation Mer
 ```
 
 </details>
-
-### 4. Check cost visibility
-
-In the Azure Portal, open **Cost Management** on your resource group (if your role allows) or review the trainer's cost sheet. Notice the difference between:
-- **Fixed / hourly resources** (like App Service Plans, Azure Bastion, and running VMs) that bill even when idle.
-- **Usage-based resources** (like Storage transactions or outbound data).
 
 Keep all resources created in M01—we need the NSG in M02.
 
