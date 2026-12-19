@@ -70,7 +70,44 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 
 ---
 
-## 3. Network & Bastion Traffic Flow (Angle 1: Connectivity & Security)
+## 3. How `shared-vnet` Connects Components, VMs & Other VNets
+
+All Day 1 VMs and Azure Bastion sit inside **one VNet (`shared-vnet`, `10.40.0.0/16`)** split into **6 non-overlapping subnets**, so Azure routes traffic between them automatically—**no VNet peering is needed**:
+
+```mermaid
+flowchart TB
+    classDef shared fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:2px
+    classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+
+    subgraph VNET["🔵 Azure Virtual Network: shared-vnet (10.40.0.0/16)"]
+        S_BAS["Subnet: AzureBastionSubnet (10.40.250.0/26)<br/>Azure Bastion: shared-bastion"]:::shared
+        S_PRB["Subnet: probe (10.40.2.0/24)<br/>Azure VM: shared-probe (10.40.2.4)"]:::shared
+        S_G1["Subnet: grp01-subnet (10.40.11.0/24)<br/>Azure VM: grp01-iis (10.40.11.4)"]:::grp
+        S_G2["Subnet: grp02-subnet (10.40.12.0/24)<br/>Azure VM: grp02-iis (10.40.12.4)"]:::grp
+        S_G3["Subnet: grp03-subnet (10.40.13.0/24)<br/>Azure VM: grp03-iis (10.40.13.4)"]:::grp
+        S_G4["Subnet: grp04-subnet (10.40.14.0/24)<br/>Azure VM: grp04-iis (10.40.14.4)"]:::grp
+    end
+
+    DNS["🔵 Azure Private DNS Zone: training.internal<br/>(Linked to shared-vnet via shared-link)"]:::shared
+    PVN["🟠 Practice VNet: grp0X-userXX-vnet (10.50.0.0/16)<br/>(Intentionally isolated — NOT peered)"]:::student
+
+    S_BAS -->|Private RDP 3389| S_PRB
+    S_BAS -->|Private RDP 3389| S_G1
+    S_BAS -->|Private RDP 3389| S_G2
+    S_BAS -->|Private RDP 3389| S_G3
+    S_BAS -->|Private RDP 3389| S_G4
+    S_PRB -->|Same-VNet Routing + NSG| S_G1
+    DNS -.->|Resolves names inside| VNET
+```
+
+- **Bastion ↔ VMs:** `shared-bastion` in `AzureBastionSubnet` reaches `shared-probe` and `grp01-iis`–`grp04-iis` over private IPs inside `shared-vnet`.
+- **Client Test VM ↔ IIS Web Server VMs:** `shared-probe` (`10.40.2.4`) reaches `grp01-iis`–`grp04-iis` (`10.40.11.4`–`10.40.14.4`) via built-in VNet routing, filtered by each group's NSG.
+- **Private DNS ↔ `shared-vnet`:** `training.internal` is attached to `shared-vnet` via a **Virtual Network Link** (`shared-link`), so every VM in `shared-vnet` resolves `grp0X-iis.training.internal`.
+- **Practice VNet (`grp0X-<user>-vnet`, `10.50.0.0/16`):** Intentionally **not** peered to `shared-vnet`—it is a standalone sandbox for practicing VNet/CIDR creation in `M02`.
+- **PaaS Services (App Service, Storage, SQL, Key Vault, App Insights):** Use HTTPS endpoints and Managed Identity/RBAC over Azure's backbone rather than joining `shared-vnet`.
+
+## 4. Network & Bastion Traffic Flow (Angle 1: Connectivity & Security)
 
 ```mermaid
 flowchart LR
