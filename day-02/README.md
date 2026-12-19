@@ -9,7 +9,7 @@
 Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. Today, we turn OrderDesk into a real data-driven app (`v3`), connect it to **Azure Blob Storage**, **Azure SQL**, and **Azure Key Vault**, and then automate our QA environment and CI/CD pipeline using **Terraform** and **Jenkins**.
 
 ### How we work today
-- **Your laptop (PowerShell 7):** Run all commands from the **`day-02/`** folder (except during Terraform in `M07`, where you step into `day-02/terraform/` and then return).
+- **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Use **VS Code** on your laptop to review SQL, Terraform, and Jenkins files. Run commands from `day-02/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows)—Cloud Shell already includes `az`, `terraform`, `git`, and `python3` with zero local setup. (For Terraform in `M07`, step into `day-02/terraform/` and then return.)
 - **Azure Portal:** Used in `M05` for the Azure SQL Query Editor and in `M06` to verify Key Vault secret resolution.
 - **Jenkins UI:** Used in `M08` to run your build and quality-gate pipeline.
 - **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).

@@ -9,7 +9,7 @@
 Yesterday we built our isolated QA environment with Terraform and automated our builds with Jenkins. Today, we put on our **QA and SRE hats**—we will run API, UI, and load tests against our QA app, investigate real errors and slowdowns using **Application Insights & KQL**, test what happens when a dependency breaks, and make a final **GO or HOLD** release decision.
 
 ### How we work today
-- **Your laptop (PowerShell 7):** Run all commands from the **`day-03/`** folder.
+- **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Run commands from `day-03/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows). Use **VS Code** on your laptop to inspect KQL queries and test scripts.
 - **Azure Portal:** Used in `M10` for Application Insights (Failures, Performance, and Logs/KQL) and in `M11` to review permissions and HTTPS settings.
 - **Keep Day 1 untouched:** All Day 3 tests target your **Day 2 QA App Service (`$QaUrl`)** only.
 - **Load your Day 2 variables and check baseline:**
@@ -64,14 +64,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Smoke failed; investigate before continuing' }
 
 ### 2. Browser UI test (20 min)
 
-> **Where you run this:** Your laptop (PowerShell 7 + Chromium via Playwright)
+> **Where you run this:** Your laptop (or Probe/Workstation VM via **Azure Bastion** if your laptop network blocks Playwright/Chromium or `*.azurewebsites.net`)
 
 ```powershell
 python ../shared/testing/ui.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Browser test failed; ask trainer' }
 ```
 
-Playwright opens Chromium, checks the OrderDesk heading, clicks **View orders**, and verifies the order data renders properly.
+Playwright opens Chromium, checks the OrderDesk heading, clicks **View orders**, and verifies the order data renders properly. *(If your restricted network blocks installing Chromium, your trainer will demonstrate `ui.py` or you can run it from a prepared VM via Bastion.)*
 
 ### 3. Short controlled load test (27 min)
 
