@@ -123,6 +123,8 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 2. In the left menu, open **Investigate → Failures** and **Investigate → Performance**.
 3. Set the **Time range** at the top to **Last 30 minutes** and note your normal request duration and `200` status codes so you have a baseline to compare against.
 
+![Azure Portal Application Insights Failures](assets/portal-appinsights-failures.png)
+
 ### 2. Run the error and slowness experiments (30 min)
 
 > **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  

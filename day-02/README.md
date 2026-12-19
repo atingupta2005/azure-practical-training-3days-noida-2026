@@ -69,6 +69,8 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 3. Click **Upload** → **Browse for files** → select [sql/proof.txt](sql/proof.txt) → check **Overwrite if files already exist** → click **Upload**.
 4. Confirm `proof.txt` appears in the `orders-docs` container list.
 
+![Azure Portal Storage Browser](assets/portal-storage-orders-docs.png)
+
 <details>
 <summary>Optional: Upload proof.txt using Azure CLI</summary>
 
@@ -88,6 +90,8 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 > **Who does this:** **Member 4 (Driver)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`
 
 1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
+
+![Azure Portal SQL Database Overview](assets/portal-sql-orderdeskdb.png)
 2. In the left menu, click **Query editor (preview)** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
 3. First check that you are in the right database:
    ```sql

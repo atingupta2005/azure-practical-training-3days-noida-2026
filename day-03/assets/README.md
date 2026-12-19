@@ -8,3 +8,4 @@ Module reference diagrams for Day 3 (`M09`–`M12`).
 | `m10.png` | Module 10 (Application Insights & KQL troubleshooting) workflow |
 | `m11.png` | Module 11 (Security & dependency resilience) workflow |
 | `m12.png` | Module 12 (End-to-end release assessment) workflow |
+| `portal-appinsights-failures.png` | Real Azure Portal screenshot of `grp01-ai` Application Insights Failures blade |
