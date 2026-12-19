@@ -230,15 +230,15 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`** **(1)**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
 3. Click **Next** **(2)** until the **Address space** (**IP addresses**) tab **(3)**:
    - On the **Address space** tab **(1)**, click **+ Add a subnet** **(2)** if needed, set **Starting address** to `10.50.0.0` **(3)** and **Size** to `/16` **(4)**, and add a subnet named **`practice`** (`10.50.1.0/24`).
-   - Click **Review + create** **(5)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
-
-![Azure Portal Create Virtual Network IP Addresses](assets/portal-vnet-ip.png)
-
-> **Screenshot guide:** **1** **Address space** tab · **2** Click **+ Add a subnet** · **3** **Starting address** (`10.50.0.0`) · **4** **Size** (`/16`) · **5** Click **Review + create**.
+4. Click **Review + create** **(5)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
 
 ![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
 
 > **Screenshot guide:** **1** Select your group's **Resource group** · **2** Click **Next** through tabs · **3** Switch to **Address space** · **4** Click **Review + create**.
+
+![Azure Portal Create Virtual Network IP Addresses](assets/portal-vnet-ip.png)
+
+> **Screenshot guide:** **1** **Address space** tab · **2** Click **+ Add a subnet** · **3** **Starting address** (`10.50.0.0`) · **4** **Size** (`/16`) · **5** Click **Review + create**.
 5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** **(1)** in the left menu → click **+ Subnet** **(2)** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
 6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`) → **Settings → Subnets** **(1)**, which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) **(3)** so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 
