@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][ValidatePattern('^https://[^/]+$')][string]$AppUrl,
       [Parameter(Mandatory)][ValidateSet('v1','v2')][string]$ExpectedRelease,
-      [ValidateRange(1,12)][int]$Attempts=8)
+      [ValidateRange(1,24)][int]$Attempts=16)
 $ErrorActionPreference = 'Stop'
 $uri=[uri]$AppUrl
 if(!$uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $uri.AbsolutePath -ne '/' -or !$uri.IsDefaultPort){throw 'Expected assigned HTTPS origin only'}

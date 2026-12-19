@@ -1,21 +1,19 @@
-# Expected outputs — illustrative only
+# Day 1 — Expected Outputs
 
-Do not copy these as evidence. Record actual results. Names and IPs depend on your assigned environment.
+Use these examples to check whether your commands worked as expected. Always record your own real outputs (names and IPs will match your assigned environment).
 
-| Task | Example result | Interpretation / next action |
+| Task | Expected output | What to do next |
 |---|---|---|
-| CLI context | subscription and tenant match assignment | Stop on mismatch |
-| NSG resource ID | /subscriptions/.../resourceGroups/.../providers/Microsoft.Network/networkSecurityGroups/... | Confirm expected group |
-| PowerShell tags | lab : day01 | Refresh Portal to compare |
-| VNet create | provisioningState: Succeeded | Inspect assigned subnet |
-| DNS | orderdesk.example.internal → 10.20.2.4 | Compare with assigned target IP |
-| TCP baseline | TcpTestSucceeded : True | Proceed to HTTP |
-| TCP after deny | TcpTestSucceeded : False | DNS should still resolve; remove injected deny |
-| TCP after recovery | TcpTestSucceeded : True | HTTP should return 200 |
-| RBAC negative | AuthorizationFailed or not found | Trainer confirms group exists and access is absent |
-| Blob proof | HTTP 200; identity-ok | Never record token |
-| Modern health | status: ok; release: v1 | Check business endpoint too |
-| Modern orders | id 101 Ready; id 102 Pending | Both should be readable |
-| Legacy HTML | Release: v1 | Check remote probe as well |
-
-For V2 expect release v2, and after rollback expect v1. Costs may be delayed or unavailable at learner scope.
+| CLI context | Subscription and tenant match your `learner-env.ps1` | Stop if either ID differs |
+| NSG resource ID | `/subscriptions/.../resourceGroups/.../providers/Microsoft.Network/networkSecurityGroups/...` | Verify it is in your assigned `$RG` |
+| PowerShell tags | `lab : day01` (alongside `purpose : training`) | Refresh the Tags blade in Azure Portal |
+| VNet create | `provisioningState: Succeeded` | Inspect the created `practice` subnet |
+| Private DNS | `orderdesk.<zone>.training.internal` → target private IP (e.g. `10.40.1.4`) | Compare with your IIS VM private IP |
+| Probe TCP baseline | `TcpTestSucceeded : True` | Continue to HTTP check (`200`) |
+| Probe TCP during deny | `TcpTestSucceeded : False` (DNS still resolves) | Remove only `deny-probe-http` to recover |
+| Probe TCP after recovery | `TcpTestSucceeded : True` and HTTP `200` | Record all three states |
+| RBAC negative test | Authorization failure or not found on `$DeniedRG` | Confirms you cannot read other teams' groups |
+| Managed Identity Blob read | HTTP `200` and `identity-ok` | Never print or save the bearer token |
+| App Service `/health` | `{"status":"ok","release":"v1"}` (then `v2`, then `v1`) | Poll `/health` while container restarts (50–80s) |
+| App Service `/api/orders` | `[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}]` | Confirm both orders appear |
+| Legacy IIS HTML | `Release: v1` (then `v2`, then `v1`) | Verify both locally and from the Probe VM |

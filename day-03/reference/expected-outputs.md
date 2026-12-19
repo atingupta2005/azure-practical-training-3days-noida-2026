@@ -1,12 +1,14 @@
-# Day 3 — illustrative expected results (not live captures)
-| Check | Expected |
+# Day 3 — Expected Outputs
+
+Use these examples to verify your Day 3 test, monitoring, and assessment results.
+
+| Check | Expected output |
 |---|---|
-| Baseline smoke | PASS health, version, orders, config, document |
-| UI | PASS browser navigation and order data |
-| Load baseline | requests=20 errors=0; latency varies |
-| Error experiment | orders 503, health 200, restoration PASS |
-| Delay experiment | higher request latency, no HTTP error expected |
-| KQL | failed request row, operation ID, related exception if available |
-| Dependency experiment | document 503, health 200, restoration PASS |
-| Assessment | correct release, regression pass, evidence-backed GO or HOLD |
-Example request row: `/api/orders`, 503, success=false, operation ID `example-001`. Example duration: baseline 180 ms, delay 1380 ms. These are invented teaching values, not service measurements. Sampling and ingestion can affect telemetry.
+| Baseline `smoke.py` | `PASS health, version, orders, config, document` |
+| Browser `ui.py` | `PASS` (heading, View orders link, and order rows verified) |
+| Baseline `load.py` | `requests=20 errors=0 error_pct=0` (e.g., `mean_ms=228.9 max_ms=281.0 observed_rps=2.08`) |
+| `Error` experiment | `/api/orders` returns `503` while `/health` stays `200` (`v3`), then auto-restores and passes `smoke.py` |
+| `Delay` experiment | Latency increases by ~1.2s compared to baseline, `errors=0`, then auto-restores |
+| KQL investigation | Failed `503` request row, `operation_Id`, and correlated exception/trace in Application Insights |
+| `Dependency` experiment | `/api/document` returns `503` while `/health` stays `200`, then auto-restores and passes `smoke.py` |
+| `M12` Assessment | Approved build/commit, passing regression (`smoke.py` + `ui.py`), root cause, fix/rollback, and **GO** or **HOLD** |
