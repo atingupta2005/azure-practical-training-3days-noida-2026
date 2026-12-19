@@ -63,9 +63,10 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 
 > **Where you run this:** Azure Portal
 
-1. In the **Azure Portal**, open your group's **Storage account** (`$Storage`) → **Containers** → open `$Container`.
-2. Click **Upload** and upload [sql/proof.txt](sql/proof.txt) (enable **Overwrite if files already exist**).
-3. Confirm `proof.txt` appears in the container list.
+1. In the **Azure Portal**, search for **Storage accounts** and open your group's storage account (`$Storage`, e.g., `grp01nd26st`).
+2. In the left menu, click **Storage browser** (or **Data storage → Containers**) → open **`orders-docs`**.
+3. Click **Upload** → **Browse for files** → select [sql/proof.txt](sql/proof.txt) → check **Overwrite if files already exist** → click **Upload**.
+4. Confirm `proof.txt` appears in the `orders-docs` container list.
 
 <details>
 <summary>Optional: Upload proof.txt using Azure CLI</summary>
@@ -80,19 +81,19 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 
 </details>
 
-### 2. Run the SQL migration and reset script
+### 2. Run the SQL migration and reset script (24 min)
 
 > **Where you run this:** Azure Portal (Azure SQL Database → Query editor)
 
-Open your assigned SQL database (`$Db`) in the **Azure Portal → Query editor** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
-
-1. First check that you are in the right database:
+1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
+2. In the left menu, click **Query editor (preview)** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
+3. First check that you are in the right database:
    ```sql
    SELECT DB_NAME() AS CurrentDatabase;
    ```
-2. Run [sql/01-migrate.sql](sql/01-migrate.sql) to create the `dbo.Orders` table if it does not exist yet.
-3. Run [sql/02-reset.sql](sql/02-reset.sql) to seed the baseline rows (`101 Ready` and `102 Pending`).
-4. Practice resetting data: change order `101` with `UPDATE dbo.Orders SET Status='Pending' WHERE Id=101;`, then run `02-reset.sql` again to watch it return to `101 Ready`.
+4. Paste and click **Run** on [sql/01-migrate.sql](sql/01-migrate.sql) to create the `dbo.Orders` table if it does not exist yet.
+5. Paste and click **Run** on [sql/02-reset.sql](sql/02-reset.sql) to seed the baseline rows (`101 Ready` and `102 Pending`).
+6. Practice resetting data: run `UPDATE dbo.Orders SET Status='Pending' WHERE Id=101;`, then run `02-reset.sql` again to watch row `101` return to `Ready`.
 
 ### 3. Deploy OrderDesk V3 and verify live data
 
@@ -133,15 +134,19 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
-> **Where you run this:** Azure Portal (and Cloud Shell for readiness check)
+> **Where you run this:** Azure Portal (and browser / Cloud Shell for readiness check)
 
-1. In the **Azure Portal**, open your group's **Key Vault** (`$Vault`) → **Objects → Secrets** → **+ Generate/Import**.
-2. Set **Name** = `training-marker`, **Secret value** = `training-only-marker`, and click **Create**.
-3. Open your **App Service** (`$App`) → **Settings → Environment variables** → **+ Add**:
+1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
+2. In the left menu, click **Objects → Secrets** → click **+ Generate/Import**:
+   - **Upload options:** `Manual`
+   - **Name:** `training-marker`
+   - **Secret value:** `training-only-marker`
+   - Click **Create**.
+3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** → **App settings** tab → click **+ Add**:
    - **Name:** `TRAINING_MARKER`
    - **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`
-   - Click **Apply** and **Confirm** to save.
-4. Refresh **Environment variables** and check for the green checkmark showing the Key Vault reference resolved, then test `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
+   - Click **Apply**, then click **Apply** at the bottom of the **App settings** list and **Confirm** to save and restart.
+4. Click **Refresh** on **Environment variables** and verify the **green resolved checkmark** next to `TRAINING_MARKER`, then open `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
 
 <details>
 <summary>Optional: Set Key Vault secret and reference using Azure CLI</summary>

@@ -115,7 +115,9 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 > **Where you run this:** Azure Portal (Application Insights)
 
-Open your Application Insights resource in the Azure Portal and look at **Failures** and **Performance**. Note your normal request duration and `200` status codes so you have something to compare against.
+1. In the **Azure Portal**, search for **Application Insights** and open your group's resource (`grp0X-ai`).
+2. In the left menu, open **Investigate → Failures** and **Investigate → Performance**.
+3. Set the **Time range** at the top to **Last 30 minutes** and note your normal request duration and `200` status codes so you have a baseline to compare against.
 
 ### 2. Run the error and slowness experiments (30 min)
 
@@ -133,14 +135,14 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, 
 
 ### 3. Investigate with KQL (27 min)
 
-> **Where you run this:** Azure Portal (Application Insights → Logs)
+> **Where you run this:** Azure Portal (Application Insights → Monitoring → Logs)
 
-Open **Application Insights → Logs** and run the queries from [kql/queries.kql](kql/queries.kql) one block at a time (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly).
-
-1. Find the failed `503` requests (`where success == false`) and copy an `operation_Id`.
-2. Correlate that `operation_Id` with `exceptions` and `traces` to see the exact cause.
-3. Compare average request duration before and during the `Delay` window.
-4. *(If Azure log ingestion is delayed during class, use [reference/telemetry-fallback.md](reference/telemetry-fallback.md) and mark it as fallback.)*
+1. In your Application Insights resource (`grp0X-ai`), click **Monitoring → Logs** in the left menu (close the sample Queries hub popup if it appears).
+2. Paste and click **Run** on one query block at a time from [kql/queries.kql](kql/queries.kql) (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly).
+3. Find the failed `503` requests (`where success == false`) and copy an `operation_Id`.
+4. Correlate that `operation_Id` with `exceptions` and `traces` to see the exact cause.
+5. Compare average request duration before and during the `Delay` window.
+6. *(If Azure log ingestion is delayed during class, use [reference/telemetry-fallback.md](reference/telemetry-fallback.md) and mark it as fallback.)*
 
 Finally, confirm the QA app is completely healthy again:
 
@@ -169,11 +171,11 @@ Now let's verify that our QA app follows **least-privilege security** and handle
 
 > **Where you run this:** Azure Portal
 
-Check your QA app and its dependencies in the Portal:
-- QA App Service has **System-Assigned Managed Identity** enabled and **HTTPS Only = On**.
-- Storage container is **private** (no anonymous public access), and the app only has **Storage Blob Data Reader**.
-- Key Vault uses **RBAC** and the app only has **Key Vault Secrets User**.
-- Azure SQL grants only the needed database permissions (never `db_owner` for runtime).
+Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across these exact blades:
+- **App Service (`grp0X-nd26-qa`):** **Settings → Identity** (**System assigned = On**) and **Settings → Configuration** (**HTTPS Only = On**).
+- **Storage Account (`grp0Xnd26st`):** **Data storage → Containers** (**Anonymous access level = Private**) and **Access control (IAM)** (**`Storage Blob Data Reader`** assigned only to your app/VM identities).
+- **Key Vault (`grp0X-nd26-kv`):** **Settings → Access configuration** (**Azure role-based access control**) and **Access control (IAM)** (**`Key Vault Secrets User`** assigned to your app).
+- **Azure SQL (`orderdeskdb`):** Least-privilege database permissions (`SELECT` only for the app identity, never `db_owner`).
 
 ### 2. Simulate a dependency failure (20 min)
 

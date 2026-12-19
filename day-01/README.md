@@ -96,12 +96,16 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
 
 > **Where you run this:** Azure Portal
 
-1. In the **Azure Portal**, search for **Resource groups** and open your group's resource group (`$RG`). Review its **Location**, **Tags**, and existing resources.
+1. In the **Azure Portal**, search for **Resource groups** in the top search bar and open your group's resource group (`$RG`, e.g., `grp01-rg`). Check its **Location** (`centralindia`) and existing resources on the **Overview** page.
 2. Now create a **Network Security Group (NSG)** for Module 2:
-   - Search for **Network security groups** → click **+ Create**.
-   - Select your **Subscription** and **Resource group** (`$RG`).
-   - Enter your assigned **Name** (`$Nsg`) and **Region** (`$Region`).
-   - Click **Next: Tags** → add `purpose` = `training` → **Review + create** → **Create**.
+   - In the top search bar, search for **Network security groups** → click **+ Create**.
+   - On the **Basics** tab:
+     - **Subscription:** `MSDN`
+     - **Resource group:** your group's RG (`$RG`)
+     - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user03-nsg`)
+     - **Region:** `Central India`
+   - Click **Next: Tags >** → add **Name** = `purpose`, **Value** = `training` (plus `group` and `owner` tags if desired).
+   - Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
 
 <details>
 <summary>Optional: Create the NSG using Azure CLI</summary>
@@ -117,10 +121,9 @@ az network nsg show -g $RG -n $Nsg --query id -o tsv
 
 > **Where you run this:** Azure Portal
 
-1. Open the NSG you just created (`$Nsg`).
-2. In the left menu, click **Tags**.
-3. Add a new tag: **Name** = `lab`, **Value** = `day01`, then click **Apply**.
-4. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
+1. On your new NSG (`grp0X-<user>-nsg`), click **Tags** in the left menu.
+2. Add a new row: **Name** = `lab`, **Value** = `day01`, then click **Apply**.
+3. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
 
 <details>
 <summary>Optional: Inspect and merge tags using Azure PowerShell</summary>
@@ -159,10 +162,14 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 > **Where you run this:** Azure Portal
 
-1. Search for **Virtual networks** → click **+ Create**.
-2. Create your standalone practice VNet (`$PracticeVNet`, `10.50.0.0/16`) in `$RG` / `$Region` with one subnet named `practice` (`10.50.1.0/24`). *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
-3. Inside your new practice VNet (`$PracticeVNet`), go to **Subnets** → **+ Subnet** and add a second subnet named `qa-lab` (`10.50.2.0/24`) so you see how non-overlapping subnets are carved inside a VNet.
-4. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
+1. In the top search bar, search for **Virtual networks** → click **+ Create**.
+2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
+3. Click **Next** until the **IP addresses** tab:
+   - Set **IPv4 address space** to `10.50.0.0/16` (remove any other default range if present).
+   - Edit or add a subnet named **`practice`** with address range **`10.50.1.0/24`**.
+4. Click **Review + create** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
+5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** in the left menu → click **+ Subnet** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
+6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 
 <details>
 <summary>Optional: Create the practice VNet and QA subnet using Azure CLI</summary>
@@ -210,11 +217,15 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 > **Where you run this:** Azure Portal
 
-1. Open your NSG (`$Nsg`, inside `$RG`) → **Settings → Inbound security rules** → **+ Add**:
-   - **Source:** IP Addresses (`10.40.2.0/24` — the `probe` subnet)
-   - **Destination:** IP Addresses (`$TargetIP`), **Destination port:** `80`, **Protocol:** `TCP`
-   - **Action:** `Allow`, **Priority:** `200`, **Name:** `allow-probe-http`
-2. Go to **Settings → Network interfaces** on your NSG (or open your group's IIS VM `$TargetVM` → **Networking → Network settings**) and attach `$Nsg` to **`$TargetVM`'s Network Interface (NIC)** inside `$RG`. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
+1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** → click **+ Add**:
+   - **Source:** `IP Addresses` → **Source IP addresses/CIDR ranges:** `10.40.2.0/24` (the `probe` subnet)
+   - **Source port ranges:** `*`
+   - **Destination:** `IP Addresses` → **Destination IP addresses/CIDR ranges:** `$TargetIP` (your group's IIS VM private IP)
+   - **Service:** `Custom` → **Destination port ranges:** `80` → **Protocol:** `TCP`
+   - **Action:** `Allow` → **Priority:** `200` → **Name:** `allow-probe-http` → click **Add**.
+2. Now attach this NSG to your group's IIS VM NIC:
+   - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`) → **Networking → Network settings** → click the **Network interface** link (`grp0X-iisVMNic`).
+   - On the NIC, click **Settings → Network security group** → **Edit** → select your NSG (`$Nsg`) → click **Save**. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
 
 <details>
 <summary>Optional: Configure and attach the NSG rule to the VM NIC using Azure CLI</summary>
@@ -247,8 +258,9 @@ az network nsg rule list -g $RG --nsg-name $Nsg -o table
 
 </details>
 
-> **Switch to Azure VM — Client Test VM (via Azure Bastion):**
-> Run `Resolve-DnsName $TargetDNS` and `Test-NetConnection $TargetIP -Port 80`. Notice that **DNS still resolves**, but **TCP port 80 now fails** (`TcpTestSucceeded : False`). That proves DNS and firewall rules are completely separate layers!
+> **Switch to Azure VM — Client Test VM (`shared-probe` via Azure Bastion) or Network Watcher:**
+> Run `Resolve-DnsName $TargetDNS` and `Test-NetConnection $TargetIP -Port 80`. Notice that **DNS still resolves**, but **TCP port 80 now fails** (`TcpTestSucceeded : False`).
+> *All 4 groups can also verify this simultaneously in **Azure Portal → Network Watcher → Network diagnostic tools → IP flow verify**:* select `$RG`, `$TargetVM`, **Direction = `Inbound`**, **Protocol = `TCP`**, **Local IP = `$TargetIP`**, **Local port = `80`**, **Remote IP = `10.40.2.4`**, **Remote port = `50000`**, and click **Check** — it should report **Access: Denied** by `deny-probe-http`.
 
 Now return to the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules**, select **`deny-probe-http`**, and click **Delete** to restore traffic.
 
