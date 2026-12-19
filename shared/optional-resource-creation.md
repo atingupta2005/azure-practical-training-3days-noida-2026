@@ -72,3 +72,15 @@ How the trainer connected `grp0X-iis` and `grp0X-nd26-app` to Storage and Key Va
 3. On the **Key Vault** (`grp0X-nd26-kv`) → **Access control (IAM)** → **+ Add role assignment**:
    - Role: **Key Vault Secrets User**
    - Assign to: **Managed identity** → select `grp0X-nd26-app`.
+4. To allow students (`user01`–`user20`) to create and view secrets in **M06**, assign **Key Vault Secrets Officer** to each group's 5 student accounts on their group's `grp0X-nd26-kv`.
+
+## 11. Azure SQL Managed Identity Access (Reference)
+How the trainer granted `grp0X-nd26-app` passwordless read/write access to `orderdeskdb` (`M05`):
+1. In **Azure SQL Server (`grp0X-nd26-sql`) → Microsoft Entra ID**, set an Entra ID admin.
+2. Open **`orderdeskdb` → Query editor**, sign in with Entra ID, and run:
+   ```sql
+   CREATE USER [grp01-nd26-app] FROM EXTERNAL PROVIDER;
+   ALTER ROLE db_datareader ADD MEMBER [grp01-nd26-app];
+   ALTER ROLE db_datawriter ADD MEMBER [grp01-nd26-app];
+   ```
+   *(Repeat with `grp02-nd26-app`..`grp04-nd26-app` for Groups 2–4, and again for `grp0X-nd26-qa` after `M07` Terraform apply.)*

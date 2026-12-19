@@ -14,7 +14,23 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
 - **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M05` for Storage Browser and Azure SQL Query Editor, and in `M06` for Key Vault Secrets and App Service Environment Variables.
 - **Jenkins UI:** Used in `M08` to run your build and quality-gate pipeline.
 - **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
-- **Keep your environment files private:** Copy [../shared/env/learner-day01.template.ps1](../shared/env/learner-day01.template.ps1) and [../shared/env/learner-day23.template.ps1](../shared/env/learner-day23.template.ps1) to `learner-day01.ps1` and `learner-day23.ps1` inside `../shared/env/` with your assigned values.
+- **Keep your environment files private (Cloud Shell setup):**
+  1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-02/`:
+     ```powershell
+     cd ~/azure-practical-training-3days-noida-2026/day-02
+     ```
+     *(If you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first.)*
+  2. Copy [../shared/env/learner-day01.template.ps1](../shared/env/learner-day01.template.ps1) and [../shared/env/learner-day23.template.ps1](../shared/env/learner-day23.template.ps1) inside `../shared/env/`:
+     ```powershell
+     Copy-Item ../shared/env/learner-day01.template.ps1 ../shared/env/learner-day01.ps1
+     Copy-Item ../shared/env/learner-day23.template.ps1 ../shared/env/learner-day23.ps1
+     code ../shared/env/learner-day01.ps1
+     code ../shared/env/learner-day23.ps1
+     ```
+  3. Fill in your group's assigned values (example for **Group 1**):
+     - `$RG = "grp01-rg"`, `$App = "grp01-nd26-app"`, `$AppUrl = "https://grp01-nd26-app.azurewebsites.net"`
+     - `$Storage = "grp01nd26st"`, `$Container = "orders-docs"`, `$SqlServer = "grp01-nd26-sql"`, `$Db = "orderdeskdb"`, `$Vault = "grp01-nd26-kv"`
+     - `$QaRG = "grp01-rg"`, `$QaApp = "grp01-nd26-qa"`, `$QaUrl = "https://grp01-nd26-qa.azurewebsites.net"`, `$Region = "centralindia"`
 
 Let's load your assigned variables and verify your Azure CLI, Terraform, Git, and Python tools before starting `M05`:
 
@@ -117,7 +133,7 @@ proof.txt
 > **Where you run this:** Your laptop (PowerShell 7) / Azure Cloud Shell  
 > **Who does this:** **Member 4 (Driver)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
-Your trainer grants the App Service Managed Identity SQL access and `Storage Blob Data Reader`. Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live`, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
+Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `db_datareader` / `db_datawriter` on `$Db` (see [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) if you want to see the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live`, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
@@ -250,18 +266,32 @@ PASS: smoke checks passed for https://grp01-nd26-app.azurewebsites.net
 ## M07 — Terraform QA Provisioning (120 min)
 
 ![M07 Terraform](assets/m07-board.png)
+![Terraform QA Provisioning Workflow](assets/terraform-flow.png)
+
+> **Screenshot guide:** **1** Fill `learner.auto.tfvars` · **2** Run `terraform init` & `validate` · **3** Create `qa.tfplan` and run `check_plan.py` · **4** Run `terraform apply qa.tfplan` · **5** Verify `grp0X-nd26-qa` in Azure.
 
 > **What each student does in M07:**
 > - **Member 5 (Driver):** Copy `learner.auto.tfvars.example`, run `terraform init`, `plan`, `check_plan.py`, and `terraform apply`.
 > - **Member 1 & 2 (Plan Reviewers):** Review `terraform show` output and verify subscription, region, RG, `B1` SKU, and `training-qa` tag before `apply`.
 > - **Member 3 & 4 (Portal & Target Verifiers):** Verify the new QA App Service (`grp0X-nd26-qa`) and System-Assigned Identity in Azure Portal and run `Test-QATarget.ps1`.
 
-So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1. Instead of clicking through the Portal again, we use **Terraform** and a reusable module (`terraform/modules/qa/`) to build the QA App Service consistently.
+So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1. Instead of clicking through the Portal again, we use **Terraform** and a reusable module ([terraform/modules/qa/main.tf](terraform/modules/qa/main.tf)) to build the QA App Service consistently:
+- **Provider (`azurerm`):** Talks to Azure Resource Manager using your Cloud Shell login.
+- **Variables (`learner.auto.tfvars`):** Holds your group's `subscription_id`, `resource_group` (`grp01-rg`), `region` (`centralindia`), and `qa_name` (`grp01-nd26-qa`).
+- **Saved Plan (`qa.tfplan`):** Lets us inspect and policy-check every resource before creating anything.
 
 ### 1. Prepare variables, validate, and create a plan
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`) / Azure Cloud Shell  
+> **Where you run this:** Azure Cloud Shell (PowerShell), inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/`  
 > **Who does this:** **Member 5 (Driver)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
+
+1. Step into `day-02/terraform/` and copy `learner.auto.tfvars.example` to `learner.auto.tfvars`.
+2. Fill in your group's values (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
+3. Run `terraform init` **(1)**, `terraform validate` **(2)**, and `terraform plan -out=qa.tfplan` **(3)**:
+
+![Terraform Init Validate Plan Output](assets/terraform-plan-output.png)
+
+> **Screenshot guide:** **1** `terraform init` installs `azurerm` · **2** `terraform validate` confirms syntax · **3** `terraform plan` previews `2 to add` · **4** `check_plan.py` verifies the saved plan.
 
 ```powershell
 Set-Location "$CourseRoot/terraform"
@@ -321,6 +351,9 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 ## M08 — Jenkins CI/CD Quality Gate (120 min)
 
 ![M08 Jenkins CI/CD](assets/m08-board.png)
+![Jenkins CI/CD Quality Gate Pipeline](assets/jenkins-pipeline-flow.png)
+
+> **Screenshot guide:** **1** **Build** compiles `.NET 10` · **2** **Quality Gate** runs `smoke.py --stub` locally (stops if `FAIL_GATE=true`) · **3** **Deploy QA** packages zip + SHA256 and deploys · **4** **Smoke** verifies `$QA_URL`.
 
 > **What each student does in M08:**
 > - **Member 5 (Driver):** Update `Jenkinsfile` environment variables and trigger the passing build (`FAIL_GATE=false`) and negative gate (`FAIL_GATE=true`).

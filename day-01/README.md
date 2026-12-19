@@ -25,7 +25,25 @@ By the end of the day, we will:
   3. In the left menu, click **Connect** → **Bastion** (or **Connect via Bastion**).
   4. Enter your lab username and password, then click **Connect**—a new browser tab opens your VM desktop.
 - **Run one block at a time:** Copy and run one code block, wait for it to finish, and check that the output matches before moving on.
-- **Keep your setup private:** Copy [scripts/learner-env.template.ps1](scripts/learner-env.template.ps1) to `scripts/learner-env.ps1` and fill in your assigned values. Never share tokens or passwords.
+- **Keep your setup private (First-time Cloud Shell setup):**
+  1. In the Azure Portal top bar, click the **Cloud Shell (`>_`)** icon and select **PowerShell**.
+  2. Clone the course repository once inside Cloud Shell:
+     ```powershell
+     git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git
+     cd azure-practical-training-3days-noida-2026/day-01
+     ```
+  3. Copy [scripts/learner-env.template.ps1](scripts/learner-env.template.ps1) to `scripts/learner-env.ps1`:
+     ```powershell
+     Copy-Item scripts/learner-env.template.ps1 scripts/learner-env.ps1
+     code scripts/learner-env.ps1
+     ```
+  4. Fill in your group's values (example for **Group 1 / `user01`**):
+     ```powershell
+     $RG = "grp01-rg"; $Region = "centralindia"; $Nsg = "grp01-user01-nsg"
+     $TargetVM = "grp01-iis"; $TargetIP = "10.40.11.4"; $TargetDNS = "grp01-iis.training.internal"
+     $App = "grp01-nd26-app"; $AppUrl = "https://grp01-nd26-app.azurewebsites.net"
+     ```
+     Never share tokens or passwords.
 
 ### Where each lab runs
 Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop and the Azure Portal**. We connect to Azure VMs via **Azure Bastion** for the steps that run inside the private VNet or on Windows IIS:
@@ -263,9 +281,22 @@ az network private-dns record-set a show -g shared-net-rg -z training.internal -
 > Windows Server allows up to **2 concurrent Bastion/RDP sessions** on `shared-probe`, so your trainer will either run this on the projector or have 1 group driver connect at a time via **Azure Portal → Virtual machines → `shared-probe` → Connect → Bastion**. *(All 4 groups can also verify NSG Allow/Deny anytime in **Azure Portal → Network Watcher → IP flow verify**.)*
 > Never copy your Azure CLI login to the Client Test VM.
 
+Before running the commands inside **Client Test VM (`shared-probe`)**, set your group's target values in PowerShell (because `shared-probe` is a clean Windows VM without your Cloud Shell variables):
+
+| Group | `$TargetDNS` | `$TargetIP` |
+|---|---|---|
+| **Group 1** | `grp01-iis.training.internal` | `10.40.11.4` |
+| **Group 2** | `grp02-iis.training.internal` | `10.40.12.4` |
+| **Group 3** | `grp03-iis.training.internal` | `10.40.13.4` |
+| **Group 4** | `grp04-iis.training.internal` | `10.40.14.4` |
+
 Let's verify three separate layers from the Client Test VM: name resolution (`Resolve-DnsName`), TCP port 80 (`Test-NetConnection`), and HTTP response (`Invoke-WebRequest`).
 
 ```powershell
+# Example for Group 1 (replace with your group's values from the table above):
+$TargetDNS = "grp01-iis.training.internal"
+$TargetIP  = "10.40.11.4"
+
 Resolve-DnsName $TargetDNS
 Test-NetConnection $TargetIP -Port 80
 Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing | Select-Object StatusCode

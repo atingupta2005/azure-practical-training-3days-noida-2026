@@ -7,7 +7,10 @@ Architecture and module reference diagrams for Day 2 (`M05`–`M08`).
 | `m05-board.png` | Module 5 (Blob Storage & Azure SQL) workflow |
 | `m06-board.png` | Module 6 (Key Vault & App Settings) workflow |
 | `m07-board.png` | Module 7 (Terraform QA provisioning) workflow |
+| `terraform-flow.png` | Annotated Module 7 Terraform workflow diagram (`tfvars` → `init` → `plan` → `apply` → `grp0X-nd26-qa`) |
+| `terraform-plan-output.png` | Annotated Cloud Shell screenshot of `terraform init`, `validate`, `plan`, and `check_plan.py` |
 | `m08-board.png` | Module 8 (Jenkins CI/CD quality gate) workflow |
+| `jenkins-pipeline-flow.png` | Annotated Module 8 Jenkins 4-stage pipeline + `FAIL_GATE=true` block diagram |
 | `portal-storage-orders-docs.png` | Annotated Azure Portal screenshot of `grp01nd26st` Storage browser (`proof.txt`) |
 | `portal-sql-orderdeskdb.png` | Annotated Azure Portal screenshot of `orderdeskdb` SQL Database overview |
 | `portal-keyvault-secrets.png` | Annotated Azure Portal screenshot of `grp01-nd26-kv` Secrets blade (`M06`) |
