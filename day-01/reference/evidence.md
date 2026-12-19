@@ -1,32 +1,26 @@
-# Day 1 — learner evidence sheet
+# Day 1 — Group & Learner Evidence Sheet
 
-Learner ID: ____ | Assigned environment: ____ | Date: ____
+Group (`grp01`–`grp04`): ____ | Driver / Member IDs: ____ | Date: ____
 
-Record actual results and sanitized evidence references. Use PASS, FAIL, DEFERRED or FALLBACK. A recovered failure must retain the original failure and the separate retest result. Do not record passwords, tokens, secret values or raw configuration dumps. These checkpoints belong to the existing mandatory labs; no extra tasks are required.
+Record your actual results (`PASS`, `FAIL`, `DEFERRED`, or `FALLBACK`). Never paste passwords, tokens, or secret values.
 
 | Module | Checkpoint | Expected evidence | Actual / reference / UTC | Status |
 |---|---|---|---|---|
-| M01 | CLI and Az contexts | Both match assigned subscription and tenant | | |
-| M01 | NSG and merged tag | Assigned resource ID; lab=day01 | | |
-| M01 | Cost review | Actual view or documented reporting delay | | |
-| M02 | Practice VNet and QA subnet | Approved CIDRs; no overlap | | |
-| M02 | DNS and baseline TCP/HTTP | Assigned private IP; TCP true; HTTP 200 | | |
-| M02 | Injected deny | DNS resolves; fresh TCP fails | | |
-| M02 | Recovery | Fresh TCP and HTTP pass; injected rule removed | | |
-| M03 | Authorized and denied group reads | Assigned read succeeds; denied group exists; access restriction confirmed | | |
-| M03 | Managed identity | Principal ID recorded; scoped role; HTTP 200 identity-ok | | |
-| M04 | Modern V1/V2 artifacts | Both SHA256 match approved manifest | | |
-| M04 | Modern V1 | Release v1 and expected orders | | |
-| M04 | Modern V2 | Release v2 and expected orders | | |
-| M04 | Modern rollback | Release v1 and expected orders | | |
-| M04 | IIS V1 | Local and probe release v1 | | |
-| M04 | IIS V2 | Local and probe release v2 | | |
-| M04 | IIS rollback | Local and probe release v1 | | |
+| M01 | Azure Portal & CLI context | Subscription (`MSDN`) and tenant match group assignment | | |
+| M01 | NSG and merged tag | `grp0X-<user>-nsg` created; `lab=day01` + `purpose=training` tags | | |
+| M02 | Practice VNet and `qa-lab` subnet | `grp0X-<user>-vnet` with non-overlapping CIDRs (`10.50.1.0/24`, `10.50.2.0/24`) | | |
+| M02 | DNS and baseline TCP/HTTP | `grp0X-iis.training.internal` → private IP; TCP `True`; HTTP `200` | | |
+| M02 | Injected deny (`priority 100`) | DNS resolves; fresh TCP port 80 fails (`False` / Denied in Network Watcher) | | |
+| M02 | Recovery | `deny-probe-http` deleted; fresh TCP and HTTP `200` pass | | |
+| M03 | Group RBAC isolation | `Contributor` on own `$RG`; write blocked (`AuthorizationFailed`) on `$DeniedRG` | | |
+| M03 | Managed identity | Principal ID recorded; `Storage Blob Data Reader` assigned; HTTP `200` `identity-ok` | | |
+| M04 | Modern App Service V1 / V2 / Rollback | `/health` (`v1` → `v2` → `v1`) and `/api/orders` (`101 Ready`, `102 Pending`) | | |
+| M04 | Legacy IIS V1 / V2 / Rollback | `Default.aspx` shows `Release: v1` → `v2` → `v1` on `grp0X-iis` | | |
 
-## Recovery record
-| Module | Original symptom and UTC | Approved corrective action | Retest evidence and UTC | Final status |
+## Recovery Record
+| Module | Original symptom and UTC | Action taken | Retest evidence and UTC | Final status |
 |---|---|---|---|---|
 | | | | | |
 
-## Handoff
-Outstanding/deferred checks: ____  Trainer review: ____  Next action: ____
+## End-of-Day Handoff
+Both App Service and IIS back on `v1`: ____ | Outstanding checks: ____ | Trainer review: ____

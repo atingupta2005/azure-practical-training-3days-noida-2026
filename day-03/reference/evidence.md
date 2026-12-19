@@ -1,6 +1,6 @@
-# Day 3 — learner evidence sheet
+# Day 3 — Group & Learner Evidence Sheet
 
-Learner ID: ____ | Assigned environment: ____ | Date: ____
+Group (`grp01`–`grp04`): ____ | Driver / Member IDs: ____ | Date: ____
 
 Record actual results and sanitized evidence references. Use PASS, FAIL, DEFERRED or FALLBACK. A recovered failure must retain the original failure and the separate retest result. Do not record passwords, tokens, secret values or raw configuration dumps. These checkpoints belong to the existing mandatory labs; no extra tasks are required.
 
