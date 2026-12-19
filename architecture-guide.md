@@ -37,12 +37,12 @@ Before jumping into the labs, this guide explains **what we are building**, **ho
 
 ---
 
-## 3. Why We Have an IIS Target VM and a Probe VM
+## 3. Why We Have an IIS Web Server VM and a Client Test VM
 
 | VM | Where it lives | Why we need it |
 |---|---|---|
-| **IIS Target VM** (`grp0X-iis`) | Your group's subnet (`10.40.1X.0/24`) | Hosts the legacy `.NET Framework 4.8` IIS site (`M04 Part B`) and lets us test **VM Managed Identity / IMDS** (`169.254.169.254`) in `M03` |
-| **Probe VM** (`shared-probe`) | `probe` subnet (`10.40.2.0/24`) | Acts as a separate "client" inside the VNet (`M02` & `M04 Part B`) so we can test **Private DNS** (`Resolve-DnsName`) and **NSG Allow/Deny firewall rules** across subnets |
+| **IIS Web Server VM** (`grp0X-iis`) | Your group's subnet (`10.40.1X.0/24`) | Hosts the legacy `.NET Framework 4.8` IIS site (`M04 Part B`) and lets us test **VM Managed Identity / IMDS** (`169.254.169.254`) in `M03` |
+| **Client Test VM** (`shared-probe`) | `probe` subnet (`10.40.2.0/24`) | Acts as a separate "client/tester" machine inside the VNet (`M02` & `M04 Part B`) so we can test **Private DNS** (`Resolve-DnsName`) and **NSG Allow/Deny firewall rules** across subnets |
 
 Both VMs have **no public IP addresses** and are accessed only through **Azure Bastion** in the Azure Portal.
 

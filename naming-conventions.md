@@ -16,7 +16,7 @@ Consistent names make it easy to see **which group**, **which student**, and **w
 | **Shared Network RG** | `shared-net-rg` | Holds shared VNet, Bastion, Probe VM, and Private DNS |
 | **Shared VNet** | `shared-vnet` (`10.40.0.0/16`) | Connects `probe`, `AzureBastionSubnet`, and `grp01`–`grp04` subnets |
 | **Azure Bastion** | `shared-bastion` | Browser-based HTTPS (`443`) access to all VMs |
-| **Shared Probe VM** | `shared-probe` (`10.40.2.4`) | Cross-subnet connectivity & DNS test client |
+| **Client Test VM** | `shared-probe` (`10.40.2.4`) | Cross-subnet connectivity & DNS test client |
 | **Private DNS Zone** | `training.internal` | Internal DNS zone linked to `shared-vnet` |
 
 ---

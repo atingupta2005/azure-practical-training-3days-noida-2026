@@ -8,7 +8,7 @@ Welcome! Before running any labs, this guide gives you the **big picture** of ou
 
 We have **20 students** working in **4 groups of 5** (`Group 1` .. `Group 4`). Instead of every student building heavy infrastructure from scratch, the environment is split into three color-coded layers:
 
-- 🔵 **Blue — Shared Foundation (Trainer-Prepared Once):** One shared network (`shared-vnet`), one **Azure Bastion** (`shared-bastion`), and one **Probe VM** (`shared-probe`) used by everyone.
+- 🔵 **Blue — Shared Foundation (Trainer-Prepared Once):** One shared network (`shared-vnet`), one **Azure Bastion** (`shared-bastion`), and one **Client Test VM** (`shared-probe` — a tester machine used to check network connectivity) used by everyone.
 - 🟢 **Green — Group Foundation (Trainer-Prepared per Group):** Each group gets its own isolated Resource Group (`grp01-rg` .. `grp04-rg`) with its own **IIS Target VM**, **App Service**, **Storage**, **SQL**, **Key Vault**, and **Application Insights**.
 - 🟠 **Amber — Created by Students & Groups During Labs:** The NSGs, Practice VNets, DNS records, NSG rules, Key Vault secrets, SQL tables, and Terraform QA App Services that **you** create and configure during class.
 
@@ -19,25 +19,25 @@ flowchart TB
     classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
 
     subgraph S["🔵 Shared Foundation (shared-net-rg · Trainer)"]
-        VNET["shared-vnet (10.40.0.0/16)"]:::shared
-        BAS["shared-bastion (Browser HTTPS 443)"]:::shared
-        PRB["shared-probe (Probe VM · 10.40.2.4)"]:::shared
-        DNS["training.internal (Private DNS)"]:::shared
+        VNET["Azure Virtual Network<br/>shared-vnet (10.40.0.0/16)"]:::shared
+        BAS["Azure Bastion<br/>shared-bastion (Browser HTTPS 443)"]:::shared
+        PRB["Azure Virtual Machine (Client Test VM)<br/>shared-probe (10.40.2.4)"]:::shared
+        DNS["Azure Private DNS Zone<br/>training.internal"]:::shared
     end
 
     subgraph G["🟢 Group 1..4 Foundation (grp01-rg .. grp04-rg · Trainer)"]
-        IIS["grp0X-iis (IIS Target VM · 10.40.1X.4)"]:::grp
-        APP["grp0X-nd26-app (App Service v1/v2/v3)"]:::grp
-        ST["grp0Xnd26st (Blob Storage)"]:::grp
-        SQL["grp0X-nd26-sql (Azure SQL)"]:::grp
-        KV["grp0X-nd26-kv (Key Vault)"]:::grp
-        AI["grp0X-ai (App Insights)"]:::grp
+        IIS["Azure Virtual Machine (IIS Web Server)<br/>grp0X-iis (10.40.1X.4)"]:::grp
+        APP["Azure App Service (Linux .NET 10)<br/>grp0X-nd26-app (v1/v2/v3)"]:::grp
+        ST["Azure Storage Account<br/>grp0Xnd26st"]:::grp
+        SQL["Azure SQL Database<br/>grp0X-nd26-sql / orderdeskdb"]:::grp
+        KV["Azure Key Vault<br/>grp0X-nd26-kv"]:::grp
+        AI["Application Insights<br/>grp0X-ai"]:::grp
     end
 
     subgraph U["🟠 Created During Labs (Students & Group Drivers)"]
-        NSG["grp0X-userXX-nsg (M01/M02)"]:::student
-        PVN["grp0X-userXX-vnet (M02)"]:::student
-        QA["grp0X-nd26-qa (Terraform QA App · M07)"]:::student
+        NSG["Network Security Group (NSG)<br/>grp0X-userXX-nsg (M01/M02)"]:::student
+        PVN["Azure Virtual Network (Practice)<br/>grp0X-userXX-vnet (M02)"]:::student
+        QA["Azure App Service (Terraform QA)<br/>grp0X-nd26-qa (M07)"]:::student
     end
 
     BAS -->|RDP over Private IP| PRB
@@ -53,15 +53,15 @@ flowchart TB
 
 ---
 
-## 2. Clearing Up the VM Names (Bastion vs. Probe VM vs. IIS Target VM)
+## 2. Clearing Up the VM Names (Bastion vs. Client Test VM vs. IIS Web Server VM)
 
 It is easy to confuse the VM names at first, so here is the exact role of each machine:
 
 | Name in Azure | Plain-English Role | Who Uses It? | When Is It Used? |
 |---|---|---|---|
 | **Azure Bastion** (`shared-bastion`) | **The secure doorway.** Lets you open a VM's Windows desktop right inside your Azure Portal browser over HTTPS (`443`)—no public IPs on VMs and no RDP port `3389` from your laptop. | All 4 groups | Day 1 (`M02`, `M03`, `M04`) |
-| **Shared Probe VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
-| **Group IIS Target VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
+| **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
+| **Group IIS Web Server VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 
 > **Do individual students need their own separate VM?** **No.** One `grp0X-iis` VM per group of 5 (plus 1 shared `shared-probe`) is all we need:
 > - VMs are only used in 3 short steps on Day 1 (`M02`, `M03` IMDS, `M04` IIS)—Days 2 and 3 use zero VMs.
@@ -77,11 +77,11 @@ flowchart LR
     classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
     classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
 
-    BR["Student Browser<br/>(Azure Portal)"] -->|HTTPS 443| BAS["Azure Bastion<br/>(AzureBastionSubnet: 10.40.250.0/26)"]:::shared
-    BAS -->|Private RDP 3389| PRB["shared-probe<br/>(probe subnet: 10.40.2.4)"]:::shared
-    BAS -->|Private RDP 3389| IIS["grp0X-iis<br/>(grp0X-subnet: 10.40.1X.4)"]:::grp
-    PRB -->|"1. Resolve-DnsName (training.internal)"| DNS["Private DNS<br/>(grp0X-iis -> 10.40.1X.4)"]:::student
-    PRB -->|"2. TCP / HTTP 80"| NSG["Group NSG<br/>(allow 200 / deny 100)"]:::student
+    BR["Student Browser<br/>(Azure Portal)"] -->|HTTPS 443| BAS["Azure Bastion<br/>shared-bastion (10.40.250.0/26)"]:::shared
+    BAS -->|Private RDP 3389| PRB["Azure VM (Client Test VM)<br/>shared-probe (10.40.2.4)"]:::shared
+    BAS -->|Private RDP 3389| IIS["Azure VM (IIS Web Server)<br/>grp0X-iis (10.40.1X.4)"]:::grp
+    PRB -->|"1. Resolve-DnsName (training.internal)"| DNS["Azure Private DNS Record<br/>grp0X-iis -> 10.40.1X.4"]:::student
+    PRB -->|"2. TCP / HTTP 80"| NSG["Network Security Group<br/>allow 200 / deny 100"]:::student
     NSG --> IIS
 ```
 
@@ -96,11 +96,11 @@ flowchart LR
     classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
     classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
 
-    U["Student (Portal + Cloud Shell)"] -->|M01: Create & Tag| NSG["grp0X-userXX-nsg"]:::student
-    U -->|M02: Create Practice VNet| PVN["grp0X-userXX-vnet"]:::student
-    PRB["shared-probe"]:::shared -->|M02: DNS + HTTP 80| IIS["grp0X-iis (Legacy IIS v1/v2)"]:::grp
-    IIS -->|M03: IMDS Token| ST["grp0Xnd26st (identity-proof)"]:::grp
-    U -->|M04: Deploy v1 -> v2 -> v1| APP["grp0X-nd26-app (.NET 10)"]:::grp
+    U["Student (Portal + Cloud Shell)"] -->|M01: Create & Tag| NSG["Network Security Group<br/>grp0X-userXX-nsg"]:::student
+    U -->|M02: Create Practice VNet| PVN["Azure Virtual Network<br/>grp0X-userXX-vnet"]:::student
+    PRB["Azure VM (Client Test VM)<br/>shared-probe"]:::shared -->|M02: DNS + HTTP 80| IIS["Azure VM (IIS Web Server)<br/>grp0X-iis (Legacy IIS v1/v2)"]:::grp
+    IIS -->|M03: IMDS Token| ST["Azure Storage Account<br/>grp0Xnd26st (identity-proof)"]:::grp
+    U -->|M04: Deploy v1 -> v2 -> v1| APP["Azure App Service<br/>grp0X-nd26-app (.NET 10)"]:::grp
 ```
 
 ### Angle 3: Day 2 — Integrated Data, Secrets, Terraform & Jenkins (`M05`–`M08`)
@@ -109,10 +109,10 @@ flowchart LR
     classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
     classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
 
-    APP["grp0X-nd26-app (v3)"]:::grp -->|Managed Identity| SQL["orderdeskdb (01-migrate / 02-reset)"]:::student
-    APP -->|Managed Identity| ST["grp0Xnd26st (proof.txt)"]:::student
-    APP -->|Key Vault Ref| KV["training-marker secret"]:::student
-    TF["Terraform (M07)"]:::student -->|Provisions| QA["grp0X-nd26-qa (Isolated QA App)"]:::student
+    APP["Azure App Service<br/>grp0X-nd26-app (v3)"]:::grp -->|Managed Identity| SQL["Azure SQL Database<br/>orderdeskdb (01-migrate / 02-reset)"]:::student
+    APP -->|Managed Identity| ST["Azure Storage Account<br/>grp0Xnd26st (proof.txt)"]:::student
+    APP -->|Key Vault Ref| KV["Azure Key Vault Secret<br/>training-marker"]:::student
+    TF["Terraform (M07)"]:::student -->|Provisions| QA["Azure App Service (QA)<br/>grp0X-nd26-qa"]:::student
     JK["Jenkins (M08)"]:::student -->|Build + Smoke Gate + Deploy| QA
 ```
 
@@ -122,9 +122,9 @@ flowchart LR
     classDef grp fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
     classDef student fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
 
-    QA["grp0X-nd26-qa"]:::student -->|M09: API / UI / Load| TST["smoke.py · ui.py · load.py"]:::student
-    QA -->|M10: Error & Delay Telemetry| AI["grp0X-ai (App Insights + KQL)"]:::grp
-    QA -->|M11: Missing Blob 503 Test| ST["grp0Xnd26st"]:::grp
+    QA["Azure App Service (QA)<br/>grp0X-nd26-qa"]:::student -->|M09: API / UI / Load| TST["QA Test Scripts<br/>smoke.py · ui.py · load.py"]:::student
+    QA -->|M10: Error & Delay Telemetry| AI["Application Insights<br/>grp0X-ai (KQL)"]:::grp
+    QA -->|M11: Missing Blob 503 Test| ST["Azure Storage Account<br/>grp0Xnd26st"]:::grp
     AI -->|M12: Root Cause + Fix/Rollback| GO["Final Release Decision: GO / HOLD"]:::student
 ```
 
@@ -136,7 +136,7 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 | Layer | Resource | Pattern | Created By | Used In |
 |---|---|---|---|---|
-| 🔵 **Shared** | Shared RG, VNet, Bastion, Probe VM, Private DNS | `shared-net-rg`, `shared-vnet`, `shared-bastion`, `shared-probe`, `training.internal` | Trainer (before class) | Day 1 |
+| 🔵 **Shared** | Shared RG, VNet, Bastion, Client Test VM, Private DNS | `shared-net-rg`, `shared-vnet`, `shared-bastion`, `shared-probe`, `training.internal` | Trainer (before class) | Day 1 |
 | 🟢 **Group** | Group RG & Subnet | `grp01-rg`..`grp04-rg`, `grp0X-subnet` | Trainer (before class) | Days 1–3 |
 | 🟢 **Group** | IIS Target VM | `grp01-iis`..`grp04-iis` | Trainer (before class) | Day 1 (`M03`, `M04`) |
 | 🟢 **Group** | App Service, Storage, SQL, Key Vault, App Insights | `grp0X-nd26-app`, `grp0Xnd26st`, `grp0X-nd26-sql`, `grp0X-nd26-kv`, `grp0X-ai` | Trainer (before class) | Days 1–3 |
