@@ -26,6 +26,13 @@ By the end of the day, we will:
 - **Run one block at a time:** Copy and run one code block, wait for it to finish, and check that the output matches before moving on.
 - **Keep your setup private:** Copy [scripts/learner-env.template.ps1](scripts/learner-env.template.ps1) to `scripts/learner-env.ps1` and fill in your assigned values. Never share tokens or passwords.
 
+### When do we actually need an Azure VM? (Saving VM Cost)
+Most of this 3-day course runs directly from **your laptop + the Azure Portal**—no VM required! We only start and connect to Azure VMs (via **Azure Bastion**) for the three steps that must run inside a private VNet or on Windows IIS:
+- **M02 (Steps 2 & 4):** **Probe VM** — to test Private DNS and NSG blocking from inside the VNet.
+- **M03 (Step 3):** **IIS Target VM** — to test the VM's Managed Identity (`169.254.169.254` IMDS).
+- **M04 (Part B):** **IIS Target VM** — to host and roll back the legacy `.NET Framework 4.8` IIS site.
+- **Days 2 & 3 (`M05`–`M12`):** **No VMs needed**—everything runs via Azure Portal, App Service, Terraform, Jenkins, and your laptop.
+
 ![Azure Bastion and Shared VNet Architecture](assets/bastion-architecture.png)
 
 ## Day 1 Checkpoints
@@ -445,7 +452,8 @@ Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDe
 
 Before wrapping up Day 1:
 - Confirm both **App Service** and **IIS** are back on **`v1`**.
-- Keep all resource groups, NSGs, VMs, and the App Service intact—Day 2 builds directly on top of today's App Service!
+- Keep all resource groups, NSGs, and the App Service intact—Day 2 builds directly on top of today's App Service!
+- **Save VM cost:** Once M04 IIS is signed off, **Stop (deallocate)** the Day 1 VMs from the Azure Portal—Days 2 and 3 do not use any VMs.
 - Record your results in [reference/evidence.md](reference/evidence.md) (see [reference/expected-outputs.md](reference/expected-outputs.md) and [reference/quick-reference.md](reference/quick-reference.md) if you need help).
 
 ## Quick Troubleshooting
