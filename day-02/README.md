@@ -17,6 +17,8 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
   2. Sign in with your individual `user01`–`user20` credentials **(2)** (provided by your trainer) to open your own Linux terminal **(3)** with `.NET 10`, `az`, `terraform`, `python3`, and `git` **(4)**.
   3. Open **Jenkins** in your browser at `http://20.219.142.167/` in `M08` to run your build and quality-gate pipeline.
 
+![Apache Guacamole Sign-In](assets/guacamole-login.png)
+
 ![Apache Guacamole Browser Terminal](assets/guacamole-terminal.png)
 
 > **Screenshot guide:** **1** Open `http://20.219.142.167/guacamole/` over port `80` · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
@@ -394,6 +396,10 @@ Notice the four stages:
 > **Who does this:** **Member 5 (Driver)** triggers both builds; **Members 1–4** compare Stage View logs, SHA256 fingerprints, and verify `$QaUrl`
 
 ![Jenkins Stage View Pass vs Blocked](assets/jenkins-stage-view.png)
+
+![Jenkins Live Stage View](assets/jenkins-stage-view-live.png)
+
+![Jenkins Build Console Output](assets/jenkins-console-live.png)
 
 > **Screenshot guide:** **1–4** Passing build (`FAIL_GATE=false`) completes **Build**, **Quality Gate**, **Deploy QA**, and **Smoke** · **5** Negative control (`FAIL_GATE=true`) fails at **Quality Gate**, so **Deploy QA** and **Smoke** are safely **SKIPPED**.
 
