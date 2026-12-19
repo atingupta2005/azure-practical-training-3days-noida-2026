@@ -18,7 +18,8 @@ By the end of the day, we will:
 
 ### How we work today
 - **Your browser (Azure Portal + Cloud Shell) & VS Code:** Use **VS Code** on your laptop to view and edit files. If your laptop network blocks tool installs or direct Azure/web access, open **Azure Cloud Shell (PowerShell)** inside the Azure Portal (`>_` icon at the top)—it already has `az`, PowerShell 7, `Az` modules, `terraform`, `git`, and `python3` ready to use! (If your laptop allows local PowerShell 7, you can run from `day-01/` there as well.)
-- **Azure Virtual Machines (via Azure Bastion):** Our two Windows VMs have **no public IP addresses** and do **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to Probe VM** or **Switch to IIS Target VM**, connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
+- **Work together in your group of 5:** Each group shares one isolated Azure resource group and one **IIS Target VM** (`grp01`–`grp04`). Take turns as the **driver** running write commands (`create`, `deploy`, `nsg rule`), while teammates follow along in the Azure Portal and Cloud Shell—never run two write commands at the same time in the same group.
+- **Azure Virtual Machines (via Azure Bastion):** Your group's Windows VM has **no public IP address** and does **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to IIS Target VM** (or **Probe VM**), connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
   1. Open the [Azure Portal](https://portal.azure.com) and go to **Virtual machines**.
   2. Click your assigned VM (`probe` or `iis` target).
   3. In the left menu, click **Connect** → **Bastion** (or **Connect via Bastion**).
@@ -27,10 +28,10 @@ By the end of the day, we will:
 - **Keep your setup private:** Copy [scripts/learner-env.template.ps1](scripts/learner-env.template.ps1) to `scripts/learner-env.ps1` and fill in your assigned values. Never share tokens or passwords.
 
 ### Where each lab runs
-Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop and the Azure Portal**. We connect to our **Azure VMs via Azure Bastion** for the three steps that run inside the private VNet or on Windows IIS:
+Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop and the Azure Portal**. We connect to Azure VMs via **Azure Bastion** for the steps that run inside the private VNet or on Windows IIS:
 - **M02 (Steps 2 & 4):** **Probe VM** — to test Private DNS and NSG rules from inside the VNet.
-- **M03 (Step 3):** **IIS Target VM** — to test the VM's Managed Identity (`169.254.169.254` IMDS).
-- **M04 (Part B):** **IIS Target VM** — to host and roll back the legacy `.NET Framework 4.8` IIS site.
+- **M03 (Step 3):** **Your group's IIS Target VM** — to test the VM's Managed Identity (`169.254.169.254` IMDS).
+- **M04 (Part B):** **Your group's IIS Target VM** — to host and roll back the legacy `.NET Framework 4.8` IIS site.
 - **Days 2 & 3 (`M05`–`M12`):** Focus on PaaS services (Storage, SQL, Key Vault, App Service, Terraform, Jenkins, and Application Insights) from Cloud Shell and the Azure Portal.
 
 ![Azure Bastion and Shared VNet Architecture](assets/bastion-architecture.png)

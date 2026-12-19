@@ -9,6 +9,7 @@
 Yesterday we built our isolated QA environment with Terraform and automated our builds with Jenkins. Today, we put on our **QA and SRE hats**—we will run API, UI, and load tests against our QA app, investigate real errors and slowdowns using **Application Insights & KQL**, test what happens when a dependency breaks, and make a final **GO or HOLD** release decision.
 
 ### How we work today
+- **Work together in your group of 5:** Your group shares one QA App Service (`$QaUrl`) and Application Insights workspace. Coordinate before running `Invoke-QAExperiment.ps1` (`Error`, `Delay`, or `Dependency`) so one teammate's fault experiment doesn't affect another teammate's `smoke.py` or `load.py` run.
 - **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Run commands from `day-03/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows). Use **VS Code** on your laptop to inspect KQL queries and test scripts.
 - **Azure Portal:** Used in `M10` for Application Insights (Failures, Performance, and Logs/KQL) and in `M11` to review permissions and HTTPS settings.
 - **Keep Day 1 untouched:** All Day 3 tests target your **Day 2 QA App Service (`$QaUrl`)** only.
