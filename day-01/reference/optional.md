@@ -18,4 +18,4 @@ Predict the winning rule for the lab's source and destination. No changes. Expec
 Portal → assigned RG → Access control (IAM) → View my access. Identify inherited and direct roles if available. Do not modify assignments. Explain why a role at subscription scope can affect an RG.
 
 ## M04: validate retained release
-From the Day 1 folder run `./Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1`. Expected PASS. Explain why the order check matters in addition to health. No redeployment required.
+From the Day 1 folder run `./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v1`. Expected PASS. Explain why the order check matters in addition to health. No redeployment required.

@@ -8,4 +8,4 @@ Given probe 10.20.1.4, target 10.20.2.4, a deny rule with source 10.20.3.0/24 an
 A: token issued for ARM, not Storage. B: correct audience but no Blob Data Reader. C: correct identity and role, storage firewall denies access. Ask learner to identify the first diagnostic for each. Trainer answer: audience, scoped role, network policy respectively. Do not expose tokens or broaden permissions.
 
 ## M04: reject a false-positive release
-On the retained V1, run `./Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v2` from Day 1 folder. Expected failure even when HTTP 200. Then run with v1 and expect PASS. No application change or cleanup required.
+On the retained V1, run `./scripts/Test-OrderDeskRelease.ps1 -AppUrl $AppUrl -ExpectedRelease v2` from Day 1 folder. Expected failure even when HTTP 200. Then run with v1 and expect PASS. No application change or cleanup required.
