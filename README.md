@@ -16,24 +16,7 @@ Enable developers and QA engineers to deploy, configure, test and troubleshoot .
 
 Shared environment helpers and test runners used across Days 2 and 3 are in [shared/](shared/).
 
-## 3. Prerequisites
-
-- Basic understanding of cloud computing concepts:
-  - IaaS, PaaS and SaaS
-  - Cloud regions and availability zones
-  - Virtual machines, storage and cloud databases
-  - Scalability, elasticity and high availability
-  - Cloud security and shared responsibility model
-- Basic understanding of .NET applications, web applications and REST APIs.
-- Familiarity with Windows operating systems and basic command-line operations.
-- Basic understanding of networking concepts such as IP addresses, subnets, ports, DNS, HTTP/HTTPS, etc.
-- Basic knowledge of SQL and relational databases.
-- Familiarity with Git and source code management.
-- Basic understanding of application development, deployment and testing processes.
-- Basic understanding of authentication and authorization.
-- Awareness of CI/CD concepts and Development, QA and Production environments.
-
-## 4. Detailed Training Content
+## 3. Detailed Training Content
 
 ### Day 1 — Foundations & Deployment
 
