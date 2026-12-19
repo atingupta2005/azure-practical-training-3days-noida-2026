@@ -57,7 +57,8 @@ Before we declare an app ready for users, checking `/health` is never enough—`
 
 ### 1. API and integration test (25 min)
 
-> **Where you run this:** Azure Cloud Shell / your laptop (and you can also open `$QaUrl/health` and `$QaUrl/api/orders` in your browser)
+> **Where you run this:** Azure Cloud Shell / your laptop (and you can also open `$QaUrl/health` and `$QaUrl/api/orders` in your browser)  
+> **Who does this:** **Member 1 (Driver)** runs `smoke.py $QaUrl`; **All 5 members** test `$QaUrl/health` and `$QaUrl/api/orders` in their browser
 
 ```powershell
 Invoke-RestMethod "$QaUrl/health"
@@ -70,7 +71,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Smoke failed; investigate before continuing' }
 
 ### 2. Browser UI test (20 min)
 
-> **Where you run this:** Your laptop (or Probe/Workstation VM via **Azure Bastion** if your laptop network blocks Playwright/Chromium or `*.azurewebsites.net`)
+> **Where you run this:** Your laptop (or Client Test VM via **Azure Bastion** if your laptop network blocks Playwright/Chromium or `*.azurewebsites.net`)  
+> **Who does this:** **Member 2 & 3** run/observe `ui.py $QaUrl` and verify browser navigation; **Members 1, 4, 5** verify the HTML page and `/api/orders` in browser
 
 ```powershell
 python ../shared/testing/ui.py $QaUrl
@@ -81,7 +83,8 @@ Playwright opens Chromium, checks the OrderDesk heading, clicks **View orders**,
 
 ### 3. Short controlled load test (27 min)
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Your laptop (PowerShell 7) / Azure Cloud Shell  
+> **Who does this:** **Member 1 (Driver)** runs `load.py $QaUrl` (one run per group); **Members 4 & 5** record latency, RPS, and `errors=0` in `reference/evidence.md`
 
 ```powershell
 ../shared/env/Test-QATarget.ps1
@@ -113,7 +116,8 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 ### 1. Inspect the healthy baseline (15 min)
 
-> **Where you run this:** Azure Portal (Application Insights)
+> **Where you run this:** Azure Portal (Application Insights)  
+> **Who does this:** **All 5 members** (open `grp0X-ai` → **Failures** & **Performance** in Azure Portal)
 
 1. In the **Azure Portal**, search for **Application Insights** and open your group's resource (`grp0X-ai`).
 2. In the left menu, open **Investigate → Failures** and **Investigate → Performance**.
@@ -121,7 +125,8 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 ### 2. Run the error and slowness experiments (30 min)
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`)
+> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
+> **Who does this:** **Member 2 (Driver)** runs `Invoke-QAExperiment.ps1`; **Members 1, 3, 4, 5** watch **Failures** and **Performance** update in Azure Portal
 
 Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, waits for the symptom to appear, and automatically restores the healthy setting in its `finally` block. Do not interrupt it mid-run.
 
@@ -135,7 +140,8 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, 
 
 ### 3. Investigate with KQL (27 min)
 
-> **Where you run this:** Azure Portal (Application Insights → Monitoring → Logs)
+> **Where you run this:** Azure Portal (Application Insights → Monitoring → Logs)  
+> **Who does this:** **All 5 members** (run queries from `kql/queries.kql` in **Logs** and correlate `operation_Id`)
 
 1. In your Application Insights resource (`grp0X-ai`), click **Monitoring → Logs** in the left menu (close the sample Queries hub popup if it appears).
 2. Paste and click **Run** on one query block at a time from [kql/queries.kql](kql/queries.kql) (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly).
@@ -169,7 +175,8 @@ Now let's verify that our QA app follows **least-privilege security** and handle
 
 ### 1. Review permissions and exposure (16 min)
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **All 5 members** (inspect Identity, HTTPS Only, private Blob, and Key Vault RBAC across your group's resources)
 
 Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across these exact blades:
 - **App Service (`grp0X-nd26-qa`):** **Settings → Identity** (**System assigned = On**) and **Settings → Configuration** (**HTTPS Only = On**).
@@ -179,7 +186,8 @@ Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across th
 
 ### 2. Simulate a dependency failure (20 min)
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`)
+> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
+> **Who does this:** **Member 3 (Driver)** runs `Invoke-QAExperiment.ps1 -Scenario Dependency`; **All 5 members** check `/health` (`200`) vs `/api/document` (`503`) in browser and confirm recovery
 
 ```powershell
 ./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency

@@ -61,7 +61,8 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 
 ### 1. Upload a document to Blob Storage
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **Member 4 (Driver)** uploads `proof.txt` to `orders-docs`; **Members 1, 2, 3, 5** refresh **Storage browser** in Azure Portal to confirm `proof.txt` appears
 
 1. In the **Azure Portal**, search for **Storage accounts** and open your group's storage account (`$Storage`, e.g., `grp01nd26st`).
 2. In the left menu, click **Storage browser** (or **Data storage → Containers**) → open **`orders-docs`**.
@@ -83,7 +84,8 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 
 ### 2. Run the SQL migration and reset script (24 min)
 
-> **Where you run this:** Azure Portal (Azure SQL Database → Query editor)
+> **Where you run this:** Azure Portal (Azure SQL Database → Query editor)  
+> **Who does this:** **Member 4 (Driver)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`
 
 1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
 2. In the left menu, click **Query editor (preview)** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
@@ -97,7 +99,8 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 
 ### 3. Deploy OrderDesk V3 and verify live data
 
-> **Where you run this:** Your laptop (PowerShell 7)
+> **Where you run this:** Your laptop (PowerShell 7) / Azure Cloud Shell  
+> **Who does this:** **Member 4 (Driver)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
 Your trainer grants the App Service Managed Identity SQL access and `Storage Blob Data Reader`. Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live`, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
 
@@ -134,7 +137,8 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
-> **Where you run this:** Azure Portal (and browser / Cloud Shell for readiness check)
+> **Where you run this:** Azure Portal (and browser / Cloud Shell for readiness check)  
+> **Who does this:** **Member 4 (Driver)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
 
 1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
 2. In the left menu, click **Objects → Secrets** → click **+ Generate/Import**:
@@ -168,7 +172,8 @@ Invoke-RestMethod "$AppUrl/api/config"
 
 ### 2. Test what happens when a required setting is missing
 
-> **Where you run this:** Azure Portal (and browser to check `/api/config`)
+> **Where you run this:** Azure Portal (and browser to check `/api/config`)  
+> **Who does this:** **Member 4 (Driver)** deletes and restores `TRAINING_MARKER`; **All 5 members** refresh `$AppUrl/api/config` (`503` → `200`) and run `smoke.py`
 
 Good QA means testing failure paths, too:
 1. In the **Azure Portal**, open your group's **App Service** (`$App`) → **Settings → Environment variables**.
@@ -221,7 +226,8 @@ So far we have been working on our Day 1 app. Now our team needs a **separate, i
 
 ### 1. Prepare variables, validate, and create a plan
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`)
+> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`) / Azure Cloud Shell  
+> **Who does this:** **Member 5 (Driver)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
 
 ```powershell
 Set-Location "$CourseRoot/terraform"
@@ -241,7 +247,8 @@ You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service
 
 ### 2. Review the saved plan and apply
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`, then return to `day-02/`)
+> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`, then return to `day-02/`)  
+> **Who does this:** **Member 5 (Driver)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.
 

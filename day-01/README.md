@@ -65,7 +65,8 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 
 ### 1. Sign in and check your Azure context
 
-> **Where you run this:** Azure Portal (web browser)
+> **Where you run this:** Azure Portal (web browser)  
+> **Who does this:** **All 5 members** (each signs in with their own `userXX@attt21.onmicrosoft.com` account)
 
 1. Open the [Azure Portal](https://portal.azure.com) and sign in with your assigned account.
 2. Click the **Settings (gear)** icon in the top bar → **Directories + subscriptions** and confirm your active **Tenant** and **Subscription** match your group worksheet.
@@ -94,7 +95,8 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
 
 ### 2. Inspect your resource group and create an NSG
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **All 5 members** (each creates their own `grp0X-<user>-nsg` inside `$RG`)
 
 1. In the **Azure Portal**, search for **Resource groups** in the top search bar and open your group's resource group (`$RG`, e.g., `grp01-rg`). Check its **Location** (`centralindia`) and existing resources on the **Overview** page.
 2. Now create a **Network Security Group (NSG)** for Module 2:
@@ -119,7 +121,8 @@ az network nsg show -g $RG -n $Nsg --query id -o tsv
 
 ### 3. Add a tag in the Azure Portal
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **All 5 members** (each tags their own NSG)
 
 1. On your new NSG (`grp0X-<user>-nsg`), click **Tags** in the left menu.
 2. Add a new row: **Name** = `lab`, **Value** = `day01`, then click **Apply**.
@@ -160,7 +163,8 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 ### 1. Create a practice VNet and add a QA subnet
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **All 5 members** (each creates their own isolated `grp0X-<user>-vnet` + `qa-lab` subnet)
 
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
 2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
@@ -183,7 +187,8 @@ az network vnet subnet create -g $RG --vnet-name $VNet -n qa-lab --address-prefi
 
 ### 2. Point Private DNS to the target VM and test from the Client Test VM
 
-> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**  
+> **Who does this:** **Member 1 (Driver)** tests on `shared-probe`; **Members 2–5** verify `grp0X-iis` in `training.internal` (and optionally add a personal `grp0X-<user>` test record)
 
 1. In the **Azure Portal**, search for **Private DNS zones** and open `training.internal` (in `shared-net-rg`).
 2. Confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
@@ -215,7 +220,8 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 ### 3. Attach the NSG and allow traffic from the Client Test subnet
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **Member 1 (Driver)** adds `allow-probe-http` and attaches the NSG to `grp0X-iis` NIC; **Members 2–5** verify the rules and NIC association in Azure Portal
 
 1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** → click **+ Add**:
    - **Source:** `IP Addresses` → **Source IP addresses/CIDR ranges:** `10.40.2.0/24` (the `probe` subnet)
@@ -240,7 +246,8 @@ az network nic update -g $RG -n $nicName --network-security-group $Nsg
 
 ### 4. Test an intentional block and recover
 
-> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**
+> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**  
+> **Who does this:** **Member 1 (Driver)** adds and deletes `deny-probe-http`; **Members 2–5** run **Network Watcher → IP flow verify** in Azure Portal (`Denied` → `Allowed`)
 
 Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall:
 
@@ -295,7 +302,8 @@ The answer is **Managed Identity**. First, we will check what our own user accou
 
 ### 1. Check allowed vs read-only access
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **All 5 members** (each checks **IAM → View my access** on `$RG` and `$DeniedRG`)
 
 1. Open your group's resource group (`$RG`, e.g. `grp01-rg`) → **Access control (IAM)** → **View my access**. You should see **Contributor** (you can view and edit resources here).
 2. Now open another group's resource group (`$DeniedRG`, e.g. `grp02-rg`) → **Access control (IAM)** → **View my access**. You can **see** their resources (`Reader`), but if you try to add a tag or create a resource in `$DeniedRG`, Azure blocks you with an authorization error—proving RBAC isolates write access per group.
@@ -314,7 +322,8 @@ az network nsg create -g $DeniedRG -n test-denied-nsg -l $Region
 
 ### 2. Turn on Managed Identity on the IIS Target VM
 
-> **Where you run this:** Azure Portal
+> **Where you run this:** Azure Portal  
+> **Who does this:** **Member 2 (Driver)** verifies System-Assigned Identity on `grp0X-iis`; **Members 1, 3, 4, 5** verify `Storage Blob Data Reader` in `grp0Xnd26st` IAM
 
 1. Open your group's **IIS Target VM** (`$TargetVM`) in the **Azure Portal**.
 2. In the left menu, click **Security → Identity** → under **System assigned**, set **Status** to **On** and click **Save**.
@@ -334,7 +343,8 @@ az vm identity show -g $RG -n $TargetVM --query '{principal:principalId,type:typ
 
 ### 3. Read a private Blob using the VM's identity
 
-> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**
+> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**  
+> **Who does this:** **Member 2 (Driver)** runs the IMDS + Blob read check via Bastion; **Members 1, 3, 4, 5** follow along and record `200` + `identity-ok` in `reference/evidence.md`
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and open PowerShell on the VM.
 
@@ -372,7 +382,8 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 
 ### Part A — Modern .NET 10 API on Azure App Service
 
-> **Where you run this:** Azure Portal + Azure Cloud Shell (or your laptop PowerShell 7)
+> **Where you run this:** Azure Portal + Azure Cloud Shell (or your laptop PowerShell 7)  
+> **Who does this:** **Member 3 (Driver)** runs `az webapp deploy` (`v1` → `v2` → `v1`); **All 5 members** test `$AppUrl/health` and `$AppUrl/api/orders` in their browser after each deploy
 
 First, open your group's App Service (`$App`) in the **Azure Portal** → **Overview** and **Settings → Configuration** to confirm its URL (`$AppUrl`), **State = Running**, and Linux runtime (`DOTNETCORE:10.0`).
 
@@ -431,7 +442,8 @@ Invoke-RestMethod "$AppUrl/api/orders"
 
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
-> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**
+> **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**  
+> **Who does this:** **Member 3 (Driver)** switches `OrderDeskLab` (`v1` → `v2` → `v1`) via Bastion; **Members 4 & 5** verify `Default.aspx` and record all 6 release results
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and start an **elevated Windows PowerShell** window. (Do not run IIS commands on your laptop.)
 
