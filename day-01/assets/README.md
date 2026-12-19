@@ -12,11 +12,13 @@ Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`).
 | `orderdesk-health.png` | Live browser screenshot of `/health` JSON response |
 | `orderdesk-orders.png` | Live browser screenshot of `/api/orders` JSON response |
 | `portal-rg-grp01.png` | Annotated Azure Portal screenshot of `grp01-rg` Resource Group overview |
+| `portal-cloudshell-open.png` | Annotated Azure Portal screenshot of opening **Cloud Shell (`>_`)** and switching to PowerShell |
 | `portal-rg-iam.png` | Annotated Azure Portal screenshot of `grp01-rg` Access control (IAM) (`M03`) |
 | `portal-create-nsg.png` | Annotated Azure Portal screenshot of Create network security group (`M01`) |
 | `portal-create-nsg-tags.png` | Annotated Azure Portal screenshot of Create NSG Tags tab (`M01`) |
 | `portal-create-vnet.png` | Annotated Azure Portal screenshot of Create virtual network (`M02`) |
 | `portal-vnet-ip.png` | Annotated Azure Portal screenshot of Create VNet Address space tab (`M02`) |
+| `portal-vnet-subnets.png` | Annotated Azure Portal screenshot of `shared-vnet` Settings → Subnets (`M02`) |
 | `portal-private-dns.png` | Annotated Azure Portal screenshot of `training.internal` Private DNS Recordsets (`M02`) |
 | `portal-nsg-inbound-rules.png` | Annotated Azure Portal screenshot of NSG Inbound security rules (`M02`) |
 | `portal-vm-nic-nsg.png` | Annotated Azure Portal screenshot of `grp01-iis` Network settings / NIC (`M02`) |

@@ -26,7 +26,12 @@ By the end of the day, we will:
   4. Enter your lab username and password, then click **Connect**—a new browser tab opens your VM desktop.
 - **Run one block at a time:** Copy and run one code block, wait for it to finish, and check that the output matches before moving on.
 - **Keep your setup private (First-time Cloud Shell setup):**
-  1. In the Azure Portal top bar, click the **Cloud Shell (`>_`)** icon and select **PowerShell**.
+  1. In the Azure Portal top bar, click the **Cloud Shell (`>_`)** icon **(1)**, click **Switch to PowerShell** **(2)** if Bash opens, and use the terminal prompt **(3)**.
+
+![Azure Portal Cloud Shell Open](assets/portal-cloudshell-open.png)
+
+> **Screenshot guide:** **1** Click **Cloud Shell (`>_`)** · **2** Switch to **PowerShell** · **3** Run `git clone` and setup commands at the prompt.
+
   2. Clone the course repository once inside Cloud Shell:
      ```powershell
      git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git
@@ -234,8 +239,12 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 ![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
 
 > **Screenshot guide:** **1** Select your group's **Resource group** · **2** Switch to **IP addresses** (`Address space`) · **3** Click **Next** through tabs · **4** Click **Review + create**.
-5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** in the left menu → click **+ Subnet** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
-6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
+5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** **(1)** in the left menu → click **+ Subnet** **(2)** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
+6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`) → **Settings → Subnets** **(1)**, which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) **(3)** so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
+
+![Azure Portal Shared VNet Subnets](assets/portal-vnet-subnets.png)
+
+> **Screenshot guide:** **1** Open **Settings → Subnets** · **2** Click **+ Subnet** (when adding `qa-lab` to your practice VNet) · **3** Inspect the 6 subnets inside `shared-vnet`.
 
 <details>
 <summary>Optional: Create the practice VNet and qa-lab subnet using Azure CLI</summary>

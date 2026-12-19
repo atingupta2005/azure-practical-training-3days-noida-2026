@@ -19,3 +19,4 @@ Architecture and module reference diagrams for Day 2 (`M05`–`M08`).
 | `portal-keyvault-create-secret.png` | Annotated Azure Portal screenshot of Key Vault Create a secret form (`M06`) |
 | `portal-appservice-envvars.png` | Annotated Azure Portal screenshot of `grp01-nd26-app` Environment variables (`M06`) |
 | `portal-appservice-add-envvar.png` | Annotated Azure Portal screenshot of Add/Edit application setting panel (`M06`) |
+| `orderdesk-v3-dashboard.png` | Live browser screenshot of the upgraded OrderDesk V3 interactive dashboard (`M05`) |

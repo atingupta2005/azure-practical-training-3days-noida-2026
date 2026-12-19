@@ -153,7 +153,9 @@ Invoke-RestMethod "$AppUrl/api/orders"
 Invoke-RestMethod "$AppUrl/api/document"
 ```
 
-You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`.
+You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`. Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
+
+![OrderDesk V3 Live Dashboard](assets/orderdesk-v3-dashboard.png)
 
 ---
 
