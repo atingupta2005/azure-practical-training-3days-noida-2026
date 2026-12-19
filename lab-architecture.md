@@ -185,12 +185,12 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 ## 7. Region & Quota Strategy (Avoiding Subscription Limits)
 
-- **VMs & Bastion (`centralindia`):** Azure Bastion connects to VMs inside `shared-vnet` (`centralindia`). With 4 group IIS VMs + 1 shared Client Test VM (`Standard_B2s`, 2 vCPUs each = **10 vCPUs total**), we stay comfortably inside the 20-vCPU `centralindia` regional quota.
-- **PaaS & Terraform QA Environments (1 Region per Group):** Spreading App Service Plans (`B1`) and SQL across 4 regions prevents per-region quota bottlenecks:
-  - **Group 1 (`grp01-rg`):** `centralindia`
-  - **Group 2 (`grp02-rg`):** `eastus`
-  - **Group 3 (`grp03-rg`):** `southeastasia`
-  - **Group 4 (`grp04-rg`):** `uksouth`
+- **Pre-Created Foundation (`centralindia`):** `shared-net-rg` and `grp01-rg`–`grp04-rg` are provisioned in `centralindia` so Bastion (`shared-bastion`) and all 5 VMs (`Standard_B2s`, 10 vCPUs total) share `shared-vnet` comfortably inside the 20-vCPU regional quota.
+- **Day 2 Terraform QA Environments (`M07` — 1 Region per Group):** To prevent App Service Plan (`B1`) quota bottlenecks when all 4 groups deploy their new QA App Service simultaneously, each group's `learner.auto.tfvars` can target a dedicated region:
+  - **Group 1 (`grp01-nd26-qa`):** `centralindia`
+  - **Group 2 (`grp02-nd26-qa`):** `eastus`
+  - **Group 3 (`grp03-nd26-qa`):** `southeastasia`
+  - **Group 4 (`grp04-nd26-qa`):** `uksouth`
 
 ---
 

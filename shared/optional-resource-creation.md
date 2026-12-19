@@ -47,3 +47,28 @@ If you would like to practice creating any of these resources yourself inside yo
 1. Search **Application Insights** → **+ Create**.
 2. Choose **Resource Group** (`grp0X-rg`), **Name** (e.g. `grp01-u03-ai`), **Resource Mode = Workspace-based**, and select or create a Log Analytics workspace.
 3. Click **Review + create** → **Create**.
+
+---
+
+## 8. Shared Virtual Network & Subnets (`shared-vnet` Reference)
+1. Search **Virtual networks** → **+ Create**.
+2. Name = `shared-vnet`, Address space = `10.40.0.0/16`.
+3. Under **Subnets**, create:
+   - `AzureBastionSubnet` (`10.40.250.0/26` — required exact name for Azure Bastion)
+   - `probe` (`10.40.2.0/24` — for `shared-probe`)
+   - `grp01-subnet`..`grp04-subnet` (`10.40.11.0/24`..`10.40.14.0/24` — for `grp01-iis`..`grp04-iis`)
+
+## 9. Azure Bastion (`shared-bastion` Reference)
+1. Search **Bastions** → **+ Create**.
+2. Choose `shared-net-rg`, **Name = `shared-bastion`**, **Tier = Basic**, **Virtual network = `shared-vnet`** (auto-selects `AzureBastionSubnet`), and create a new Standard Public IP (`shared-bastion-pip`).
+3. Once deployed, any VM inside `shared-vnet` can be opened in the browser via **VM → Connect → Bastion** without a public IP on the VM.
+
+## 10. Managed Identity RBAC Wiring (Reference)
+How the trainer connected `grp0X-iis` and `grp0X-nd26-app` to Storage and Key Vault with zero passwords:
+1. Enable **System-Assigned Managed Identity** on the VM or App Service (**Identity → System assigned → On → Save**).
+2. On the **Storage Account** (`grp0Xnd26st`) → **Access control (IAM)** → **+ Add role assignment**:
+   - Role: **Storage Blob Data Reader**
+   - Assign to: **Managed identity** → select `grp0X-iis` and `grp0X-nd26-app`.
+3. On the **Key Vault** (`grp0X-nd26-kv`) → **Access control (IAM)** → **+ Add role assignment**:
+   - Role: **Key Vault Secrets User**
+   - Assign to: **Managed identity** → select `grp0X-nd26-app`.

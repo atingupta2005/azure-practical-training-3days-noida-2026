@@ -178,15 +178,16 @@ az network vnet subnet create -g $RG --vnet-name $VNet -n qa-lab --address-prefi
 
 > **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**
 
-1. In the **Azure Portal**, search for **Private DNS zones** and open your group's zone (`$DnsZone`).
-2. Click **+ Record set**, enter Name = `orderdesk`, Type = `A`, IP address = your IIS Target VM's private IP (`$TargetIP`), and click **OK**.
+1. In the **Azure Portal**, search for **Private DNS zones** and open `training.internal` (in `shared-net-rg`).
+2. Confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
 
 <details>
-<summary>Optional: Add the Private DNS A-record using Azure CLI</summary>
+<summary>Optional: Inspect or add a Private DNS A-record using Azure CLI</summary>
 
 ```powershell
-az network private-dns record-set a add-record -g $RG -z $DnsZone -n orderdesk -a $TargetIP
-az network private-dns record-set a show -g $RG -z $DnsZone -n orderdesk --query aRecords -o table
+az network private-dns record-set a show -g shared-net-rg -z training.internal -n $TargetVM --query aRecords -o table
+# Optional personal test record:
+# az network private-dns record-set a add-record -g shared-net-rg -z training.internal -n "$TargetVM-test" -a $TargetIP
 ```
 
 </details>
@@ -375,7 +376,7 @@ az webapp config show -g $RG -n $App --query '{linuxRuntime:linuxFxVersion,windo
 </details>
 
 #### Deploy V1 and verify
-Use **Azure Cloud Shell** (or your laptop) to deploy `orderdesk-v1.zip`, then open `$AppUrl/health` and `$AppUrl/api/orders` in your browser (or run `Test-OrderDeskRelease.ps1`).
+Use **Azure Cloud Shell** (or your laptop) to deploy `orderdesk-v1.zip` (supplied by your trainer, or built locally with `modern-app/Build-Releases.ps1`), then open `$AppUrl/health` and `$AppUrl/api/orders` in your browser (or run `Test-OrderDeskRelease.ps1`).
 
 ```powershell
 az webapp deploy -g $RG -n $App --src-path ./orderdesk-v1.zip --type zip
