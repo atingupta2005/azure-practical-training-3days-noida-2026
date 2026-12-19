@@ -35,6 +35,7 @@ Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop a
 - **Days 2 & 3 (`M05`–`M12`):** Focus on PaaS services (Storage, SQL, Key Vault, App Service, Terraform, Jenkins, and Application Insights) from Cloud Shell and the Azure Portal.
 
 ![Azure Bastion and Shared VNet Architecture](assets/bastion-architecture.png)
+![Azure Portal Connect via Bastion](assets/portal-bastion-grp01-iis.png)
 
 ## Day 1 Checkpoints & Group Roles
 
@@ -98,6 +99,8 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
 > **Who does this:** **All 5 members** (each creates their own `grp0X-<user>-nsg` inside `$RG`)
 
 1. In the **Azure Portal**, search for **Resource groups** in the top search bar and open your group's resource group (`$RG`, e.g., `grp01-rg`). Check its **Location** (`centralindia`) and existing resources on the **Overview** page.
+
+![Azure Portal Resource Group Overview](assets/portal-rg-grp01.png)
 2. Now create a **Network Security Group (NSG)** for Module 2:
    - In the top search bar, search for **Network security groups** → click **+ Create**.
    - On the **Basics** tab:
@@ -406,6 +409,8 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 
 First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **Azure Portal** → **Overview** (note the **Default domain**, e.g., `https://grp01-nd26-app.azurewebsites.net`) and **Settings → Configuration** to confirm **Status = Running** and Linux runtime (`DOTNETCORE:10.0`).
 
+![Azure Portal App Service Overview](assets/portal-appservice-grp01.png)
+
 #### Deploy V1 and verify (Azure Portal UI)
 1. In your App Service left menu, click **Development Tools → Advanced Tools** → click **Go →** (opens Kudu in a new tab).
 2. In Kudu's top menu, click **Tools → Zip Push Deploy**.
@@ -416,6 +421,7 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
    - `$AppUrl/api/orders` → expected: `[{"id":101,"status":"Ready"},{"id":102,"status":"Pending"}]`
 
 ![OrderDesk Live Home Page](assets/orderdesk-home.png)
+![OrderDesk Live Health API](assets/orderdesk-health.png)
 ![OrderDesk Live Orders API](assets/orderdesk-orders.png)
 
 #### Upgrade to V2, then roll back to V1 (Azure Portal UI)
