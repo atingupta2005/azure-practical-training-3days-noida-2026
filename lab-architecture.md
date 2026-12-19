@@ -64,10 +64,6 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 | **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
 | **Group IIS Web Server VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 
-> **Do individual students need their own separate VM?** **No.** One `grp0X-iis` VM per group of 5 (plus 1 shared `shared-probe`) is all we need:
-> - VMs are only used in 3 short steps on Day 1 (`M02`, `M03` IMDS, `M04` IIS)—Days 2 and 3 use zero VMs.
-> - Creating 20 separate VMs would hit regional vCPU quotas (20 vCPUs in `centralindia`) and isolate teammates instead of letting your group collaborate (up to 2 teammates can open Bastion on `grp0X-iis` while others verify in Azure Portal & Cloud Shell).
-
 ---
 
 ## 3. How `shared-vnet` Connects Components, VMs & Other VNets
@@ -183,10 +179,10 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 
 ---
 
-## 7. Region & Quota Strategy (Avoiding Subscription Limits)
+## 7. Azure Regions by Group
 
-- **Pre-Created Foundation (`centralindia`):** `shared-net-rg` and `grp01-rg`–`grp04-rg` are provisioned in `centralindia` so Bastion (`shared-bastion`) and all 5 VMs (`Standard_B2s`, 10 vCPUs total) share `shared-vnet` comfortably inside the 20-vCPU regional quota.
-- **Day 2 Terraform QA Environments (`M07` — 1 Region per Group):** To prevent App Service Plan (`B1`) quota bottlenecks when all 4 groups deploy their new QA App Service simultaneously, each group's `learner.auto.tfvars` can target a dedicated region:
+- **Foundation (`centralindia`):** `shared-net-rg` and `grp01-rg`–`grp04-rg` are provisioned in `centralindia` so Bastion (`shared-bastion`) and the VMs communicate over `shared-vnet`.
+- **Day 2 Terraform QA Environments (`M07`):** Each group's `learner.auto.tfvars` deploys its new QA App Service to its assigned region:
   - **Group 1 (`grp01-nd26-qa`):** `centralindia`
   - **Group 2 (`grp02-nd26-qa`):** `eastus`
   - **Group 3 (`grp03-nd26-qa`):** `southeastasia`
