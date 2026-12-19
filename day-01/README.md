@@ -108,7 +108,7 @@ Expected output:
 ```text
 Name    Subscription                          Tenant
 ------  ------------------------------------  ------------------------------------
-MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c90805a
+MSDN    <your-subscription-id>                <your-tenant-id>
 ```
 
 </details>
@@ -485,7 +485,7 @@ Principal                             Type
 
 </details>
 
-> **Note:** Azure Windows VM computer names have a **15-character limit**, so target VM names are kept short (for example, `azlab1219-iis`).
+> **Note:** Azure Windows VM computer names have a **15-character limit**, so target VM names are kept short (for example, `grp01-iis`).
 
 ### 3. Read a private Blob using the VM's identity
 
