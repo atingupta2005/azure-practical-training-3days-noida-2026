@@ -11,7 +11,7 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
 ### How we work today
 - **Work together in your group of 5:** Your group shares one SQL database, Storage container, Key Vault, Terraform state (`M07`), and Jenkins job (`M08`). Pick one **driver** per module to run `az webapp deploy`, `terraform apply`, and Jenkins builds so teammates don't overwrite each other's state.
 - **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Use **VS Code** on your laptop to review SQL, Terraform, and Jenkins files. Run commands from `day-02/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows)—Cloud Shell already includes `az`, `terraform`, `git`, and `python3` with zero local setup. (For Terraform in `M07`, step into `day-02/terraform/` and then return.)
-- **Azure Portal:** Used in `M05` for the Azure SQL Query Editor and in `M06` to verify Key Vault secret resolution.
+- **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M05` for Storage Browser and Azure SQL Query Editor, and in `M06` for Key Vault Secrets and App Service Environment Variables.
 - **Jenkins UI:** Used in `M08` to run your build and quality-gate pipeline.
 - **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
 - **Keep your environment files private:** Copy [../shared/env/learner-day01.template.ps1](../shared/env/learner-day01.template.ps1) and [../shared/env/learner-day23.template.ps1](../shared/env/learner-day23.template.ps1) to `learner-day01.ps1` and `learner-day23.ps1` inside `../shared/env/` with your assigned values.
@@ -71,6 +71,8 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 
 ![Azure Portal Storage Browser](assets/portal-storage-orders-docs.png)
 
+> **Screenshot guide:** **1** Open **Storage browser** · **2** Select `orders-docs` · **3** Click **Upload** · **4** Confirm `proof.txt` appears in the list.
+
 <details>
 <summary>Optional: Upload proof.txt using Azure CLI</summary>
 
@@ -92,6 +94,8 @@ az storage blob list --account-name $Storage --container-name $Container --auth-
 1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
 
 ![Azure Portal SQL Database Overview](assets/portal-sql-orderdeskdb.png)
+
+> **Screenshot guide:** **1** Open **Query editor** · **2** Use **Set server firewall** if your client IP needs access · **3** Confirm the **Server name** (`grp0X-nd26-sql.database.windows.net`).
 2. In the left menu, click **Query editor (preview)** and sign in with your trainer-provided `sqladmin` credentials (or Entra ID if enabled).
 3. First check that you are in the right database:
    ```sql
@@ -145,15 +149,24 @@ Our app now talks to SQL and Blob Storage, but applications also need secrets an
 > **Who does this:** **Member 4 (Driver)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
 
 1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
-2. In the left menu, click **Objects → Secrets** → click **+ Generate/Import**:
+2. In the left menu, click **Objects → Secrets** **(1)** → click **+ Generate/Import** **(2)**:
    - **Upload options:** `Manual`
    - **Name:** `training-marker`
    - **Secret value:** `training-only-marker`
    - Click **Create**.
-3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** → **App settings** tab → click **+ Add**:
+
+![Azure Portal Key Vault Secrets](assets/portal-keyvault-secrets.png)
+
+> **Screenshot guide:** **1** Open **Objects → Secrets** · **2** Click **+ Generate/Import** to create `training-marker`.
+
+3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** **(1)** → **App settings** tab → click **+ Add** **(2)**:
    - **Name:** `TRAINING_MARKER`
    - **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`
-   - Click **Apply**, then click **Apply** at the bottom of the **App settings** list and **Confirm** to save and restart.
+   - Click **Apply**, then click **Apply** **(3)** at the bottom of the **App settings** list and **Confirm** to save and restart.
+
+![Azure Portal App Service Environment Variables](assets/portal-appservice-envvars.png)
+
+> **Screenshot guide:** **1** Open **Settings → Environment variables** · **2** Click **+ Add** · **3** Click **Apply** to save and restart the app.
 4. Click **Refresh** on **Environment variables** and verify the **green resolved checkmark** next to `TRAINING_MARKER`, then open `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
 
 <details>

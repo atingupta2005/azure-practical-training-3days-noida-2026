@@ -11,7 +11,7 @@ Yesterday we built our isolated QA environment with Terraform and automated our 
 ### How we work today
 - **Work together in your group of 5:** Your group shares one QA App Service (`$QaUrl`) and Application Insights workspace. Coordinate before running `Invoke-QAExperiment.ps1` (`Error`, `Delay`, or `Dependency`) so one teammate's fault experiment doesn't affect another teammate's `smoke.py` or `load.py` run.
 - **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Run commands from `day-03/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows). Use **VS Code** on your laptop to inspect KQL queries and test scripts.
-- **Azure Portal:** Used in `M10` for Application Insights (Failures, Performance, and Logs/KQL) and in `M11` to review permissions and HTTPS settings.
+- **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M10` for Application Insights (Failures, Performance, and Logs/KQL) and in `M11` to review permissions and HTTPS settings.
 - **Keep Day 1 untouched:** All Day 3 tests target your **Day 2 QA App Service (`$QaUrl`)** only.
 - **Load your Day 2 variables and check baseline:**
 
@@ -125,6 +125,8 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 ![Azure Portal Application Insights Failures](assets/portal-appinsights-failures.png)
 
+> **Screenshot guide:** **1** Open **Investigate → Failures** · **2** Inspect the **Operations** tab for failing endpoints · **3** Click **View in Logs** to open KQL.
+
 ### 2. Run the error and slowness experiments (30 min)
 
 > **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
@@ -146,7 +148,11 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, 
 > **Who does this:** **All 5 members** (run queries from `kql/queries.kql` in **Logs** and correlate `operation_Id`)
 
 1. In your Application Insights resource (`grp0X-ai`), click **Monitoring → Logs** in the left menu (close the sample Queries hub popup if it appears).
-2. Paste and click **Run** on one query block at a time from [kql/queries.kql](kql/queries.kql) (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly).
+2. Confirm the **Time range** **(2)** covers your experiment window, paste one query block at a time from [kql/queries.kql](kql/queries.kql) into the **KQL query editor** **(3)** (or [kql/workspace-queries.kql](kql/workspace-queries.kql) if querying the Log Analytics workspace directly), and click **Run** **(1)**.
+
+![Azure Portal Application Insights Logs (KQL)](assets/portal-appinsights-logs.png)
+
+> **Screenshot guide:** **1** Click **Run** · **2** Adjust **Time range** · **3** Paste your KQL query in the editor.
 3. Find the failed `503` requests (`where success == false`) and copy an `operation_Id`.
 4. Correlate that `operation_Id` with `exceptions` and `traces` to see the exact cause.
 5. Compare average request duration before and during the `Delay` window.

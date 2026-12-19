@@ -17,10 +17,10 @@ By the end of the day, we will:
 4. Deploy **OrderDesk** (`v1`, then `v2`, then roll back to `v1`) to both **Azure App Service** and a **Windows IIS Virtual Machine**.
 
 ### How we work today
-- **Your browser (Azure Portal + Cloud Shell) & VS Code:** Use **VS Code** on your laptop to view and edit files. If your laptop network blocks tool installs or direct Azure/web access, open **Azure Cloud Shell (PowerShell)** inside the Azure Portal (`>_` icon at the top)—it already has `az`, PowerShell 7, `Az` modules, `terraform`, `git`, and `python3` ready to use! (If your laptop allows local PowerShell 7, you can run from `day-01/` there as well.)
+- **Your browser (Incognito / InPrivate Azure Portal + Cloud Shell) & VS Code:** Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) so your training `@attt21.onmicrosoft.com` login does not clash with any personal or company Microsoft account. Use **VS Code** on your laptop to view and edit files. If your laptop network blocks tool installs or direct Azure/web access, open **Azure Cloud Shell (PowerShell)** inside the Azure Portal (`>_` icon at the top)—it already has `az`, PowerShell 7, `Az` modules, `terraform`, `git`, and `python3` ready to use! (If your laptop allows local PowerShell 7, you can run from `day-01/` there as well.)
 - **Work together in your group of 5:** Each group shares one isolated Azure resource group and one **IIS Target VM** (`grp01`–`grp04`). Take turns as the **driver** running write commands (`create`, `deploy`, `nsg rule`), while teammates follow along in the Azure Portal and Cloud Shell—never run two write commands at the same time in the same group.
 - **Azure Virtual Machines (via Azure Bastion):** Your group's Windows VM has **no public IP address** and does **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to IIS Target VM** (or **Client Test VM** `shared-probe`), connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
-  1. Open the [Azure Portal](https://portal.azure.com) and go to **Virtual machines**.
+  1. In your **Incognito / InPrivate browser window** signed into the [Azure Portal](https://portal.azure.com), go to **Virtual machines**.
   2. Click your assigned VM (`probe` or `iis` target).
   3. In the left menu, click **Connect** → **Bastion** (or **Connect via Bastion**).
   4. Enter your lab username and password, then click **Connect**—a new browser tab opens your VM desktop.
@@ -36,6 +36,8 @@ Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop a
 
 ![Azure Bastion and Shared VNet Architecture](assets/bastion-architecture.png)
 ![Azure Portal Connect via Bastion](assets/portal-bastion-grp01-iis.png)
+
+> **Screenshot guide:** **1** Open **Connect → Bastion** in the left menu · **2** Keep **VM Password** selected · **3–4** Enter your VM username and password · **5** Click **Connect** to open the VM in a new browser tab.
 
 ## Day 1 Checkpoints & Group Roles
 
@@ -69,7 +71,7 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 > **Where you run this:** Azure Portal (web browser)  
 > **Who does this:** **All 5 members** (each signs in with their own `userXX@attt21.onmicrosoft.com` account)
 
-1. Open the [Azure Portal](https://portal.azure.com) and sign in with your assigned account.
+1. Open a **new Incognito / InPrivate browser window** (`Ctrl+Shift+N` in Chrome or Edge), go to the [Azure Portal](https://portal.azure.com), and sign in with your assigned `userXX@attt21.onmicrosoft.com` account. *(Using Incognito prevents your personal or work Microsoft session from interfering with the training tenant.)*
 2. Click the **Settings (gear)** icon in the top bar → **Directories + subscriptions** and confirm your active **Tenant** and **Subscription** match your group worksheet.
 
 <details>
@@ -101,15 +103,22 @@ MSDN    cab7799e-bdd5-4b31-a003-c56612e38f3e  2a259c7d-f11a-4d74-846e-900f4c9080
 1. In the **Azure Portal**, search for **Resource groups** in the top search bar and open your group's resource group (`$RG`, e.g., `grp01-rg`). Check its **Location** (`centralindia`) and existing resources on the **Overview** page.
 
 ![Azure Portal Resource Group Overview](assets/portal-rg-grp01.png)
+
+> **Screenshot guide:** **1** Open your group's resource group (`grp01-rg`) · **2** Check **Access control (IAM)** · **3** View **Tags** · **4** Click **+ Create** to add a new resource.
+
 2. Now create a **Network Security Group (NSG)** for Module 2:
    - In the top search bar, search for **Network security groups** → click **+ Create**.
    - On the **Basics** tab:
      - **Subscription:** `MSDN`
-     - **Resource group:** your group's RG (`$RG`)
-     - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user03-nsg`)
-     - **Region:** `Central India`
+     - **Resource group:** your group's RG (`$RG`) **(1)**
+     - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user01-nsg`) **(2)**
+     - **Region:** `Central India` **(3)**
    - Click **Next: Tags >** → add **Name** = `purpose`, **Value** = `training` (plus `group` and `owner` tags if desired).
-   - Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
+   - Click **Review + create** **(4)** → once validation passes, click **Create**, then **Go to resource**.
+
+![Azure Portal Create NSG](assets/portal-create-nsg.png)
+
+> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Enter `grp0X-<user>-nsg` · **3** Select **Central India** · **4** Click **Review + create**.
 
 <details>
 <summary>Optional: Create and tag the NSG using Azure CLI</summary>
@@ -182,11 +191,15 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 *Why create a Practice VNet?* Think of this as your personal sandbox network so you can practice creating a VNet and non-overlapping subnets without touching `shared-vnet` (where Bastion and the live IIS VMs run). *(If your group is short on time, your trainer may mark this step optional.)*
 
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
-2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
-3. Click **Next** until the **IP addresses** tab:
+2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`** **(1)**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
+3. Click **Next** **(3)** until the **IP addresses** tab **(2)**:
    - Set **IPv4 address space** to `10.50.0.0/16` (remove any other default range if present).
    - Edit or add a subnet named **`practice`** with address range **`10.50.1.0/24`**.
-4. Click **Review + create** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
+4. Click **Review + create** **(4)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
+
+![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
+
+> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Switch to **IP addresses** (`Address space`) · **3** Click **Next** through tabs · **4** Click **Review + create**.
 5. Inside your new practice VNet (`grp0X-<user>-vnet`), go to **Settings → Subnets** in the left menu → click **+ Subnet** → enter **Name = `qa-lab`**, **Starting address = `10.50.2.0`**, **Size = `/24`** → click **Add**.
 6. Also inspect our main working VNet (`shared-vnet`, `10.40.0.0/16`, in `shared-net-rg`), which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) so Bastion and `shared-probe` can reach your IIS VM over private IPs without peering.
 
@@ -213,7 +226,11 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 > **Who does this:** **Member 1 (Driver)** tests on `shared-probe`; **Members 2–5** verify `grp0X-iis` in `training.internal` (and optionally add a personal `grp0X-<user>` test record)
 
 1. In the **Azure Portal**, search for **Private DNS zones** and open `training.internal` (in `shared-net-rg`).
-2. Confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
+2. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**, and check **Virtual Network Links** **(3)** to see `shared-vnet` linked. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
+
+![Azure Portal Private DNS Recordsets](assets/portal-private-dns.png)
+
+> **Screenshot guide:** **1** Open **Recordsets** · **2** Verify `grp0X-iis` A-record points to `10.40.1X.4` · **3** Check **Virtual Network Links**.
 
 <details>
 <summary>Optional: Inspect or add a Private DNS A-record using Azure CLI</summary>
@@ -348,8 +365,12 @@ az network nsg create -g $DeniedRG -n test-denied-nsg -l $Region
 > **Who does this:** **Member 2 (Driver)** verifies System-Assigned Identity on `grp0X-iis`; **Members 1, 3, 4, 5** verify `Storage Blob Data Reader` in `grp0Xnd26st` IAM
 
 1. Open your group's **IIS Target VM** (`$TargetVM`) in the **Azure Portal**.
-2. In the left menu, click **Security → Identity** → under **System assigned**, set **Status** to **On** and click **Save**.
-3. Copy the **Object (principal) ID** shown—your trainer uses this ID to grant `Storage Blob Data Reader` on the proof container.
+2. In the left menu, click **Security → Identity** **(1)** → under **System assigned**, confirm **Status** is **On** **(2)** (or turn it **On** and click **Save**).
+3. Check **Azure role assignments** **(3)** and note the **Object (principal) ID**—this is the identity granted `Storage Blob Data Reader` on the proof container.
+
+![Azure Portal VM Managed Identity](assets/portal-vm-identity.png)
+
+> **Screenshot guide:** **1** Open **Security → Identity** · **2** Confirm **System assigned Status = On** · **3** Click **Azure role assignments** to verify storage access.
 
 <details>
 <summary>Optional: Enable Managed Identity using Azure CLI</summary>
@@ -410,6 +431,8 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **Azure Portal** → **Overview** (note the **Default domain**, e.g., `https://grp01-nd26-app.azurewebsites.net`) and **Settings → Configuration** to confirm **Status = Running** and Linux runtime (`DOTNETCORE:10.0`).
 
 ![Azure Portal App Service Overview](assets/portal-appservice-grp01.png)
+
+> **Screenshot guide:** **1** Click **Browse** to open the live app · **2** Copy the **Default domain** (`$AppUrl`) · **3** Open **Settings** to manage configuration.
 
 #### Deploy V1 and verify (Azure Portal UI)
 1. In your App Service left menu, click **Development Tools → Advanced Tools** → click **Go →** (opens Kudu in a new tab).

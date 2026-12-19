@@ -11,9 +11,13 @@ Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`).
 | `orderdesk-home.png` | Live browser screenshot of OrderDesk landing page (`Release: v1`) |
 | `orderdesk-health.png` | Live browser screenshot of `/health` JSON response |
 | `orderdesk-orders.png` | Live browser screenshot of `/api/orders` JSON response |
-| `portal-rg-grp01.png` | Real Azure Portal screenshot of `grp01-rg` Resource Group overview |
-| `portal-appservice-grp01.png` | Real Azure Portal screenshot of `grp01-nd26-app` App Service overview |
-| `portal-bastion-grp01-iis.png` | Real Azure Portal screenshot of `grp01-iis` → Connect → Bastion |
+| `portal-rg-grp01.png` | Annotated Azure Portal screenshot of `grp01-rg` Resource Group overview |
+| `portal-create-nsg.png` | Annotated Azure Portal screenshot of Create network security group (`M01`) |
+| `portal-create-vnet.png` | Annotated Azure Portal screenshot of Create virtual network (`M02`) |
+| `portal-private-dns.png` | Annotated Azure Portal screenshot of `training.internal` Private DNS Recordsets (`M02`) |
+| `portal-vm-identity.png` | Annotated Azure Portal screenshot of `grp01-iis` System-Assigned Managed Identity (`M03`) |
+| `portal-appservice-grp01.png` | Annotated Azure Portal screenshot of `grp01-nd26-app` App Service overview |
+| `portal-bastion-grp01-iis.png` | Annotated Azure Portal screenshot of `grp01-iis` → Connect → Bastion |
 | `bastion-architecture.png` | Single Azure Bastion + Shared VNet architecture for VM access |
 | `network-map.png` | VNet, target/probe subnets, NSG, and Private DNS flow |
 | `identity-map.png` | Entra ID, RBAC, and VM Managed Identity flow |
