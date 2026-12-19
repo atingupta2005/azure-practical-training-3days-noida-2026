@@ -151,7 +151,7 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 
 1. Search for **Virtual networks** → click **+ Create**.
 2. Create your standalone practice VNet (`$PracticeVNet`) in `$RG` / `$Region` with address space `$PracticeCIDR` and one subnet named `practice` (`$PracticeSubnetCIDR`).
-3. Next, open your group's working VNet (`$VNet`) → **Subnets** → **+ Subnet**, and add a new subnet named `qa-lab` using the non-overlapping CIDR (`$NewSubnetCIDR`).
+Next, inspect our main working VNet (`shared-vnet`, which connects `AzureBastionSubnet`, the `probe` subnet, and all 4 group subnets so Bastion and `shared-probe` can reach your IIS VM over private IPs) and add a new subnet named `qa-lab` using the non-overlapping CIDR (`$NewSubnetCIDR`).
 
 <details>
 <summary>Optional: Create the practice VNet and QA subnet using Azure CLI</summary>

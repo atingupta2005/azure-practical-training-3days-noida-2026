@@ -53,5 +53,3 @@ Students work in **4 groups of 5**. Sign in to the [Azure Portal](https://portal
 - **M12 · End-to-end assessment (2h)** — Deploy a release, run regression tests, diagnose an injected defect, fix or roll back, and validate release readiness.
 
 > **Classroom Setup (Restricted Networks & Group Labs):** You will work in **groups of 5** (sharing one isolated group environment per team). You only need **VS Code** on your laptop and a **web browser** signed into the [Azure Portal](https://portal.azure.com). Run CLI, PowerShell, Terraform, and API checks directly in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (no local installs needed), and connect to your group's Azure VM over HTTPS using **Azure Bastion** in the browser (no RDP port 3389 needed).
-
-> **Delivery Note:** Azure access, sample applications, Windows VM, Terraform modules, Jenkins agents and test scripts are prepared before training. Advanced topics are introductory rather than mastery-level; all failure exercises use isolated non-production resources.
