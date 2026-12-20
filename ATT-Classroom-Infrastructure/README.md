@@ -6,7 +6,7 @@ Operational documentation, security hardening records, Mattermost classroom conf
 
 ## Directory Layout
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — Current implementation phase and validation gate tracker.
-- [inventory/](inventory/server-inventory.md) — Server, services, network ports, Nginx routes, Mattermost workspace, and sanitized credential inventory.
+- [inventory/](inventory/server-inventory.md) — Server, services, [service-to-URL mapping](inventory/service-url-mapping.md), network ports, Nginx routes, Mattermost workspace, and sanitized credential inventory.
 - [reports/](reports/initial-audit.md) — Phase 1 baseline audit, security/performance assessments, course review, implementation log, and 5-pass validation report.
 - [scripts/](scripts/health-check.sh) — Read-only verification scripts (`health-check.sh`, `service-status.sh`, `nginx-validation.sh`, `tls-check.sh`) and MCQ CSV poll helper ([scripts/csv-to-matterpoll.py](scripts/csv-to-matterpoll.py)).
 - [mattermost/](mattermost/workspace-configuration.md) — Workspace setup, group channels (`group-01`–`group-04`), permissions/edition notes, plugins, and participant guide.

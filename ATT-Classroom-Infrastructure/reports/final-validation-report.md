@@ -57,5 +57,21 @@
 ### Pass 5 — Operational Review
 - **Finding:** VM has timestamped pre-hardening & pre-TLS backups, automated daily `pg_dumpall` + config backups (`20:30 UTC` via cron, 7-day retention), `2 GiB` swap configured, `certbot.timer` active for TLS renewal, and read-only health/service/TLS scripts documented under `ATT-Classroom-Infrastructure/scripts/`.
 - **Severity:** Low (`PASS` / `WARNING`)
-- **Evidence:** `/root/backups/daily/20261220-091726` exists (`drwxr-xr-x` / `drwx------`), `certbot.timer active (waiting)`, `disk_root=45%`, `mem_avail_mb=6326`, `swap_used_mb=0`.
-- **Remaining Limitations:** `/` disk (`29 GiB` total) sits at `45%`; periodic monitoring during `M08` Jenkins builds is advised.
+- **Evidence:** `/root/backups/daily/20261220-091726` exists (`drwx------`), `certbot.timer active (waiting)`, `disk_root=45%`, `mem_avail_mb=6312`, `swap_used_mb=0`.
+- **Remaining Limitations:** `/` disk (`29 GiB` total) sits at `45%`; periodic monitoring during `M08` Jenkins builds is advised. Upstream `guacd` container reports Docker healthcheck `(unhealthy)` only because its internal probe hits `127.0.0.1:4822` while `guacd` is intentionally isolated on `172.17.0.1:4822` (`docker0`). Live WSS SSH tunnel through `guacd` (`task` / `deep_functional_https_test.py`) verified working.
+
+---
+
+## 3. Expanded Scope Acceptance Criteria Checklist
+
+1. **All existing web applications identified:** **PASS** — Full `ss -tulnp`, `docker`, `systemd`, and process scan confirmed only Nginx (`/` Jenkins, `/guacamole/` Guacamole, `/chat/` Mattermost, `/.well-known/acme-challenge/` ACME) serve web traffic.
+2. **All applicable web applications have HTTPS access:** **PASS** — Jenkins, Guacamole, and Mattermost all served via Nginx `:443` with trusted Let's Encrypt TLS; non-web internal services (`guacd`, PostgreSQL, Docker socket, Terraform CLI, `sshd`, `containerd`, Calls `:8443`) evaluated in [service-url-mapping.md](../inventory/service-url-mapping.md).
+3. **Jenkins works over HTTPS:** **PASS** — Authenticated API, CSRF Crumb (`Jenkins-Crumb`), `70/70` plugins, jobs (`orderdesk-qa-demo`, `orderdesk-qa-pipeline`), build consoles (`HTTP_200`), persistent HTTPS `<jenkinsUrl>`, and `/manage` (`reverse_proxy_broken_warning=False`). *(Existing historical builds have `artifacts=[]`, so artifact download was not triggered.)*
+4. **Apache Guacamole works over HTTPS:** **PASS** — Authenticated logins (`trainer`, `user01`), `26` trainer / `4` learner connections, live `WSS` SSH tunnel (`HTTP/1.1 101`) with active rendered terminal frames from `guacd` (`172.17.0.1:4822`), default clipboard enabled (SFTP file transfer unconfigured by default).
+5. **Mattermost works over HTTPS:** **PASS** — Logins, session persistence (`active_sessions=6`), `5` core + `group-01`–`group-04` channels, DMs, Group DMs, Matterpoll (`/poll` + `HTTP_200` interactive vote), PDF upload/download, `WSS` (`101`).
+6. **Existing HTTP URLs continue working:** **PASS** — `:80` routes (`/`, `/guacamole/`, `/chat/`) all respond directly without forced HTTPS redirects.
+7. **WebSockets & authenticated sessions work:** **PASS** — Verified over both HTTP and HTTPS (`WS 101`, persistent sessions, interactive SSH Guacamole WSS frames).
+8. **Terraform & existing automation remain functional:** **PASS** — `Terraform v1.17.3` on VM, `https://registry.terraform.io` (`200`), `terraform init` & `validate` passing, `shared/testing` unit suite (`18/18` OK), zero exposed `.tfstate` or backend ports.
+9. **No existing service, data, or configuration damaged:** **PASS** — All prior jobs, DBs, users, channels, plugins, and course repos preserved intact.
+10. **Certificate renewal verified:** **PASS** — `certbot renew --dry-run` succeeded and `certbot.timer` is active.
+11. **Before-and-after validation evidence documented:** **PASS** — Baseline (`initial-audit.md`) and post-change validations (`final-validation-report.md`, `service-url-mapping.md`) committed cleanly without secrets.
