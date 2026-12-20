@@ -47,16 +47,50 @@ def build_poll_command(row: dict[str, str], anonymous: bool = True, show_module:
     return cmd
 
 
-def load_rows(csv_path: Path, module: str | None, day: str | None, limit: int | None) -> list[dict[str, str]]:
+def load_rows(csv_path: Path, module: str | None, day: str | None, limit: int | None, index: int | None = None) -> list[dict[str, str]]:
     with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
         rows = list(csv.DictReader(fh))
     if module:
         rows = [r for r in rows if (r.get("Module #") or "").strip().lower() == module.strip().lower()]
     if day:
         rows = [r for r in rows if (r.get("Day #") or "").strip().lower() == day.strip().lower()]
+    if index is not None:
+        return [rows[index - 1]] if 1 <= index <= len(rows) else []
     if limit is not None and limit > 0:
         rows = rows[:limit]
     return rows
+
+
+def export_markdown(rows: list[dict[str, str]], out_path: Path, anonymous: bool = True) -> None:
+    lines = [
+        "# Matterpoll Copy-Paste Poll Sheet (Trainer Only)",
+        "",
+        "Paste any `/poll` block directly into `#polls` when ready in class, or run:",
+        "`python ATT-Classroom-Infrastructure/scripts/csv-to-matterpoll.py --module M01 --index 1 --execute`",
+        "",
+    ]
+    current_group = None
+    qnum = 0
+    for r in rows:
+        grp = (r.get("Day #", "").strip(), r.get("Module #", "").strip())
+        if grp != current_group:
+            current_group = grp
+            qnum = 0
+            lines.extend(["---", "", f"## {grp[0]} — {grp[1]}", ""])
+        qnum += 1
+        cmd = build_poll_command(r, anonymous=anonymous)
+        ans = (r.get("Correct Option") or "").strip()
+        just = " ".join((r.get("Justification") or "").split())
+        lvl = (r.get("Complexity Level") or "").strip()
+        lines.extend([
+            f"### {grp[1]} Q{qnum} ({lvl})",
+            "```text",
+            cmd,
+            "```",
+            f"**Answer:** `{ans}` — {just}",
+            "",
+        ])
+    out_path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def mm_request(base_url: str, path: str, method: str = "GET", token: str | None = None, payload: dict | None = None):
@@ -76,8 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--csv", type=Path, default=DEFAULT_CSV, help="Path to MCQ CSV file")
     parser.add_argument("--module", help="Filter by Module # (e.g., M01)")
     parser.add_argument("--day", help="Filter by Day # (e.g., 'Day 1')")
+    parser.add_argument("--index", type=int, help="Select 1-based question number inside filtered set")
     parser.add_argument("--limit", type=int, default=5, help="Max polls to emit/post (default: 5, 0 = all)")
     parser.add_argument("--no-anonymous", action="store_true", help="Omit --anonymous flag on /poll")
+    parser.add_argument("--export-md", type=Path, help="Write grouped copy-paste /poll sheet to Markdown file")
     parser.add_argument("--chat-url", default=DEFAULT_CHAT_URL, help="Mattermost base URL ending in /chat")
     parser.add_argument("--team", default="att", help="Mattermost team name (default: att)")
     parser.add_argument("--channel", default="polls", help="Target channel name (default: polls)")
@@ -88,10 +124,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: CSV file not found: {args.csv}", file=sys.stderr)
         return 1
 
-    rows = load_rows(args.csv, args.module, args.day, args.limit)
+    rows = load_rows(args.csv, args.module, args.day, args.limit, args.index)
     if not rows:
         print("No matching rows found in CSV.")
         return 0
+
+    if args.export_md:
+        export_markdown(rows, args.export_md, anonymous=not args.no_anonymous)
+        print(f"Exported {len(rows)} poll command(s) to {args.export_md}")
+        if not args.execute:
+            return 0
 
     commands = [build_poll_command(r, anonymous=not args.no_anonymous) for r in rows]
     if not args.execute:
