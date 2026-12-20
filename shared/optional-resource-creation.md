@@ -2,13 +2,13 @@
 
 The core foundation resources (`App Service`, `IIS VM`, `Storage`, `Azure SQL`, `Key Vault`, `Private DNS`, and `Application Insights`) are pre-created before class so you can focus on deployments, security, automation, and QA.
 
-If you would like to practice creating any of these resources yourself inside your group's Resource Group (`grp0X-rg`), follow the Azure Portal steps below (always include your group and username in the resource name, e.g., `grp01-user03-...`).
+If you would like to practice creating any of these resources yourself inside your group's Resource Group (`grp0X-rg`), follow the Azure Portal steps below (always include your group and username in the resource name, e.g., `grp01-user01-...`).
 
 ---
 
 ## 1. Azure App Service (.NET 10 Linux)
 1. In Azure Portal, search **App Services** → **+ Create** → **Web App**.
-2. Choose your **Resource Group** (`grp0X-rg`), globally unique **Name** (e.g. `grp01-user03-app`), **Publish = Code**, **Runtime stack = .NET 10 (LTS)**, **OS = Linux**, and **Pricing plan = Basic B1**.
+2. Choose your **Resource Group** (`grp0X-rg`), globally unique **Name** (e.g. `grp01-user01-app`), **Publish = Code**, **Runtime stack = .NET 10 (LTS)**, **OS = Linux**, and **Pricing plan = Basic B1**.
 3. Click **Review + create** → **Create**.
 4. After creation, go to **Settings → Identity** → turn **System assigned** **On**, and under **Settings → Configuration** enable **HTTPS Only = On**.
 
@@ -29,7 +29,7 @@ If you would like to practice creating any of these resources yourself inside yo
 
 ## 4. Azure SQL Server & Database
 1. Search **Azure SQL** → **+ Create** → **SQL databases → Create**.
-2. Choose **Resource Group** (`grp0X-rg`), **Database name** (`orderdeskdb`), and click **Create new** server (globally unique name, e.g. `grp01-user03-sql`).
+2. Choose **Resource Group** (`grp0X-rg`), **Database name** (`orderdeskdb`), and click **Create new** server (globally unique name, e.g. `grp01-user01-sql`).
 3. Set **Compute + storage** to **Basic** (`5 DTU`, `2 GB`).
 4. Under **Networking**, set **Allow Azure services and resources to access this server = Yes**, then click **Review + create** → **Create**.
 
@@ -40,7 +40,7 @@ If you would like to practice creating any of these resources yourself inside yo
 
 ## 6. Azure Private DNS Zone
 1. Search **Private DNS zones** → **+ Create**.
-2. Choose **Resource Group** (`grp0X-rg`) and **Name** (e.g. `user03.training.internal`).
+2. Choose **Resource Group** (`grp0X-rg`) and **Name** (e.g. `user01.training.internal`).
 3. After creation, open **Virtual network links** → **+ Add** and link it to `shared-vnet`.
 
 ## 7. Log Analytics Workspace & Application Insights

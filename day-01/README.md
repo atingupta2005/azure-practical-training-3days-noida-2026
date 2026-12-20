@@ -24,6 +24,7 @@ By the end of the day, we will:
   2. Click your assigned VM (`probe` or `iis` target).
   3. In the left menu, click **Connect** → **Bastion** (or **Connect via Bastion**).
   4. Enter your lab username and password, then click **Connect**—a new browser tab opens your VM desktop.
+  5. **Copy/Paste inside Bastion:** Click the **`>>`** chevron on the left edge of the Bastion browser tab to open its **Clipboard** box before pasting PowerShell commands into the VM.
 - **Run one block at a time:** Copy and run one code block, wait for it to finish, and check that the output matches before moving on.
 - **Keep your setup private (First-time Cloud Shell setup):**
   1. In the Azure Portal top bar, click the **Cloud Shell (`>_`)** icon **(1)**, click **Switch to PowerShell** **(2)** if Bash opens, and use the terminal prompt **(3)**.

@@ -14,7 +14,7 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
 - **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M05` for Storage Browser and Azure SQL Query Editor, and in `M06` for Key Vault Secrets and App Service Environment Variables.
 - **Jenkins & Apache Guacamole (`shared-jenkins` over port `80`):**
   1. Open **Apache Guacamole** in your browser at `http://20.219.142.167/guacamole/` **(1)**.
-  2. Sign in with your individual `user01`–`user20` credentials **(2)** (provided by your trainer) to open your own Linux terminal **(3)** with `.NET 10`, `az`, `terraform`, `python3`, and `git` **(4)**.
+  2. Sign in with your individual `user01`–`user20` credentials **(2)** (provided by your trainer) to open your own Linux terminal **(3)** with `.NET 10`, `az`, `terraform`, `python3`, and `git` **(4)**. *(Tip: press **`Ctrl+Alt+Shift`** inside Guacamole to open its clipboard drawer for pasting commands.)*
   3. Open **Jenkins** in your browser at `http://20.219.142.167/` in `M08` to run your build and quality-gate pipeline.
 
 ![Apache Guacamole Sign-In](assets/guacamole-login.png)
@@ -125,7 +125,7 @@ proof.txt
 
 </details>
 
-### 2. Run the SQL migration and reset script (24 min)
+### 2. Run the SQL migration and reset script
 
 > **Where you run this:** Azure Portal (Azure SQL Database → Query editor)  
 > **Who does this:** **Member 4 (Driver)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`

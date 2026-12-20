@@ -44,10 +44,10 @@ Consistent names make it easy to see **which group**, **which student**, and **w
 
 Every resource you create includes your **group (`grp0X`)** and **username (`user01`–`user20`)**:
 
-| Module | Created By | Resource | Naming Pattern | Example (`user03` in Group 1) |
+| Module | Created By | Resource | Naming Pattern | Example (`user01` in Group 1) |
 |---|---|---|---|---|
-| **M01** | Individual Student | Network Security Group | `grp0X-<user>-nsg` | `grp01-user03-nsg` |
-| **M02** | Individual Student | Practice VNet | `grp0X-<user>-vnet` | `grp01-user03-vnet` |
+| **M01** | Individual Student | Network Security Group | `grp0X-<user>-nsg` | `grp01-user01-nsg` |
+| **M02** | Individual Student | Practice VNet | `grp0X-<user>-vnet` | `grp01-user01-vnet` |
 | **M02** | Group Driver | QA Subnet (in `shared-vnet`) | `grp0X-qa` | `grp01-qa` (`10.40.21.0/24`) |
 | **M02** | Group Driver | Private DNS A-Record | `grp0X-iis` | `grp01-iis.training.internal` |
 | **M07** | Group Driver | Terraform QA App Service | `grp0X-nd26-qa` | `https://grp01-nd26-qa.azurewebsites.net` |
@@ -58,4 +58,4 @@ Every resource you create includes your **group (`grp0X`)** and **username (`use
 
 - `purpose = training`
 - `group = group-01` *(or `group-02` .. `group-04`)*
-- `owner = user03` *(on resources you create individually)*
+- `owner = user01` *(on resources you create individually)*
