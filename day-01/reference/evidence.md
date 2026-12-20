@@ -1,6 +1,6 @@
 # Day 1 — Group & Learner Evidence Sheet
 
-Group (`grp01`–`grp04`): ____ | Driver / Member IDs: ____ | Date: ____
+Group (`grp01`–`grp04`): ____ | Active Lead / Member IDs: ____ | Date: ____
 
 Record your actual results (`PASS`, `FAIL`, `DEFERRED`, or `FALLBACK`). Never paste passwords, tokens, or secret values.
 

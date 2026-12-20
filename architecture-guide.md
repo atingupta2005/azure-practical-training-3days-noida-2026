@@ -8,7 +8,7 @@ Before jumping into the labs, this guide explains **what we are building**, **ho
 
 - **4 Groups of 5 (`group-01` .. `group-04`):** Each group works inside its own isolated Resource Group (`grp01-rg` .. `grp04-rg`).
 - **Visibility vs. Edit Rights:** Everyone has **read-only (`Reader`)** visibility across the subscription so you can see other groups' setups, but you only have **edit (`Contributor`)** rights inside your own group's Resource Group.
-- **One Driver at a Time:** Because 5 teammates share one group environment, pick one **driver** per lab step to make changes (like `az webapp deploy`, `terraform apply`, or Portal edits) while teammates follow along.
+- **One Active Lead at a Time:** Because 5 teammates share one group environment, one teammate acts as the **Active Lead** for each lab step (the person running shared write/deploy actions like `az webapp deploy`, `terraform apply`, or Portal edits so teammates do not overwrite each other), while teammates verify outputs and run checks.
 - **How We Connect (No Local Installs or Open RDP Needed):**
   - **Azure Portal & Cloud Shell:** Manage resources and run CLI/PowerShell/Terraform/Python commands right in your browser.
   - **VS Code:** Inspect and edit code, SQL, Terraform, Jenkins, and KQL files on your laptop.
@@ -33,7 +33,7 @@ Before jumping into the labs, this guide explains **what we are building**, **ho
 | `GET /health` | Process health (`{"status":"ok","release":"v3"}`) — proves the web process is running, not that databases work |
 | `GET /api/orders` | Returns orders from Azure SQL (`101 Ready`, `102 Pending`); returns `503` if `LAB_DEFECT=true` or SQL fails |
 | `GET /api/document` | Reads `proof.txt` from Azure Blob Storage via Managed Identity (`{"document":"orderdesk-document-ok"}`); returns `503` if Blob is unreachable |
-| `GET /api/config` | Checks `TRAINING_MARKER` resolved from Key Vault (`{"configured":true}`); returns `503` (`{"configured":false}`) if missing |
+| `GET /api/config` | Reads the `TRAINING_MARKER` app setting via a **Key Vault Reference** (`@Microsoft.KeyVault(...)`), returning HTTP `200` (`{"configured":true}`) when set or HTTP `503` (`{"configured":false}`) when deleted or unauthorized. *(Example: If `TRAINING_MARKER` points to `https://grp01-nd26-kv.vault.azure.net/secrets/training-marker` and the App Service Managed Identity has `Key Vault Secrets User`, App Service fetches the secret value transparently at startup and `/api/config` returns `200`. When a teammate deletes that setting or removes RBAC access during Module 6, App Service receives no secret and `/api/config` returns `503` so health/readiness probes fail safely instead of running half-configured.)* |
 
 ---
 

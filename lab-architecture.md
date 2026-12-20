@@ -38,7 +38,7 @@ flowchart TB
         AI["Application Insights<br/>grp0X-ai"]:::grp
     end
 
-    subgraph U["🟠 Created During Labs (Students & Group Drivers)"]
+    subgraph U["🟠 Created During Labs (Students & Group Active Leads)"]
         NSG["Network Security Group (NSG)<br/>grp0X-userXX-nsg (M01/M02)"]:::student
         PVN["Azure Virtual Network (Practice)<br/>grp0X-userXX-vnet (M02)"]:::student
         QA["Azure App Service (Terraform QA)<br/>grp0X-nd26-qa (M07)"]:::student
@@ -63,9 +63,9 @@ It is easy to confuse the VM names at first, so here is the exact role of each m
 
 | Name in Azure | Plain-English Role | Who Uses It? | When Is It Used? |
 |---|---|---|---|
-| **Azure Bastion** (`shared-bastion`) | **The secure doorway.** Lets you open a VM's Windows desktop right inside your Azure Portal browser over HTTPS (`443`)—no public IPs on VMs and no RDP port `3389` from your laptop. | All 4 groups | Day 1 (`M02`, `M03`, `M04`) |
+| **Azure Bastion** (`shared-bastion`) | **The secure doorway.** `Standard` SKU with IP-connect enabled inside `shared-vnet`; lets every student open `user01-vm`–`user20-vm` (across peered `eastus2-vnet` / `eastus-vnet` / `westus2-vnet`) and group VMs inside the Azure Portal browser over HTTPS (`443`)—no public IPs or open RDP port `3389` needed. | All 4 groups (`Reader` on `shared-net-rg` & `student-net-rg`) | Days 1–3 |
 | **Shared VNet** (`shared-vnet`, `10.40.0.0/16`) | **The private highway.** Connects `AzureBastionSubnet`, the `probe` subnet (`shared-probe`), and all 4 group subnets (`grp01-subnet`–`grp04-subnet`) inside one private network so Bastion and `shared-probe` can reach every group's IIS VM over private IPs inside one unified VNet. | All 4 groups | Day 1 (`M02`–`M04`) |
-| **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group driver connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
+| **Client Test VM** (`shared-probe`) | **The "client / tester" VM.** Lives in the `probe` subnet (`10.40.2.4`). Used from outside each group's subnet to test Private DNS resolution and whether NSG firewall rules allow or block traffic to `grp0X-iis`. *(Because Windows allows at most 2 concurrent RDP/Bastion sessions, the trainer runs it on the projector or 1 group Active Lead connects at a time; all groups can also check NSG rules anytime in **Azure Portal → Network Watcher → IP flow verify**.)* | Shared across class (1 VM total) | Day 1 (`M02`, `M04`) |
 | **Group IIS Web Server VM** (`grp01-iis` .. `grp04-iis`) | **Your group's "web server" VM.** Lives in your group's subnet (`10.40.1X.4`). Hosts the legacy `.NET Framework 4.8` IIS website (`M04 Part B`) and tests how a VM uses Managed Identity (IMDS) to read a private Blob without passwords (`M03`). | 1 VM per group (`grp01`–`grp04`) | Day 1 (`M03`, `M04`) |
 | **Dedicated Student Windows VM** (`user01-vm` .. `user20-vm`) | **Your personal Windows workstation.** `user01`–`user10` in `eastus2`, `user11`–`user20` in `westus2` (Bastion-only, `Standard_LRS` HDD). Run PowerShell, Playwright (`ui.py`), and browser checks independently. | 1 VM per student (`20` total) | Days 1–3 |
 | **Linux Jenkins & Guacamole VM** (`shared-jenkins`) | **Browser-based CI/CD & Linux terminal host.** Serves **Jenkins** (`http://<ip>/`) and **Apache Guacamole** (`http://<ip>/guacamole/` with `user01`–`user20` logins) over port `80`, with `.NET 10`, `az`, `terraform`, and `python3`. | Shared (`20` individual Guacamole logins) | Days 2–3 (`M07`, `M08`) |
@@ -103,7 +103,7 @@ flowchart TB
     DNS -.->|Resolves names inside| VNET
 ```
 
-- **Bastion ↔ VMs:** `shared-bastion` in `AzureBastionSubnet` reaches `shared-probe` and `grp01-iis`–`grp04-iis` over private IPs inside `shared-vnet`.
+- **Bastion ↔ VMs (`shared-vnet` + Cross-Subscription Peered VNets):** `shared-bastion` in `AzureBastionSubnet` reaches `shared-probe` and `grp01-iis`–`grp04-iis` inside `shared-vnet`, AND reaches `user01-vm`–`user20-vm` across Global VNet Peering to `eastus2-vnet` (`10.41.0.0/16`), `westus2-vnet` (`10.42.0.0/16`), and `eastus-vnet` (`10.43.0.0/16`) using private IPs only. Students only need **Reader** RBAC on `shared-net-rg` and `student-net-rg` plus their VM Resource Group (`grp0X-vms-rg`) to launch Bastion sessions in the Azure Portal.
 - **Client Test VM ↔ IIS Web Server VMs:** `shared-probe` (`10.40.2.4`) reaches `grp01-iis`–`grp04-iis` (`10.40.11.4`–`10.40.14.4`) via built-in VNet routing, filtered by each group's NSG.
 - **Private DNS ↔ `shared-vnet`:** `training.internal` is attached to `shared-vnet` via a **Virtual Network Link** (`shared-link`), so every VM in `shared-vnet` resolves `grp0X-iis.training.internal`.
 - **Practice VNet (`grp0X-<user>-vnet`, `10.50.0.0/16`):** Intentionally **not** peered to `shared-vnet`—it is a standalone sandbox for practicing VNet/CIDR creation in `M02`.
@@ -181,7 +181,7 @@ Creating VMs, Bastion, App Service Plans, SQL Servers, and Log Analytics workspa
 | 🟢 **Group** | IIS Target VM | `grp01-iis`..`grp04-iis` | Trainer (before class) | Day 1 (`M03`, `M04`) |
 | 🟢 **Group** | App Service, Storage, SQL, Key Vault, App Insights | `grp0X-nd26-app`, `grp0Xnd26st`, `grp0X-nd26-sql`, `grp0X-nd26-kv`, `grp0X-ai` | Trainer (before class) | Days 1–3 |
 | 🟠 **Student** | Individual NSG & Practice VNet | `grp0X-<user>-nsg`, `grp0X-<user>-vnet` | **Each Student** | Day 1 (`M01`, `M02`) |
-| 🟠 **Group** | QA Subnet, DNS record, NSG rules, SQL schema, KV secret, Terraform QA App | `grp0X-qa`, `grp0X-iis`, `training-marker`, `grp0X-nd26-qa` | **Group Driver** | Days 1–3 |
+| 🟠 **Group** | QA Subnet, DNS record, NSG rules, SQL schema, KV secret, Terraform QA App | `grp0X-qa`, `grp0X-iis`, `training-marker`, `grp0X-nd26-qa` | **Group Active Lead** *(rotating member running shared writes)* | Days 1–3 |
 
 ---
 
@@ -202,7 +202,7 @@ In every group, number yourselves **Member 1** through **Member 5** (e.g., in Gr
 
 ```mermaid
 flowchart LR
-    M1["Driver (Rotates each module)<br/>Runs write/deploy commands"] --> M2["Portal Verifier<br/>Checks IAM, Tags, KV & Metrics"]
+    M1["Active Lead (Rotates each module)<br/>Runs shared write/deploy commands"] --> M2["Portal Verifier<br/>Checks IAM, Tags, KV & Metrics"]
     M2 --> M3["Endpoint & Browser Tester<br/>Tests /health, /orders, /config & IIS"]
     M3 --> M4["QA & Log Analyst<br/>Runs smoke.py, load.py & KQL"]
     M4 --> M5["Evidence Scribe<br/>Captures PASS/FAIL & timestamps"]

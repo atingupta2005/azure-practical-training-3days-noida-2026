@@ -1,0 +1,5 @@
+# Group 3 (grp03) Terraform Variables — Copy to learner.auto.tfvars and fill subscription_id from `az account show --query id -o tsv`
+subscription_id = "<SUBSCRIPTION-ID>"
+resource_group  = "grp03-rg"
+region          = "southeastasia"
+qa_name         = "grp03-nd26-qa"

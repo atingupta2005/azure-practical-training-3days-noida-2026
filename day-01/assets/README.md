@@ -1,6 +1,6 @@
 # Day 1 Assets
 
-Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`, 53 PNGs).
+Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`, 55 PNGs).
 
 | File | Purpose |
 |---|---|
@@ -54,6 +54,8 @@ Diagrams and visual references used in the Day 1 lab guide (`M01`–`M04`, 53 PN
 | `portal-appservice-grp01.png` | Annotated `grp01-nd26-app` App Service **Overview** (`M04`) |
 | `portal-appservice-kudu.png` | Annotated `grp01-nd26-app` **Advanced Tools / Kudu** (`M04`) |
 | `orderdesk-home.png` | Live browser screenshot of upgraded OrderDesk UI (`Release: v1`) (`M04`) |
+| `orderdesk-v2-features.png` | Live browser screenshot of OrderDesk `v2` QA Queue, Export CSV, and tabs (`M04`) |
+| `orderdesk-v2-qa-form.png` | Live browser screenshot of OrderDesk `v2` QA Order Validation Form (`M04`) |
 | `orderdesk-health.png` | Live browser screenshot of `/health` JSON response (`M04`) |
 | `orderdesk-orders.png` | Live browser screenshot of `/api/orders` JSON response (`M04`) |
 | `m04-iis-release-rollback.png` | `grp01-iis` PowerShell output showing IIS `OrderDeskLab` `v1 → v2 → v1` rollback (`M04`) |

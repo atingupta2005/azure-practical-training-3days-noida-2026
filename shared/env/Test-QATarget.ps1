@@ -9,5 +9,5 @@ if ($LASTEXITCODE -ne 0 -or $ctx.id -ne $Subscription -or $ctx.tenantId -ne $Ten
 $expectedId = "/subscriptions/$Subscription/resourceGroups/$QaRG/providers/Microsoft.Web/sites/$QaApp"
 $app = az webapp show -g $QaRG -n $QaApp -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $app.id -ne $expectedId -or !$app.httpsOnly -or $app.tags.environment -ne 'training-qa' -or "https://$($app.defaultHostName)" -ne $QaUrl -or !$app.identity.principalId) { throw 'Wrong QA app, tag, hostname or identity' }
-if ($QaApp -eq $App -or $QaRG -eq $RG) { throw 'QA must be separate from Day 1 app and RG' }
+if ($QaApp -eq $App) { throw 'QA App Service must differ from Day 1 App Service' }
 Write-Host "Verified QA target: $QaRG / $QaApp"

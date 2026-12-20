@@ -16,25 +16,29 @@ Yesterday we built our isolated QA environment with Terraform (`grp0X-nd26-qa`) 
      ```powershell
      cd ~/azure-practical-training-3days-noida-2026/day-03
      ```
-  3. Load your Day 1 and Day 2 environment files (for example, Group 1 uses `$QaUrl = "https://grp01-nd26-qa.azurewebsites.net"`).
+  3. Ensure your group's pre-filled files are copied to `../shared/env/learner-day01.ps1` and `learner-day23.ps1` *(replace `grp01` with `grp01`–`grp04`)* with `$QaUrl` set to your Module 7 URL (`https://$QaApp.azurewebsites.net`). See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
   4. Use **VS Code** (or `code` in Cloud Shell) to inspect KQL queries (`kql/queries.kql`) and test scripts.
 - **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M10` for Application Insights (**Failures**, **Performance**, and **Logs/KQL**) and in `M11` to audit **HTTPS Only**, **Private Storage Containers**, **Storage IAM**, and **Key Vault RBAC**.
 - **Keep Day 1 untouched:** All Day 3 tests target your **Day 2 QA App Service (`$QaUrl`)** only (`Test-QATarget.ps1` blocks accidental writes to Day 1).
 - **Load your Day 2 variables and check baseline:**
 
 ```powershell
+# If not already copied from Day 2 (replace grp01 with grp01..grp04):
+if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1 }
+if (!(Test-Path ../shared/env/learner-day23.ps1)) { Copy-Item ../shared/env/learner-day23.grp01.ps1 ../shared/env/learner-day23.ps1 }
 . ../shared/env/learner-day01.ps1
 . ../shared/env/learner-day23.ps1
+if ($QaUrl -eq 'PENDING_AFTER_M07') { throw 'Set $QaUrl = https://grp0X-nd26-qa.azurewebsites.net inside ../shared/env/learner-day23.ps1 first' }
 az account set --subscription $Subscription
 if ($LASTEXITCODE -ne 0) { throw 'Cannot select assigned subscription; sign in with the approved tenant' }
 ../shared/env/Test-QATarget.ps1
 python --version
 if ($LASTEXITCODE -ne 0) { throw 'Python unavailable' }
-python -c "import playwright; print('Playwright available')"
-if ($LASTEXITCODE -ne 0) { throw 'Playwright unavailable; ask trainer' }
 python ../shared/testing/smoke.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Baseline not ready; ask trainer for recovery' }
 ```
+
+> **Where `ui.py` runs:** Browser Playwright automation (`ui.py`) requires Chromium—run `python -c "import playwright; print('Playwright available')"` and `python ../shared/testing/ui.py $QaUrl` on your **dedicated Windows VM (`user01-vm`–`user20-vm`)** or local workstation (if Cloud Shell lacks Chromium, run `ui.py` on your VM via Bastion).
 
 ![Day 3 Baseline Check](assets/m09-baseline-preflight.png)
 
@@ -42,7 +46,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Baseline not ready; ask trainer for recovery' 
 
 ## Day 3 Checkpoints & Group Roles
 
-| Module | Driver (runs experiments/fixes) | What the other 4 teammates do | What to verify | Reference |
+| Module | Active Lead (runs shared experiments/fixes) | What the other 4 teammates do | What to verify | Reference |
 |---|---|---|---|---|
 | **M09** | **Member 1** (`load.py`) | Run `smoke.py`, check browser UI/endpoints, compare latency & RPS | `smoke.py`, `ui.py`, and 20-request `load.py` all pass with `errors=0` | [M09](#lab-m09) |
 | **M10** | **Member 2** (`Error` / `Delay` script) | Query Application Insights Logs (`queries.kql`), track `operation_Id` & latency spike | Trigger `Error` (`503`) and `Delay` (`~1.2s`), trace with KQL, restore baseline | [M10](#lab-m10) |
@@ -60,9 +64,9 @@ See [expected outputs](reference/expected-outputs.md), [recovery guide](referenc
 ![M09 Azure Testing and QA](assets/m09.png)
 
 > **What each student does in M09:**
-> - **Member 1 (Driver):** Run `smoke.py $QaUrl` and the bounded 20-request `load.py $QaUrl`.
-> - **Member 2 & 3 (API & Browser Testers):** Check `$QaUrl`, `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` in browser and run `ui.py $QaUrl` (or observe via Bastion).
-> - **Member 4 & 5 (Metrics & Evidence):** Record `errors=0`, `mean_ms`, `max_ms`, and `observed_rps` in `reference/evidence.md`.
+> - **Member 1 (Active Lead):** Run `smoke.py $QaUrl` and the bounded 20-request `load.py $QaUrl`.
+> - **Member 2 & 3 (API & Browser Testers):** Check `$QaUrl` (all 3 QA console tabs including negative `/api/orders/999` → `404`), `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document`, and run `ui.py $QaUrl` on your dedicated VM.
+> - **Member 4 & 5 (Metrics & Evidence):** Record `errors=0`, `mean_ms`, `max_ms`, `observed_rps`, and SLA threshold checks in `reference/evidence.md`.
 
 ### Why `/health` alone is never enough
 A common mistake in production releases is trusting a `/health` endpoint that only returns `200 OK` without checking dependencies. Imagine OrderDesk's web process starts cleanly (`/health` = `200 OK`), yet:
@@ -78,9 +82,12 @@ In `M09`, we build **three complementary layers of QA confidence**:
 ### 1. API and integration test (35 min)
 
 > **Where you run this:** Azure Cloud Shell / Guacamole / Dedicated Windows VM (and open `$QaUrl` in your browser)  
-> **Who does this:** **Member 1 (Driver)** runs `smoke.py $QaUrl`; **All 5 members** test `$QaUrl/health` and `$QaUrl/api/orders` in their browser
+> **Who does this:** **Member 1 (Active Lead)** runs `smoke.py $QaUrl`; **All 5 members** test `$QaUrl` (including positive + negative `/api/orders/999` QA checks), `/health`, `/api/orders`, `/api/config`, and `/api/document` in their browser
 
-1. Open your group's QA URL in a browser tab (for example, Group 1: `https://grp01-nd26-qa.azurewebsites.net`) and confirm all three status cards (`Service Health`, `Key Vault Config`, `Blob Document`) show green and orders `#101` (`Ready`) and `#102` (`Pending`) render.
+1. Open your group's QA URL in a browser tab (for example, Group 1: `https://grp01-nd26-qa.azurewebsites.net`) and inspect the **OrderDesk V3 QA & SRE Console**:
+   - **Tab 1 (`1. Live SQL Orders`):** Confirm green status cards (`Service Health`, `Key Vault Config`, `Blob Document`) and orders `#101` (`Ready`) and `#102` (`Pending`). Try filtering and **Export CSV**.
+   - **Tab 2 (`2. Dependency SLA Inspector`):** Inspect live HTTP status codes and per-dependency millisecond timings across SQL, Key Vault, and Blob Storage.
+   - **Tab 3 (`3. QA Endpoint & Negative Runner`):** Click **Negative: GET /api/orders/999 (404)** and confirm clean `HTTP 404` error handling alongside `200 OK` checks.
 2. Run the direct endpoint checks and `smoke.py`:
    ```powershell
    Invoke-RestMethod "$QaUrl/health"
@@ -139,7 +146,7 @@ In `M09`, we build **three complementary layers of QA confidence**:
 ### 3. Short controlled load test (50 min)
 
 > **Where you run this:** Azure Cloud Shell (PowerShell) / Apache Guacamole / Dedicated Windows VM  
-> **Who does this:** **Member 1 (Driver)** runs `load.py $QaUrl` (one run per group); **Members 4 & 5** record `mean_ms`, `max_ms`, and `observed_rps` in `reference/evidence.md`
+> **Who does this:** **Member 1 (Active Lead)** runs `load.py $QaUrl` (one run per group); **Members 4 & 5** record `mean_ms`, `max_ms`, and `observed_rps` in `reference/evidence.md`
 
 1. Verify you are targeting QA (never Day 1), then run `load.py`:
    ```powershell
@@ -151,9 +158,9 @@ In `M09`, we build **three complementary layers of QA confidence**:
    ```text
    requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
    ```
-3. Compare your numbers with your group:
-   - `errors` must be **`0`** (`error_pct=0`).
-   - Note your healthy `mean_ms` (typically `150–400 ms` on `B1`)—you will compare this against the `1200 ms` delay spike in `M10`!
+3. Evaluate against **production-grade QA release gates (SLOs)**:
+   - **Availability SLO:** `errors` must be **`0`** (`error_pct = 0%`). Any `5xx` fails the release.
+   - **Latency SLO:** Healthy `mean_ms` should stay below **`500 ms`** on `B1` (`max_ms < 1000 ms`)—compare this baseline against the `1200 ms` delay fault you test in `M10`!
 
 ---
 
@@ -164,7 +171,7 @@ In `M09`, we build **three complementary layers of QA confidence**:
 ![M10 Monitoring and Troubleshooting](assets/m10.png)
 
 > **What each student does in M10:**
-> - **Member 2 (Driver):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Error` and `-Scenario Delay` (one at a time).
+> - **Member 2 (Active Lead):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Error` and `-Scenario Delay` (one at a time).
 > - **Member 1 & 3 (Portal Monitor):** Watch **Application Insights → Failures & Performance** in real time during the `503` and `1.2s` delay windows.
 > - **Member 4 & 5 (KQL Analysts):** Run all 4 queries from `kql/queries.kql` in **Logs**, correlate `operation_Id`, and verify recovery with `smoke.py`.
 
@@ -192,7 +199,7 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing w
 ### 2. Run the error and slowness experiments (40 min)
 
 > **Where you run this:** Azure Cloud Shell (PowerShell) / Apache Guacamole / Dedicated Windows VM, inside `day-03/`  
-> **Who does this:** **Member 2 (Driver)** runs `Invoke-QAExperiment.ps1`; **Members 1, 3, 4, 5** watch **Failures** and **Performance** update in Azure Portal and open `$QaUrl/api/orders` in browser during each window
+> **Who does this:** **Member 2 (Active Lead)** runs `Invoke-QAExperiment.ps1`; **Members 1, 3, 4, 5** watch **Failures** and **Performance** update in Azure Portal and open `$QaUrl/api/orders` in browser during each window
 
 Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag (`LAB_DEFECT=true` or `LAB_DELAY=true`), sends test requests so telemetry appears in Application Insights, and automatically restores the healthy setting in its `finally` block. Do not interrupt it mid-run.
 
@@ -285,7 +292,7 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag (
 ![M11 Security and Resilience](assets/m11.png)
 
 > **What each student does in M11:**
-> - **Member 3 (Driver):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency` and verify recovery.
+> - **Member 3 (Active Lead):** Run `./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency` and verify recovery.
 > - **Member 1 & 2 (Security Auditors):** In Azure Portal, verify `HTTPS Only = On`, private Blob container, `Storage Blob Data Reader`, and `Key Vault Secrets User`.
 > - **Member 4 & 5 (Endpoint & Evidence):** Confirm `/health` stays `200` while `/api/document` returns `503`, then record `smoke.py` recovery.
 
@@ -327,7 +334,7 @@ Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across th
 ### 2. Simulate a dependency failure (30 min)
 
 > **Where you run this:** Azure Cloud Shell (PowerShell) / Apache Guacamole / Dedicated Windows VM, inside `day-03/`  
-> **Who does this:** **Member 3 (Driver)** runs `Invoke-QAExperiment.ps1 -Scenario Dependency`; **All 5 members** check `$QaUrl/health` (`200`) vs `$QaUrl/api/document` (`503`) in browser and confirm recovery
+> **Who does this:** **Member 3 (Active Lead)** runs `Invoke-QAExperiment.ps1 -Scenario Dependency`; **All 5 members** check `$QaUrl/health` (`200`) vs `$QaUrl/api/document` (`503`) in browser and confirm recovery
 
 1. Run the dependency fault experiment:
    ```powershell
@@ -359,7 +366,7 @@ Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across th
 > **Screenshot guide:** **1** Deploy known-good release (`20` marks) · **2** Run `smoke.py` + `ui.py` regression (`20` marks) · **3** Triage injected defect via KQL/App Settings (`25` marks) · **4** Fix or roll back, re-verify, and record **GO / HOLD** (`35` marks).
 
 > **What each student does in M12:**
-> - **Member 4 & 5 (Release & Fix Drivers):** Trigger the Jenkins deploy, apply the approved fix or rollback after diagnosis, and restore settings.
+> - **Member 4 & 5 (Release & Fix Active Leads):** Trigger the Jenkins deploy, apply the approved fix or rollback after diagnosis, and restore settings.
 > - **Member 1 & 2 (QA Regression):** Run initial and final `smoke.py`, `ui.py`, and browser checks on `$QaUrl`.
 > - **Member 3 (Diagnostics & Decision Lead):** Inspect Application Insights KQL + App Settings to pinpoint the injected defect and lead the group's **GO / HOLD** sign-off.
 

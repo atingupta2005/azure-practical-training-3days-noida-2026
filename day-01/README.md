@@ -18,7 +18,7 @@ By the end of the day, we will:
 
 ### How we work today
 - **Your browser (Incognito / InPrivate Azure Portal + Cloud Shell) & VS Code:** Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) so your training `@attt21.onmicrosoft.com` login does not clash with any personal or company Microsoft account. Use **VS Code** on your laptop to view and edit files. If your laptop network blocks tool installs or direct Azure/web access, open **Azure Cloud Shell (PowerShell)** inside the Azure Portal (`>_` icon at the top)—it already has `az`, PowerShell 7, `Az` modules, `terraform`, `git`, and `python3` ready to use! (If your laptop allows local PowerShell 7, you can run from `day-01/` there as well.)
-- **Work together in your group of 5:** Each group shares one isolated Azure resource group and one **IIS Target VM** (`grp01`–`grp04`). Take turns as the **driver** running write commands (`create`, `deploy`, `nsg rule`), while teammates follow along in the Azure Portal and Cloud Shell—never run two write commands at the same time in the same group.
+- **Work together in your group of 5:** Each group shares one isolated Azure resource group (`grp01-rg`–`grp04-rg`) and one **IIS Target VM** (`grp01-iis`–`grp04-iis`). Take turns acting as the **Active Lead**—the one teammate running shared write commands (`create`, `deploy`, `nsg rule`) for that module so teammates do not overwrite each other—while the other 4 teammates follow along, verify in the Azure Portal, and run read-only tests.
 - **Azure Virtual Machines (via Azure Bastion):** Every student also has a **dedicated Windows VM (`user01-vm`–`user20-vm`)** (in `eastus2` for Groups 1–2 and `westus2` for Groups 3–4), alongside each group's `grp0X-iis` VM and `shared-probe`. All VMs have **no public IP address** and do **not** need RDP port `3389` from your laptop. Whenever a step says **Switch to your VM / IIS Target VM / Client Test VM**, connect over HTTPS (`443`) using **Azure Bastion** right in your browser:
   1. In your **Incognito / InPrivate browser window** signed into the [Azure Portal](https://portal.azure.com), go to **Virtual machines**.
   2. Click your assigned VM (`probe` or `iis` target).
@@ -38,18 +38,13 @@ By the end of the day, we will:
      git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git
      cd azure-practical-training-3days-noida-2026/day-01
      ```
-  3. Copy [scripts/learner-env.template.ps1](scripts/learner-env.template.ps1) to `scripts/learner-env.ps1`:
+  3. Load your group's pre-filled non-secret config directly from [../shared/env/](../shared/env/) (example for **Group 1**), or copy `scripts/learner-env.template.ps1` to `scripts/learner-env.ps1`:
      ```powershell
-     Copy-Item scripts/learner-env.template.ps1 scripts/learner-env.ps1
-     code scripts/learner-env.ps1
+     # Replace grp01 with grp01..grp04 for your group, and set $Nsg to your personal NSG name:
+     . ../shared/env/learner-day01.grp01.ps1
+     $Nsg = "$RG-user01-nsg"   # e.g., grp01-user01-nsg (use your own userXX)
      ```
-  4. Fill in your group's values (example for **Group 1 / `user01`**):
-     ```powershell
-     $RG = "grp01-rg"; $Region = "centralindia"; $Nsg = "grp01-user01-nsg"
-     $TargetVM = "grp01-iis"; $TargetIP = "10.40.11.4"; $TargetDNS = "grp01-iis.training.internal"
-     $App = "grp01-nd26-app"; $AppUrl = "https://grp01-nd26-app.azurewebsites.net"
-     ```
-     Never share tokens or passwords.
+     Never share tokens or passwords. For the complete day-by-day VM, terminal, and tool table, see [../shared/lab-matrix.md](../shared/lab-matrix.md).
 
 ### Where each lab runs
 Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop and the Azure Portal**. We connect to Azure VMs via **Azure Bastion** for the steps that run inside the private VNet or on Windows IIS:
@@ -67,10 +62,10 @@ Most of this 3-day course runs directly from **Azure Cloud Shell / your laptop a
 
 Number yourselves **Member 1–5** in your group (`user01`–`user05` in Group 1, `user06`–`user10` in Group 2, etc.) so everyone stays hands-on:
 
-| Module | Driver (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
+| Module | Active Lead (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
 |---|---|---|---|---|
 | **M01** | **Everyone** (individual) | Create your own `grp0X-<user>-nsg` & tags | Active subscription/tenant, NSG created, `lab=day01` tag | [M01](#lab-m01) |
-| **M02** | **Member 1** (shared DNS/NSG) + **Everyone** (`grp0X-<user>-vnet`) | Create own Practice VNet; verify NSG rules in Portal & Client Test VM | Private DNS resolves, TCP 80 & HTTP 200 pass, NSG deny blocks TCP, then recovers | [M02](#lab-m02) |
+| **M02** | **Member 1** (shared DNS/NSG) + **Everyone** (`grp0X-<user>-vnet`) | Create own Practice VNet; verify DNS & NSG rules in Portal and Client Test VM | Private DNS resolves, allow rule + NIC attach succeed, TCP 80 & HTTP 200 pass, NSG deny blocks TCP, then recovers | [M02](#lab-m02) |
 | **M03** | **Member 2** (VM identity + IMDS) | Everyone checks Portal IAM (`Reader` vs `Contributor`) on `$RG` and `$DeniedRG` | Write denied on `$DeniedRG`, VM identity enabled, Blob read returns `identity-ok` | [M03](#lab-m03) |
 | **M04** | **Member 3** (App Service & IIS deploy) | Test `$AppUrl/health`, `$AppUrl/api/orders`, and IIS pages in browser | App Service & IIS both deploy `v1` → `v2` → roll back to `v1` | [M04](#lab-m04) |
 
@@ -105,11 +100,11 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 <details>
 <summary>Optional: Check context from Azure Cloud Shell / PowerShell 7</summary>
 
-*(First copy `scripts/learner-env.template.ps1` to `scripts/learner-env.ps1` and fill in your group's values.)*
+*(In Azure Cloud Shell you are already signed in; on your dedicated VM or Guacamole terminal, run `az login --use-device-code` first. Then load your group's pre-filled config from `../shared/env/`.)*
 
 ```powershell
-. ./scripts/learner-env.ps1
-az login --tenant $Tenant
+# Replace grp01 with grp01..grp04 for your group:
+. ../shared/env/learner-day01.grp01.ps1
 az account set --subscription $Subscription
 az account show --query '{name:name,subscription:id,tenant:tenantId}' -o table
 ```
@@ -127,6 +122,9 @@ MSDN    <your-subscription-id>                <your-tenant-id>
 
 > **Where you run this:** Azure Portal  
 > **Who does this:** **All 5 members** (each creates their own `grp0X-<user>-nsg` inside `$RG`)
+
+- **What is a Resource Group (RG)?** Think of an RG (`grp01-rg`) as a **logical project folder** in Azure that groups related VMs, networks, storage, and permissions so you can manage access (`RBAC`) and lifecycle in one place.
+- **What is an NSG (Network Security Group)?** Think of an NSG as a **cloud firewall rulebook** (Allow/Deny rules checked by Priority from lowest number up) that later controls which IP addresses and ports (such as HTTP `80`) can reach a subnet or VM NIC.
 
 1. In the **Azure Portal**, search for **Resource groups** in the top search bar and open your group's resource group (`$RG`, e.g., `grp01-rg`). Check its **Location** (`centralindia`) and existing resources on the **Overview** page.
 
@@ -274,13 +272,16 @@ Keep all resources created in M01—we need the NSG in M02.
 
 > **What each student does in M02:**
 > - **All 5 Members (Individual):** Create your own Practice VNet (`grp0X-<user>-vnet`).
-> - **Member 1 (Driver):** Add the `qa-lab` subnet, Private DNS record (`grp0X-iis`), and `allow-probe-http` / `deny-probe-http` NSG rules.
-> - **Member 2 & 3 (Portal & Network Watcher):** Verify the DNS A-record, NSG priority order, and run **Network Watcher → IP flow verify** before/during/after the deny rule.
+> - **Member 1 (Active Lead):** Verify Private DNS (`grp0X-iis` in `training.internal`), add `allow-probe-http` (Priority `200`), attach `$Nsg` to `$TargetVM` NIC, then test & toggle `deny-probe-http` (Priority `100`).
+> - **Member 2 & 3 (Portal & Network Watcher):** Verify the DNS A-record, Virtual Network Link (`shared-link`), NSG priority order, and run **Network Watcher → IP flow verify** before/during/after the deny rule.
 > - **Member 4 & 5 (Client Test & Evidence):** Observe/run `Resolve-DnsName` + `Test-NetConnection` on `shared-probe` and record all 3 states in `reference/evidence.md`.
 
-Now that our account and NSG are ready, let's look at how machines talk to each other inside Azure.
+Now that our account and NSG are ready, let's understand the **4 Azure networking building blocks** we configure in this module:
 
-A **Virtual Network (VNet)** is your private network in the cloud, split into smaller **subnets**. An **NSG** acts like a traffic guard checking source IP, destination IP, port, and priority (lower priority numbers win first). And **Private DNS** turns friendly names like `orderdesk.yourzone.training.internal` into private IP addresses—though remember, DNS finding an IP does *not* guarantee the web port is open!
+- **Virtual Network (VNet) & Subnets:** A VNet is your isolated private IP network in Azure (e.g., `10.40.0.0/16`), carved into smaller **subnets** (`10.40.2.0/24` for testers, `10.40.11.0/24` for Group 1 IIS) so different tiers stay cleanly separated.
+- **Network Security Group (NSG):** Azure's stateful packet filter attached to a VM's **Network Interface (NIC)** or a subnet. Each inbound/outbound rule checks **Source IP**, **Destination IP**, **Port**, **Protocol**, **Action (`Allow` / `Deny`)**, and **Priority** (`100` wins before `200`).
+- **Private DNS Zone vs. Public DNS Zone:** A **Public DNS zone** resolves internet names (like `contoso.com`) globally for anyone on the internet. A **Private DNS zone** (like `training.internal`) works **only inside linked VNets** so internal servers resolve private `10.x.x.x` IPs without exposing names publicly.
+- **Recordset & Virtual Network Link (Why both matter):** Inside a Private DNS zone, a **Recordset (A-record)** maps a hostname to its private IP (e.g., `grp01-iis` → `10.40.11.4`). However, DNS records alone do nothing until a **Virtual Network Link** (`shared-link`) attaches the Private DNS zone to `shared-vnet`. **What happens if either is missing?** Without the **VNet Link**, VMs ask Azure DNS for `grp01-iis.training.internal` and get *Non-existent domain (NXDOMAIN)* even when the A-record exists; without the **A-record**, DNS returns nothing for that server name; and even when DNS resolves perfectly, an **NSG Deny rule** still blocks TCP port `80`!
 
 ### 1. Create a practice VNet and add a QA subnet
 
@@ -326,10 +327,10 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 
 </details>
 
-### 2. Point Private DNS to the target VM and test from the Client Test VM
+### 2. Verify Private DNS (`training.internal`, Recordsets & VNet Link)
 
-> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**  
-> **Who does this:** **Member 1 (Driver)** tests on `shared-probe`; **Members 2–5** verify `grp0X-iis` in `training.internal` (and optionally add a personal `grp0X-<user>` test record)
+> **Where you run this:** Azure Portal  
+> **Who does this:** **Member 1 (Active Lead)** and **Members 2–5** verify `grp0X-iis` and `shared-link` in `training.internal` (before running connectivity tests)
 
 1. In the **Azure Portal**, type **`Private DNS zones`** in the top search bar **(1)** and click **`Private DNS zones`** under **Services** **(2)** *(not `DNS zones`, which is for public DNS)*.
 
@@ -343,13 +344,13 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 
 > **Screenshot guide:** **1** Click `training.internal` (`shared-net-rg`, `MSDN`).
 
-3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user01` → `$TargetIP`.)*
+3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**. *(Why? The Recordset maps the hostname to your VM's private IP. You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user01` → `$TargetIP`.)*
 
 ![Azure Portal Private DNS Recordsets](assets/portal-private-dns.png)
 
 > **Screenshot guide:** **1** Open **Recordsets** · **2** Verify `grp0X-iis` A-record points to `10.40.1X.4`.
 
-4. Click **Virtual Network Links** **(1)** in the left menu and confirm `shared-link` shows **Link Status = `Completed`** and **Virtual Network = `shared-vnet`** **(2)**.
+4. Click **Virtual Network Links** **(1)** in the left menu and confirm `shared-link` shows **Link Status = `Completed`** and **Virtual Network = `shared-vnet`** **(2)**. *(Why? Without this link, VMs inside `shared-vnet` would not know `training.internal` belongs to them.)*
 
 ![Azure Portal Private DNS Virtual Network Links](assets/portal-private-dns-vnets.png)
 
@@ -366,39 +367,12 @@ az network private-dns record-set a show -g shared-net-rg -z training.internal -
 
 </details>
 
-> **Switch to Azure VM — Client Test VM (`shared-probe` via Azure Bastion) or Network Watcher:**
-> Windows Server allows up to **2 concurrent Bastion/RDP sessions** on `shared-probe`, so your trainer will either run this on the projector or have 1 group driver connect at a time via **Azure Portal → Virtual machines → `shared-probe` → Connect → Bastion**. *(All 4 groups can also verify NSG Allow/Deny anytime in **Azure Portal → Network Watcher → IP flow verify**.)*
-> Never copy your Azure CLI login to the Client Test VM.
-
-Before running the commands inside **Client Test VM (`shared-probe`)**, set your group's target values in PowerShell (because `shared-probe` is a clean Windows VM without your Cloud Shell variables):
-
-| Group | `$TargetDNS` | `$TargetIP` |
-|---|---|---|
-| **Group 1** | `grp01-iis.training.internal` | `10.40.11.4` |
-| **Group 2** | `grp02-iis.training.internal` | `10.40.12.4` |
-| **Group 3** | `grp03-iis.training.internal` | `10.40.13.4` |
-| **Group 4** | `grp04-iis.training.internal` | `10.40.14.4` |
-
-Let's verify three separate layers from the Client Test VM: name resolution (`Resolve-DnsName`), TCP port 80 (`Test-NetConnection`), and HTTP response (`Invoke-WebRequest`).
-
-```powershell
-# Example for Group 1 (replace with your group's values from the table above):
-$TargetDNS = "grp01-iis.training.internal"
-$TargetIP  = "10.40.11.4"
-
-Resolve-DnsName $TargetDNS
-Test-NetConnection $TargetIP -Port 80
-Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing | Select-Object StatusCode
-```
-
-You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCode : 200`.
-
-![Client Test VM DNS and HTTP Check](assets/m02-probe-dns-http.png)
-
-### 3. Attach the NSG and allow traffic from the Client Test subnet
+### 3. Attach your NSG and allow traffic from the Client Test subnet
 
 > **Where you run this:** Azure Portal  
-> **Who does this:** **Member 1 (Driver)** adds `allow-probe-http` and attaches the NSG to `grp0X-iis` NIC; **Members 2–5** verify the rules and NIC association in Azure Portal
+> **Who does this:** **Member 1 (Active Lead)** adds `allow-probe-http` (Priority `200`) and attaches `$Nsg` to `grp0X-iisVMNic`; **Members 2–5** verify the rules and NIC association in Azure Portal
+
+*(Do this step **before** running the connectivity test so your firewall explicitly permits port `80` from `shared-probe` and is bound to your VM NIC.)*
 
 1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** **(1)** → click **+ Add** **(2)** and inspect the priority order in the rule table **(3)**:
    - **Source:** `IP Addresses`
@@ -459,14 +433,39 @@ Allow     Inbound      allow-probe-http  200         Tcp
 
 </details>
 
-### 4. Test an intentional block and recover
+### 4. Test DNS, TCP port 80, HTTP 200, then test an intentional block and recover
 
-> **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**  
-> **Who does this:** **Member 1 (Driver)** adds and deletes `deny-probe-http`; **Members 2–5** run **Network Watcher → IP flow verify** in Azure Portal (`Denied` → `Allowed`)
+> **Where you run this:** **Azure VM (Client Test VM `shared-probe` via Azure Bastion)**, then Azure Portal  
+> **Who does this:** **Member 1 (Active Lead)** tests `shared-probe` and toggles `deny-probe-http`; **Members 2–5** verify DNS/HTTP pass and run **Network Watcher → IP flow verify** (`Allowed` → `Denied` → `Allowed`)
 
-Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall:
+> **Switch to Azure VM — Client Test VM (`shared-probe` via Azure Bastion) or Network Watcher:**
+> Windows Server allows up to **2 concurrent Bastion/RDP sessions** on `shared-probe`, so your trainer will either run this on the projector or have 1 group Active Lead connect at a time via **Azure Portal → Virtual machines → `shared-probe` → Connect → Bastion**. *(All 4 groups can also verify NSG Allow/Deny anytime in **Azure Portal → Network Watcher → IP flow verify**.)*
+> Never copy your Azure CLI login to the Client Test VM.
 
-1. In the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules** → **+ Add**:
+1. First verify all three layers (**DNS name resolution → TCP port 80 → HTTP response**) pass with `allow-probe-http` attached. Before running inside **`shared-probe`**, set your group's target values in PowerShell (because `shared-probe` is a clean Windows VM without your Cloud Shell variables):
+
+| Group | `$TargetDNS` | `$TargetIP` |
+|---|---|---|
+| **Group 1** | `grp01-iis.training.internal` | `10.40.11.4` |
+| **Group 2** | `grp02-iis.training.internal` | `10.40.12.4` |
+| **Group 3** | `grp03-iis.training.internal` | `10.40.13.4` |
+| **Group 4** | `grp04-iis.training.internal` | `10.40.14.4` |
+
+```powershell
+# Example for Group 1 (replace with your group's values from the table above):
+$TargetDNS = "grp01-iis.training.internal"
+$TargetIP  = "10.40.11.4"
+
+Resolve-DnsName $TargetDNS
+Test-NetConnection $TargetIP -Port 80
+Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing | Select-Object StatusCode
+```
+
+You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCode : 200`.
+
+![Client Test VM DNS and HTTP Check](assets/m02-probe-dns-http.png)
+
+2. Next, add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall. In the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules** → **+ Add**:
    - **Source:** `IP Addresses`
    - **Source IP addresses/CIDR ranges:** `10.40.2.0/24`
    - **Destination:** `IP Addresses`
@@ -542,7 +541,7 @@ Switch back to the **Client Test VM (Bastion)** and run `Test-NetConnection $Tar
 
 > **What each student does in M03:**
 > - **All 5 Members (Individual):** In Azure Portal, check **IAM → View my access** on your own `grp0X-rg` (`Contributor`) and another group's RG (`Reader`—confirm write is blocked).
-> - **Member 2 (Driver):** Confirm/enable System-Assigned Managed Identity on `grp0X-iis` and run the IMDS + Blob read check via **Azure Bastion**.
+> - **Member 2 (Active Lead):** Confirm/enable System-Assigned Managed Identity on `grp0X-iis` and run the IMDS + Blob read check via **Azure Bastion**.
 > - **Member 1, 3, 4, 5:** Verify the VM's `Storage Blob Data Reader` role assignment in Portal IAM and record the `200` + `identity-ok` proof (never the token) in `reference/evidence.md`.
 
 With our network working, let's solve a common security problem: how does an application running on a VM read a private file in Azure Storage **without storing any password or access key in its config files**?
@@ -589,7 +588,7 @@ ERROR: (AuthorizationFailed) The client 'user01@attt21.onmicrosoft.com' with obj
 ### 2. Turn on Managed Identity on the IIS Target VM
 
 > **Where you run this:** Azure Portal  
-> **Who does this:** **Member 2 (Driver)** verifies System-Assigned Identity on `grp0X-iis`; **Members 1, 3, 4, 5** verify `Storage Blob Data Reader` in `grp0Xnd26st` IAM
+> **Who does this:** **Member 2 (Active Lead)** verifies System-Assigned Identity on `grp0X-iis`; **Members 1, 3, 4, 5** verify `Storage Blob Data Reader` in `grp0Xnd26st` IAM
 
 1. Open your group's **IIS Target VM** (`$TargetVM`, e.g., `grp01-iis`) in the **Azure Portal** and review **Overview** **(1)** (notice **Connect → Bastion** **(2)** is also in the left menu).
 
@@ -630,7 +629,7 @@ Principal                             Type
 ### 3. Read a private Blob using the VM's identity
 
 > **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**  
-> **Who does this:** **Member 2 (Driver)** runs the IMDS + Blob read check via Bastion; **Members 1, 3, 4, 5** follow along and record `200` + `identity-ok` in `reference/evidence.md`
+> **Who does this:** **Member 2 (Active Lead)** runs the IMDS + Blob read check via Bastion; **Members 1, 3, 4, 5** follow along and record `200` + `identity-ok` in `reference/evidence.md`
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and open PowerShell on the VM.
 
@@ -672,7 +671,7 @@ You should see `200` and `identity-ok`. If you get `403`, wait a minute for RBAC
 ![Release Architecture](assets/release-map.png)
 
 > **What each student does in M04:**
-> - **Member 3 (Driver):** Deploy `orderdesk-v1.zip` → `v2` → rollback `v1` on `grp0X-nd26-app`, and switch `OrderDeskLab` physical path (`v1` → `v2` → `v1`) on `grp0X-iis` via **Azure Bastion**.
+> - **Member 3 (Active Lead):** Deploy `orderdesk-v1.zip` → `v2` → rollback `v1` on `grp0X-nd26-app`, and switch `OrderDeskLab` physical path (`v1` → `v2` → `v1`) on `grp0X-iis` via **Azure Bastion**.
 > - **Member 1 & 2 (Browser Testers):** Open `$AppUrl/health` and `$AppUrl/api/orders` in your browser after each deploy to confirm `v1` → `v2` → `v1`.
 > - **Member 4 & 5 (IIS & Evidence):** Verify IIS `http://localhost/Default.aspx` (on Bastion or `shared-probe`) and record all 6 release results in `reference/evidence.md`.
 
@@ -683,7 +682,7 @@ Today we will deploy **both**—starting with `v1`, upgrading to `v2`, and pract
 ### Part A — Modern .NET 10 API on Azure App Service
 
 > **Where you run this:** Azure Portal (Kudu Zip Push Deploy + Browser) — or optionally Azure Cloud Shell / CLI  
-> **Who does this:** **Member 3 (Driver)** deploys `v1` → `v2` → `v1`; **All 5 members** open `$AppUrl/health` and `$AppUrl/api/orders` in their browser after each deploy
+> **Who does this:** **Member 3 (Active Lead)** deploys `v1` → `v2` → `v1`; **All 5 members** open `$AppUrl/health` and `$AppUrl/api/orders` in their browser after each deploy
 
 First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **Azure Portal** → **Overview** (note the **Default domain**, e.g., `https://grp01-nd26-app.azurewebsites.net`) and **Settings → Configuration** to confirm **Status = Running** and Linux runtime (`DOTNETCORE:10.0`).
 
@@ -711,7 +710,15 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 
 #### Upgrade to V2, then roll back to V1 (Azure Portal UI)
 1. Repeat **Tools → Zip Push Deploy** with **`day-01/orderdesk-v2.zip`**, wait ~50–80 seconds, and verify `$AppUrl/health` returns `{"status":"ok","release":"v2"}`.
-2. Now practice a safe **rollback**: deploy **`day-01/orderdesk-v1.zip`** again via **Zip Push Deploy**, wait ~50–80 seconds, and confirm `$AppUrl/health` returns `{"status":"ok","release":"v1"}` and `/api/orders` still returns orders `101` and `102`.
+2. Open `$AppUrl/` in your browser and inspect the **V2 QA release upgrades**:
+   - **Tab 1 (`1. Orders Queue`):** Search by Order ID, filter by status, or export the live order table using **Export CSV**.
+   - **Tab 2 (`2. Create Test Order (QA)`):** Validate schema inputs (Order ID `> 100`, Customer Ref, Status) safely in the sandbox without altering backend contracts.
+   - **Tab 3 (`3. API Contract Checker`):** Run one-click positive (`200 OK`) and negative (`/api/orders/999` → `404 Not Found`) API checks right in the browser.
+
+![OrderDesk V2 Enhanced QA Dashboard](assets/orderdesk-v2-features.png)
+![OrderDesk V2 QA Order Validation Form](assets/orderdesk-v2-qa-form.png)
+
+3. Now practice a safe **rollback**: deploy **`day-01/orderdesk-v1.zip`** again via **Zip Push Deploy**, wait ~50–80 seconds, and confirm `$AppUrl/health` returns `{"status":"ok","release":"v1"}` and `/api/orders` still returns orders `101` and `102`.
 
 <details>
 <summary>Optional: Deploy V1 → V2 → V1 and validate using Azure Cloud Shell / CLI</summary>
@@ -745,7 +752,7 @@ Expected output:
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
 > **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**  
-> **Who does this:** **Member 3 (Driver)** switches `OrderDeskLab` (`v1` → `v2` → `v1`) via Bastion; **Members 4 & 5** verify `Default.aspx` and record all 6 release results
+> **Who does this:** **Member 3 (Active Lead)** switches `OrderDeskLab` (`v1` → `v2` → `v1`) via Bastion; **Members 4 & 5** verify `Default.aspx` and record all 6 release results
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and start an **elevated Windows PowerShell** window. (Do not run IIS commands on your laptop.)
 

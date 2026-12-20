@@ -9,7 +9,7 @@
 Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. Today, we turn OrderDesk into a real data-driven app (`v3`), connect it to **Azure Blob Storage**, **Azure SQL**, and **Azure Key Vault**, and then automate our QA environment and CI/CD pipeline using **Terraform** and **Jenkins**.
 
 ### How we work today
-- **Work together in your group of 5:** Your group shares one SQL database, Storage container, Key Vault, Terraform state (`M07`), and Jenkins job (`M08`). Pick one **driver** per module to run `az webapp deploy`, `terraform apply`, and Jenkins builds so teammates don't overwrite each other's state.
+- **Work together in your group of 5:** Your group shares one SQL database, Storage container, Key Vault, Terraform state (`M07`), and Jenkins job (`M08`). Pick one **Active Lead** per module—the one teammate running shared `az webapp deploy`, `terraform apply`, and Jenkins builds so teammates don't overwrite each other's state—while the other 4 teammates verify Portal state, inspect plans/logs, and test endpoints.
 - **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Use **VS Code** on your laptop to review SQL, Terraform, and Jenkins files. Run commands from `day-02/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows)—Cloud Shell already includes `az`, `terraform`, `git`, and `python3` with zero local setup. (For Terraform in `M07`, step into `day-02/terraform/` and then return.)
 - **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M05` for Storage Browser and Azure SQL Query Editor, and in `M06` for Key Vault Secrets and App Service Environment Variables.
 - **Jenkins & Apache Guacamole (`shared-jenkins` over port `80`):**
@@ -29,17 +29,12 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
      cd ~/azure-practical-training-3days-noida-2026/day-02
      ```
      *(If you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first.)*
-  2. Copy [../shared/env/learner-day01.template.ps1](../shared/env/learner-day01.template.ps1) and [../shared/env/learner-day23.template.ps1](../shared/env/learner-day23.template.ps1) inside `../shared/env/`:
+  2. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-day23.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
      ```powershell
-     Copy-Item ../shared/env/learner-day01.template.ps1 ../shared/env/learner-day01.ps1
-     Copy-Item ../shared/env/learner-day23.template.ps1 ../shared/env/learner-day23.ps1
-     code ../shared/env/learner-day01.ps1
-     code ../shared/env/learner-day23.ps1
+     Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1
+     Copy-Item ../shared/env/learner-day23.grp01.ps1 ../shared/env/learner-day23.ps1
      ```
-  3. Fill in your group's assigned values (example for **Group 1**):
-     - `$RG = "grp01-rg"`, `$App = "grp01-nd26-app"`, `$AppUrl = "https://grp01-nd26-app.azurewebsites.net"`
-     - `$Storage = "grp01nd26st"`, `$Container = "orders-docs"`, `$SqlServer = "grp01-nd26-sql"`, `$Db = "orderdeskdb"`, `$Vault = "grp01-nd26-kv"`
-     - `$QaRG = "grp01-rg"`, `$QaApp = "grp01-nd26-qa"`, `$QaUrl = "https://grp01-nd26-qa.azurewebsites.net"`, `$Region = "centralindia"`
+     *(Tip: Once Module 7 finishes provisioning `grp0X-nd26-qa`, update `$QaUrl = 'https://grp0X-nd26-qa.azurewebsites.net'` inside `../shared/env/learner-day23.ps1`.)* See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
 
 Let's load your assigned variables and verify your Azure CLI, Terraform, Git, and Python tools before starting `M05`:
 
@@ -47,20 +42,18 @@ Let's load your assigned variables and verify your Azure CLI, Terraform, Git, an
 $CourseRoot = (Get-Location).Path
 . ../shared/env/learner-day01.ps1
 . ../shared/env/learner-day23.ps1
-foreach ($name in @('Subscription','Tenant','RG','App','AppUrl','Storage','Container','SqlServer','Db','Vault','QaRG','QaApp','QaUrl','Region')) {
+foreach ($name in @('Subscription','Tenant','RG','App','AppUrl','Storage','Container','SqlServer','Db','Vault','QaRG','QaApp','QaRegion')) {
     $value = Get-Variable -Name $name -ValueOnly -ErrorAction Stop
     if ([string]::IsNullOrWhiteSpace($value) -or $value -eq 'REPLACE') { throw "Missing assigned value: $name" }
 }
-if ($QaRG -eq $RG -or $QaApp -eq $App) { throw 'QA assignment must differ from Day 1' }
+if ($QaApp -eq $App) { throw 'QA App Service must differ from Day 1 App Service' }
 az account set --subscription $Subscription
 if ($LASTEXITCODE -ne 0) { throw 'Cannot select subscription' }
 $ctx = az account show -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $ctx.id -ne $Subscription -or $ctx.tenantId -ne $Tenant) { throw 'Wrong Azure context' }
 ```
 
-## Day 2 Checkpoints & Group Roles
-
-| Module | Driver (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
+| Module | Active Lead (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
 |---|---|---|---|---|
 | **M05** | **Member 4** (SQL/Blob/V3 deploy) | Inspect Blob container, SQL `Orders` rows, and test `/api/orders` & `/api/document` in browser | `proof.txt` in Blob, SQL `Orders` seeded (`101 Ready`, `102 Pending`), `v3` live | [M05](#lab-m05) |
 | **M06** | **Member 4** (Key Vault & App Settings) | Watch green checkmark in Portal Environment variables & test `/api/config` (`200` / `503`) | Key Vault reference returns `configured=true`, missing config returns `503`, then recovers | [M06](#lab-m06) |
@@ -78,16 +71,16 @@ See [expected outputs](reference/expected-outputs.md), [recovery guide](referenc
 ![M05 Storage and Databases](assets/m05-board.png)
 
 > **What each student does in M05:**
-> - **Member 4 (Driver):** Upload `proof.txt` to `grp0Xnd26st`, run `01-migrate.sql` & `02-reset.sql` in SQL Query Editor, and deploy `orderdesk-v3.zip` + App Settings.
+> - **Member 4 (Active Lead):** Upload `proof.txt` to `grp0Xnd26st`, run `01-migrate.sql` & `02-reset.sql` in SQL Query Editor, and deploy `orderdesk-v3.zip` + App Settings.
 > - **Member 1 & 2 (Data Verifiers):** Inspect `proof.txt` in Portal Storage Browser and verify `dbo.Orders` rows (`101 Ready`, `102 Pending`) after reset.
 > - **Member 3 & 5 (API & Evidence):** Test `$AppUrl/api/orders` and `$AppUrl/api/document` in browser, run `wait_readiness.py --phase data`, and log results in `reference/evidence.md`.
 
-Right now, OrderDesk returns hard-coded orders. In real life, orders live in a database and supporting documents live in object storage. In this module, we upload a sample document (`proof.txt`) to **Azure Blob Storage**, set up our `Orders` table in **Azure SQL**, and deploy **OrderDesk V3** so it reads from both using Managed Identity—no database passwords in connection strings!
+Right now, OrderDesk returns hard-coded orders. In real life, orders live in a relational database (**Azure SQL Database**) and supporting documents live in object storage (**Azure Blob Storage**, inside a Storage Account container like `orders-docs`). Instead of storing a storage key or SQL password inside config files, **OrderDesk V3** authenticates to both services using its **App Service Managed Identity** (`Azure AD / Entra Authentication`).
 
 ### 1. Upload a document to Blob Storage
 
 > **Where you run this:** Azure Portal  
-> **Who does this:** **Member 4 (Driver)** uploads `proof.txt` to `orders-docs`; **Members 1, 2, 3, 5** refresh **Storage browser** in Azure Portal to confirm `proof.txt` appears
+> **Who does this:** **Member 4 (Active Lead)** uploads `proof.txt` to `orders-docs`; **Members 1, 2, 3, 5** refresh **Storage browser** in Azure Portal to confirm `proof.txt` appears
 
 1. In the **Azure Portal**, search for **Storage accounts** and open your group's storage account (`$Storage`, e.g., `grp01nd26st`).
 2. In the left menu, click **Storage browser** (or **Data storage → Containers**).
@@ -128,7 +121,7 @@ proof.txt
 ### 2. Run the SQL migration and reset script
 
 > **Where you run this:** Azure Portal (Azure SQL Database → Query editor)  
-> **Who does this:** **Member 4 (Driver)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`
+> **Who does this:** **Member 4 (Active Lead)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`
 
 1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
 
@@ -151,9 +144,9 @@ proof.txt
 ### 3. Deploy OrderDesk V3 and verify live data
 
 > **Where you run this:** **Azure Cloud Shell (PowerShell)** or **Apache Guacamole** (`http://20.219.142.167/guacamole/`), inside `day-02/`  
-> **Who does this:** **Member 4 (Driver)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
+> **Who does this:** **Member 4 (Active Lead)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
-Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `db_datareader` / `db_datawriter` on `$Db` (see [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) if you want to see the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live`, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
+Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `db_datareader` / `db_datawriter` on `$Db` (see [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) if you want to see the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live` safely via `@appsettings.json` *(so semicolons inside `$SqlConnection` never get split on Windows shells)*, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
@@ -161,7 +154,9 @@ az webapp deploy -g $RG -n $App --src-path ./orderdesk-v3.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:$SqlServer.database.windows.net,1433;Database=$Db;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
 $BlobUrl = "https://$Storage.blob.core.windows.net/$Container/proof.txt"
-az webapp config appsettings set -g $RG -n $App --settings "SQL_CONNECTION=$SqlConnection" "BLOB_URL=$BlobUrl" "DATA_MODE=live" --output none
+@{ SQL_CONNECTION = $SqlConnection; BLOB_URL = $BlobUrl; DATA_MODE = 'live' } | ConvertTo-Json | Set-Content -Path ./appsettings.tmp.json -Encoding utf8
+az webapp config appsettings set -g $RG -n $App --settings "@appsettings.tmp.json" --output none
+Remove-Item ./appsettings.tmp.json -ErrorAction SilentlyContinue
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 python ../shared/testing/wait_readiness.py $AppUrl --phase data
 if ($LASTEXITCODE -ne 0) { throw 'HOLD: integrated data readiness failed' }
@@ -186,16 +181,21 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 ![M06 Configuration and Secrets](assets/m06-board.png)
 
 > **What each student does in M06:**
-> - **Member 4 (Driver):** Create `training-marker` in `grp0X-nd26-kv`, add `TRAINING_MARKER` Key Vault reference in App Service, then delete and restore it for the `503` test.
+> - **Member 4 (Active Lead):** Create `training-marker` in `grp0X-nd26-kv`, add `TRAINING_MARKER` Key Vault reference in App Service, then delete and restore it for the `503` test.
 > - **Member 1 & 3 (Portal & Config Verifiers):** Watch **Environment variables** for the green resolved checkmark and check `$AppUrl/api/config` (`200` → `503` → `200`).
 > - **Member 2 & 5 (Regression & Evidence):** Run `smoke.py $AppUrl` after restoration and record positive/negative/restored evidence.
 
-Our app now talks to SQL and Blob Storage, but applications also need secrets and feature settings. Instead of pasting secrets directly into App Service settings, we store them in **Azure Key Vault** and give App Service a **Key Vault reference** so it fetches the value securely using its Managed Identity.
+- **What is Azure Key Vault?** A central encrypted vault for secrets, certificates, and connection strings so passwords never live in Git or plain Portal fields.
+- **How `TRAINING_MARKER` + Key Vault Reference work (Step-by-Step):**
+  1. You store a secret named `training-marker` (`training-only-marker`) inside `grp0X-nd26-kv`.
+  2. In App Service (`grp0X-nd26-app`), you set `TRAINING_MARKER = @Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`.
+  3. At startup, Azure App Service uses its **Managed Identity** (`Key Vault Secrets User` role) to fetch that secret and inject its value into `TRAINING_MARKER`.
+  4. When you call `GET /api/config`, OrderDesk checks whether `TRAINING_MARKER` is non-empty: if present → returns **HTTP `200` (`{"configured":true}`)** without ever printing the secret value; if missing or unauthorized → returns **HTTP `503` (`{"configured":false}`)** so release readiness gates fail safely before corrupted traffic reaches users!
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
 > **Where you run this:** Azure Portal (and browser / Cloud Shell for readiness check)  
-> **Who does this:** **Member 4 (Driver)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
+> **Who does this:** **Member 4 (Active Lead)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
 
 1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
 2. In the left menu, click **Objects → Secrets** **(1)** → click **+ Generate/Import** **(2)**:
@@ -247,7 +247,7 @@ Invoke-RestMethod "$AppUrl/api/config"
 ### 2. Test what happens when a required setting is missing
 
 > **Where you run this:** Azure Portal (and browser to check `/api/config`)  
-> **Who does this:** **Member 4 (Driver)** deletes and restores `TRAINING_MARKER`; **All 5 members** refresh `$AppUrl/api/config` (`503` → `200`) and run `smoke.py`
+> **Who does this:** **Member 4 (Active Lead)** deletes and restores `TRAINING_MARKER`; **All 5 members** refresh `$AppUrl/api/config` (`503` → `200`) and run `smoke.py`
 
 Good QA means testing failure paths, too:
 1. In the **Azure Portal**, open your group's **App Service** (`$App`) → **Settings → Environment variables**.
@@ -303,7 +303,7 @@ PASS: smoke checks passed for https://grp01-nd26-app.azurewebsites.net
 > **Screenshot guide:** **1** Fill `learner.auto.tfvars` · **2** Run `terraform init` & `validate` · **3** Create `qa.tfplan` and run `check_plan.py` · **4** Run `terraform apply qa.tfplan` · **5** Verify `grp0X-nd26-qa` in Azure.
 
 > **What each student does in M07:**
-> - **Member 5 (Driver):** Copy `learner.auto.tfvars.example`, run `terraform init`, `plan`, `check_plan.py`, and `terraform apply`.
+> - **Member 5 (Active Lead):** Copy `grp0X.tfvars.example` to `learner.auto.tfvars`, run `terraform init`, `plan`, `check_plan.py`, and `terraform apply`.
 > - **Member 1 & 2 (Plan Reviewers):** Review `terraform show` output and verify subscription, region, RG, `B1` SKU, and `training-qa` tag before `apply`.
 > - **Member 3 & 4 (Portal & Target Verifiers):** Verify the new QA App Service (`grp0X-nd26-qa`) and System-Assigned Identity in Azure Portal and run `Test-QATarget.ps1`.
 
@@ -317,10 +317,10 @@ Instead of clicking through the Portal again, we use **Terraform** and a reusabl
 ### 1. Prepare variables, validate, and create a plan
 
 > **Where you run this:** **Apache Guacamole Linux Terminal** (`http://20.219.142.167/guacamole/` → `userXX`) or **Azure Cloud Shell (PowerShell)**, inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/`  
-> **Who does this:** **Member 5 (Driver)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
+> **Who does this:** **Member 5 (Active Lead)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
 
-1. Step into `day-02/terraform/` and copy `learner.auto.tfvars.example` to `learner.auto.tfvars`.
-2. Fill in your group's values (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
+1. Step into `day-02/terraform/` and copy your group's pre-filled file (`grp01.tfvars.example`–`grp04.tfvars.example`, or `learner.auto.tfvars.example`) to `learner.auto.tfvars`.
+2. Fill in `subscription_id` from `az account show --query id -o tsv` (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
 3. Run `terraform init` **(1)**, `terraform validate` **(2)**, and `terraform plan -out qa.tfplan` **(3)**:
 
 ![Terraform Init Validate Plan Output](assets/terraform-plan-output.png)
@@ -329,7 +329,7 @@ Instead of clicking through the Portal again, we use **Terraform** and a reusabl
 
 ```powershell
 Set-Location "$CourseRoot/terraform"
-if (!(Test-Path learner.auto.tfvars)) { Copy-Item learner.auto.tfvars.example learner.auto.tfvars }
+if (!(Test-Path learner.auto.tfvars)) { Copy-Item grp01.tfvars.example learner.auto.tfvars }   # Use grp01..grp04 for your group
 Get-Content learner.auto.tfvars
 az account show --query "{subscription:id,tenant:tenantId}" -o table
 if ($LASTEXITCODE -ne 0) { throw "Azure context query failed" }
@@ -346,7 +346,7 @@ You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service
 ### 2. Review the saved plan and apply
 
 > **Where you run this:** **Apache Guacamole Linux Terminal** (`http://20.219.142.167/guacamole/` → `userXX`) or **Azure Cloud Shell (PowerShell)**, inside `day-02/terraform/`, then return to `day-02/`  
-> **Who does this:** **Member 5 (Driver)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
+> **Who does this:** **Member 5 (Active Lead)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.
 
@@ -355,8 +355,9 @@ terraform show -no-color qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw "Cannot inspect saved plan" }
 $planJson = terraform show -json qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read saved plan JSON' }
+$targetRegion = if ($QaRegion) { $QaRegion } else { $Region }
 try {
-  $planJson | python ./check_plan.py --rg $QaRG --app $QaApp --region $Region --subscription $Subscription
+  $planJson | python ./check_plan.py --rg $QaRG --app $QaApp --region $targetRegion --subscription $Subscription
   if ($LASTEXITCODE -ne 0) { throw 'Plan rejected; trainer review required' }
 } finally { Remove-Variable planJson -ErrorAction SilentlyContinue }
 ```
@@ -394,7 +395,7 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 > **Screenshot guide:** **1** **Build** compiles `.NET 10` · **2** **Quality Gate** runs `smoke.py --stub` locally (stops if `FAIL_GATE=true`) · **3** **Deploy QA** packages zip + SHA256 and deploys · **4** **Smoke** verifies `$QA_URL`.
 
 > **What each student does in M08:**
-> - **Member 5 (Driver):** Update `Jenkinsfile` environment variables and trigger the passing build (`FAIL_GATE=false`) and negative gate (`FAIL_GATE=true`).
+> - **Member 5 (Active Lead):** Update `Jenkinsfile` environment variables and trigger the passing build (`FAIL_GATE=false`) and negative gate (`FAIL_GATE=true`).
 > - **Member 1 & 2 (Pipeline Observers):** Follow stage logs (`Build`, `Test and quality gate`, `Deploy QA`, `Smoke`) and confirm `Deploy QA` is skipped when `FAIL_GATE=true`.
 > - **Member 3 & 4 (Artifact & QA Testers):** Verify archived `orderdesk-v3.zip` + SHA256 fingerprint and test `$QaUrl/health` & `$QaUrl/api/orders` in browser.
 
@@ -403,7 +404,7 @@ Now that our QA App Service exists, we want every code change to be built, teste
 ### 1. Review and adapt the pipeline
 
 > **Where you run this:** **VS Code** / **Apache Guacamole** ([jenkins/Jenkinsfile](jenkins/Jenkinsfile))  
-> **Who does this:** **Member 5 (Driver)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-day23.ps1`
+> **Who does this:** **Member 5 (Active Lead)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-day23.ps1`
 
 Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and update:
 - `agent { label '...' }` to your assigned Jenkins agent label (for example, `'shared-jenkins'` or your group's agent label)
@@ -418,7 +419,7 @@ Notice the four stages:
 ### 2. Run a passing build, then test the negative quality gate
 
 > **Where you run this:** **Jenkins UI** (`http://20.219.142.167/` over port `80`) + [jenkins/Jenkinsfile](jenkins/Jenkinsfile)  
-> **Who does this:** **Member 5 (Driver)** triggers both builds; **Members 1–4** compare Stage View logs, SHA256 fingerprints, and verify `$QaUrl`
+> **Who does this:** **Member 5 (Active Lead)** triggers both builds; **Members 1–4** compare Stage View logs, SHA256 fingerprints, and verify `$QaUrl`
 
 ![Jenkins Stage View Pass vs Blocked](assets/jenkins-stage-view.png)
 

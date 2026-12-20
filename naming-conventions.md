@@ -48,9 +48,9 @@ Every resource you create includes your **group (`grp0X`)** and **username (`use
 |---|---|---|---|---|
 | **M01** | Individual Student | Network Security Group | `grp0X-<user>-nsg` | `grp01-user01-nsg` |
 | **M02** | Individual Student | Practice VNet | `grp0X-<user>-vnet` | `grp01-user01-vnet` |
-| **M02** | Group Driver | QA Subnet (in `shared-vnet`) | `grp0X-qa` | `grp01-qa` (`10.40.21.0/24`) |
-| **M02** | Group Driver | Private DNS A-Record | `grp0X-iis` | `grp01-iis.training.internal` |
-| **M07** | Group Driver | Terraform QA App Service | `grp0X-nd26-qa` | `https://grp01-nd26-qa.azurewebsites.net` |
+| **M02** | Group Active Lead | QA Subnet (in `shared-vnet`) | `grp0X-qa` | `grp01-qa` (`10.40.21.0/24`) |
+| **M02** | Group Active Lead | Private DNS A-Record | `grp0X-iis` | `grp01-iis.training.internal` |
+| **M07** | Group Active Lead | Terraform QA App Service | `grp0X-nd26-qa` | `https://grp01-nd26-qa.azurewebsites.net` |
 
 ---
 

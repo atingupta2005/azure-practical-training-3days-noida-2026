@@ -1,0 +1,5 @@
+# Group 2 (grp02) Terraform Variables — Copy to learner.auto.tfvars and fill subscription_id from `az account show --query id -o tsv`
+subscription_id = "<SUBSCRIPTION-ID>"
+resource_group  = "grp02-rg"
+region          = "eastus"
+qa_name         = "grp02-nd26-qa"
