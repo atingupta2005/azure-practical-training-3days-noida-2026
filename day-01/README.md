@@ -413,7 +413,7 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 ![Azure Portal Add Inbound Security Rule](assets/portal-nsg-add-rule.png)
 
-> **Screenshot guide:** **1** Set **Source** = `IP Addresses` (`10.40.2.0/24`) · **2** Set **Destination** (`10.40.1X.4`) and **Destination port ranges** (`80`) · **3** Set **Action = Allow**, **Priority = 200**, **Name = allow-probe-http**, and click **Add**.
+> **Screenshot guide:** After entering **Source** (`10.40.2.0/24`), **Destination** (`10.40.1X.4`), and **Destination port ranges** (`80`): **1** Select **Protocol = TCP** · **2** Select **Action = Allow** · **3** Enter **Priority = `200`** · **4** Enter **Name = `allow-probe-http`** · **5** Click **Add**.
 
 2. Now attach this NSG to your group's IIS VM NIC:
    - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`).
@@ -428,7 +428,11 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 ![Azure Portal NIC Attach Network Security Group](assets/portal-nic-attach-nsg.png)
 
-> **Screenshot guide:** **1** Open **Settings → Network security group** on `grp0X-iisVMNic` · **2** Select your NSG (`grp0X-<user>-nsg`) from the dropdown · **3** Click **Save**.
+> **Screenshot guide:** **1** Open **Settings → Network security group** on `grp0X-iisVMNic` · **2** Open the dropdown and select your NSG (`grp0X-<user>-nsg`).
+
+![Azure Portal NIC Save Network Security Group](assets/portal-nic-attach-nsg-save.png)
+
+> **Screenshot guide:** **1** Confirm `grp0X-<user>-nsg` is selected · **2** Click the enabled **Save** button.
 
 <details>
 <summary>Optional: Configure and attach the NSG rule to the VM NIC using Azure CLI</summary>
@@ -466,6 +470,10 @@ Because Azure VNets allow internal traffic by default, we add a higher-priority 
    - **Priority:** `100`
    - **Name:** `deny-probe-http`
    - Click **Add**.
+
+![Azure Portal Add Deny Inbound Security Rule](assets/portal-nsg-add-deny-rule.png)
+
+> **Screenshot guide:** **1** Notice `allow-probe-http` (`Priority 200`) is already in the table · **2** Select **Action = Deny** · **3** Enter **Priority = `100`** (beats `200`) · **4** Enter **Name = `deny-probe-http`** · **5** Click **Add**.
 
 <details>
 <summary>Optional: Add the temporary deny rule using Azure CLI</summary>
