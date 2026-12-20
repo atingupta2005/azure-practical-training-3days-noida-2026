@@ -18,14 +18,14 @@ app.MapGet("/", () => Results.Content($$"""
   <style>
     :root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#475569;--blue:#0078d4;--border:#dbe4f0;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
     *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-    header{background:#0f172a;color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-    .brand{display:flex;align-items:center;gap:12px} h1{margin:0;font-size:22px;font-weight:700}
-    .badge{background:var(--blue);color:#fff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-    nav{display:flex;gap:12px;flex-wrap:wrap} nav a{color:#e2e8f0;text-decoration:none;font-size:14px;padding:6px 12px;border:1px solid #334155;border-radius:6px}
-    nav a:hover{background:#1e293b}
-    main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+    header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);color:#fff;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px} h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+    .badge{background:var(--blue);color:#fff;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600}
+    nav{display:flex;gap:10px;flex-wrap:wrap} nav a{color:#e2e8f0;text-decoration:none;font-size:14px;padding:7px 14px;border:1px solid rgba(255,255,255,.22);border-radius:8px;transition:.15s}
+    nav a:hover{background:rgba(255,255,255,.12)}
+    main{max-width:1020px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 2px 6px rgba(15,23,42,.05)}
     .card h2{margin:0 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
     .stat{font-size:18px;font-weight:700} .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
     .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -52,6 +52,8 @@ app.MapGet("/", () => Results.Content($$"""
       <div class="card"><h2>Service Health</h2><div id="healthStat" class="stat">Checking...</div></div>
       <div class="card"><h2>Key Vault Config</h2><div id="cfgStat" class="stat">Checking...</div></div>
       <div class="card"><h2>Blob Document</h2><div id="docStat" class="stat">Checking...</div></div>
+      <div class="card"><h2>Total Orders</h2><div id="totalStat" class="stat">--</div></div>
+      <div class="card"><h2>Ready / Pending</h2><div id="splitStat" class="stat">--</div></div>
     </section>
     <section class="card">
       <div class="toolbar">
@@ -77,7 +79,7 @@ app.MapGet("/", () => Results.Content($$"""
       try{const h=await fetch('/health');const j=await h.json();document.getElementById('healthStat').innerHTML=`<span class="ok">OK (${j.release})</span>`;}catch{document.getElementById('healthStat').innerHTML='<span class="bad">Unavailable</span>';}
       try{const c=await fetch('/api/config');const j=await c.json();document.getElementById('cfgStat').innerHTML=c.ok&&j.configured?'<span class="ok">Configured</span>':'<span class="bad">HTTP '+c.status+'</span>';}catch{document.getElementById('cfgStat').innerHTML='<span class="bad">Error</span>';}
       try{const d=await fetch('/api/document');const j=await d.json();document.getElementById('docStat').innerHTML=d.ok?`<span class="ok">${j.document}</span>`:'<span class="bad">HTTP '+d.status+'</span>';}catch{document.getElementById('docStat').innerHTML='<span class="bad">Error</span>';}
-      try{const r=await fetch('/api/orders');if(!r.ok)throw 0;allOrders=await r.json();renderOrders();}catch{document.getElementById('rows').innerHTML='<tr><td colspan="3" class="bad">Orders endpoint unavailable (HTTP 503)</td></tr>';}
+      try{const r=await fetch('/api/orders');if(!r.ok)throw 0;allOrders=await r.json();document.getElementById('totalStat').textContent=allOrders.length;document.getElementById('splitStat').innerHTML=`<span class="ok">${allOrders.filter(o=>o.status==='Ready').length}</span> / <span class="warn">${allOrders.filter(o=>o.status==='Pending').length}</span>`;renderOrders();}catch{document.getElementById('rows').innerHTML='<tr><td colspan="3" class="bad">Orders endpoint unavailable (HTTP 503)</td></tr>';}
     }
     loadAll();
   </script>
