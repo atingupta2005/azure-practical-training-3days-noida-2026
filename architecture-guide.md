@@ -21,17 +21,17 @@ Before jumping into the labs, this guide explains **what we are building**, **ho
 **OrderDesk** is a small order-tracking web application built in two flavors to mirror real enterprise teams:
 
 1. **Modern OrderDesk (.NET 10 Web API)** — runs on **Azure App Service (Linux)** across 3 versions:
-   - **`v1` (Day 1):** Returns static health (`{"status":"ok","release":"v1"}`), static orders (`101 Ready`, `102 Pending`), and a simple HTML home page (`/`).
-   - **`v2` (Day 1):** Same API with `release: "v2"` so we can practice upgrading and rolling back.
-   - **`v3` (Days 2 & 3):** Connects to **Azure SQL** (real orders), **Azure Blob Storage** (order proof document), **Azure Key Vault** (configuration marker), and **Application Insights** (logs & performance).
+   - **`v1` (Day 1):** Returns static health (`{"status":"ok","release":"v1"}`), static orders (`101 Ready`, `102 Pending`), and a responsive Order Queue dashboard (`/` with search and filter).
+   - **`v2` (Day 1):** Adds a **3-Tab QA Workspace** (Orders Queue + Export CSV, QA Order Validation Form, and One-Click API Contract Checker + `/api/orders/{id}` lookup returning `200` or `404`) while keeping `/health` (`release: "v2"`) and `/api/orders` contracts identical for upgrades and rollbacks.
+   - **`v3` (Days 2 & 3):** Connects to **Azure SQL** (real orders), **Azure Blob Storage** (order proof document), **Azure Key Vault** (configuration marker), and **Application Insights** (logs & performance), adding a **Dependency SLA Inspector** and **QA Endpoint & Negative Runner**.
 2. **Legacy OrderDesk (ASP.NET Framework 4.8)** — runs on **Windows Server + IIS** (`v1` and `v2`) so we practice managing classic Windows-hosted web apps alongside modern cloud apps.
 
 ### OrderDesk Endpoints (`v3`)
 | Endpoint | What it checks / returns |
 |---|---|
-| `GET /` | HTML landing page showing the active release and a link to orders |
+| `GET /` | 3-tab QA & SRE Console showing active release, dependency cards, SQL Orders filter/CSV export, Dependency SLA timings, and negative contract checks |
 | `GET /health` | Process health (`{"status":"ok","release":"v3"}`) — proves the web process is running, not that databases work |
-| `GET /api/orders` | Returns orders from Azure SQL (`101 Ready`, `102 Pending`); returns `503` if `LAB_DEFECT=true` or SQL fails |
+| `GET /api/orders` & `GET /api/orders/{id}` | Returns orders from Azure SQL (`101 Ready`, `102 Pending`) or `404` on unknown IDs (`/api/orders/999`); returns `503` if `LAB_DEFECT=true` or SQL fails |
 | `GET /api/document` | Reads `proof.txt` from Azure Blob Storage via Managed Identity (`{"document":"orderdesk-document-ok"}`); returns `503` if Blob is unreachable |
 | `GET /api/config` | Reads the `TRAINING_MARKER` app setting via a **Key Vault Reference** (`@Microsoft.KeyVault(...)`), returning HTTP `200` (`{"configured":true}`) when set or HTTP `503` (`{"configured":false}`) when deleted or unauthorized. *(Example: If `TRAINING_MARKER` points to `https://grp01-nd26-kv.vault.azure.net/secrets/training-marker` and the App Service Managed Identity has `Key Vault Secrets User`, App Service fetches the secret value transparently at startup and `/api/config` returns `200`. When a teammate deletes that setting or removes RBAC access during Module 6, App Service receives no secret and `/api/config` returns `503` so health/readiness probes fail safely instead of running half-configured.)* |
 
