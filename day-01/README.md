@@ -131,7 +131,31 @@ MSDN    <your-subscription-id>                <your-tenant-id>
 
 ![Azure Portal Resource Group Overview](assets/portal-rg-grp01.png)
 
-> **Screenshot guide:** **1** Open your group's resource group (`grp01-rg`) · **2** Check **Access control (IAM)** · **3** View **Tags** · **4** Click **+ Create** to add a new resource.
+> **Screenshot guide:** **1** Open your group's resource group (`grp01-rg`) · **2** Click **Access control (IAM)** · **3** Click **Tags** · **4** Click **+ Create** to add a new resource.
+
+   - Inside **Overview**, review the existing resources (`grp01-iis`, `grp01nd26st`, `grp01-law`, etc.) **(2)** and note the **+ Create** button **(1)**:
+
+![Azure Portal Resource Group Resources](assets/portal-rg-resources.png)
+
+> **Screenshot guide:** **1** **+ Create** adds a new resource inside `grp01-rg` · **2** Existing resources in `grp01-rg` (`grp01-iis`, `grp01nd26st`, `grp01-law`).
+
+   - Click **Access control (IAM)** **(1)** to inspect your group permissions (**View my access** **(2)** and **Role assignments** **(3)**):
+
+![Azure Portal Resource Group Access Control IAM](assets/portal-rg-iam-blade.png)
+
+> **Screenshot guide:** **1** Open **Access control (IAM)** · **2** Click **View my access** to see your `Contributor` role · **3** Switch to **Role assignments** to view group members.
+
+   - Click **Tags** **(1)** to see the group's existing tags (`purpose: training`) **(2)**:
+
+![Azure Portal Resource Group Tags](assets/portal-rg-tags-blade.png)
+
+> **Screenshot guide:** **1** Open **Tags** in the left menu · **2** Confirm existing tags (`purpose: training`).
+
+   - Clicking **+ Create** from **Overview** opens **Marketplace** scoped to `grp01-rg`, where you can search for any Azure service **(1)**:
+
+![Azure Portal Resource Group Create Marketplace](assets/portal-rg-create-blade.png)
+
+> **Screenshot guide:** **1** Search the Marketplace to create a resource directly inside `grp01-rg`.
 
 2. Now create a **Network Security Group (NSG)** for Module 2:
    - In the top search bar **(1)**, search for **Network security groups**, open it, and click **+ Create** **(2)**.
@@ -259,14 +283,14 @@ A **Virtual Network (VNet)** is your private network in the cloud, split into sm
 *Why create a Practice VNet?* Think of this as your personal sandbox network so you can practice creating a VNet and non-overlapping subnets without touching `shared-vnet` (where Bastion and the live IIS VMs run). *(If your group is short on time, your trainer may mark this step optional.)*
 
 1. In the top search bar, search for **Virtual networks** → click **+ Create**.
-2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG`** **(1)**, **Name = `grp0X-<user>-vnet`**, and **Region = `Central India`**.
-3. Click **Next** **(2)** until the **Address space** (**IP addresses**) tab **(3)**:
+2. On the **Basics** tab, select **Subscription = `MSDN`**, **Resource group = `$RG` (`grp01-rg`)** **(1)**, **Virtual network name = `grp0X-<user>-vnet` (`grp01-user01-vnet`)** **(2)**, and **Region = `Central India`** **(3)**.
+3. Click **Next** **(4)** until the **Address space** (**IP addresses**) tab:
    - On the **Address space** tab **(1)**, click **+ Add a subnet** **(2)** if needed, set **Starting address** to `10.50.0.0` **(3)** and **Size** to `/16` **(4)**, and add a subnet named **`practice`** (`10.50.1.0/24`).
 4. Click **Review + create** **(5)** → **Create** → **Go to resource**. *(This practice VNet is intentionally isolated and not peered to `shared-vnet`.)*
 
 ![Azure Portal Create Virtual Network](assets/portal-create-vnet.png)
 
-> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Click **Next** through tabs · **3** Switch to **Address space** · **4** Click **Review + create**.
+> **Screenshot guide:** **1** Select your group's **Resource group** (`grp01-rg`) · **2** Enter **Virtual network name** (`grp01-user01-vnet`) · **3** Select **Region** (`Central India`) · **4** Click **Next** to move to **Address space**.
 
 ![Azure Portal Create Virtual Network IP Addresses](assets/portal-vnet-ip.png)
 
