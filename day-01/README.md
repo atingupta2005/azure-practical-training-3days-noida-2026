@@ -95,7 +95,11 @@ In Azure, your **Tenant** is the company directory, your **Subscription** is the
 > **Who does this:** **All 5 members** (each signs in with their own `userXX@attt21.onmicrosoft.com` account)
 
 1. Open a **new Incognito / InPrivate browser window** (`Ctrl+Shift+N` in Chrome or Edge), go to the [Azure Portal](https://portal.azure.com), and sign in with your assigned `userXX@attt21.onmicrosoft.com` account. *(Using Incognito prevents your personal or work Microsoft session from interfering with the training tenant.)*
-2. Click the **Settings (gear)** icon in the top bar → **Directories + subscriptions** and confirm your active **Tenant** and **Subscription** match your group worksheet.
+2. Click the **Settings (gear)** icon **(1)** in the top bar → **Directories + subscriptions** **(2)** and confirm your active **Current directory** (`attt21.onmicrosoft.com`) **(3)** and **Subscription** (`MSDN`) match your group worksheet.
+
+![Azure Portal Directories and Subscriptions](assets/portal-directories-subscriptions.png)
+
+> **Screenshot guide:** **1** Click the **Settings (gear)** icon in the top bar · **2** Open **Directories + subscriptions** · **3** Confirm **Current directory** shows `attt21.onmicrosoft.com`.
 
 <details>
 <summary>Optional: Check context from Azure Cloud Shell / PowerShell 7</summary>
@@ -130,25 +134,47 @@ MSDN    <your-subscription-id>                <your-tenant-id>
 > **Screenshot guide:** **1** Open your group's resource group (`grp01-rg`) · **2** Check **Access control (IAM)** · **3** View **Tags** · **4** Click **+ Create** to add a new resource.
 
 2. Now create a **Network Security Group (NSG)** for Module 2:
-   - In the top search bar, search for **Network security groups** → click **+ Create**.
+   - In the top search bar **(1)**, search for **Network security groups**, open it, and click **+ Create** **(2)**.
+
+![Azure Portal Network Security Groups List](assets/portal-nsg-list.png)
+
+> **Screenshot guide:** **1** Search **Network security groups** in the top search bar · **2** Click **+ Create** to open the NSG creation wizard.
+
    - On the **Basics** tab:
      - **Subscription:** `MSDN`
      - **Resource group:** your group's RG (`$RG`) **(1)**
      - **Name:** `grp0X-<user>-nsg` (e.g., `grp01-user01-nsg`) **(2)**
      - **Region:** `Central India` **(3)**
-   - Click **Next: Tags >** **(4)** to switch to the **Tags** tab **(1)**:
-     1. Confirm you are on the **Tags** tab.
-     2. Enter **Name** = `purpose`.
-     3. Enter **Value** = `training`.
-     4. Click **Review + create** → once validation passes, click **Create**, then **Go to resource**.
+     - Click **Next : Tags >** **(4)**.
 
 ![Azure Portal Create NSG](assets/portal-create-nsg.png)
 
-> **Screenshot guide:** **1** Select your group's **Resource group** · **2** Enter `grp0X-<user>-nsg` · **3** Select **Central India** · **4** Click **Next : Tags >**.
+> **Screenshot guide:** **1** Select your group's **Resource group** (`grp01-rg`) · **2** Enter **Name** (`grp0X-<user>-nsg`) · **3** Select **Region** (`Central India`) · **4** Click **Next : Tags >**.
+
+   - On the **Tags** tab **(1)**:
+     1. Confirm you are on the **Tags** tab **(1)**.
+     2. Enter **Name** = `purpose` **(2)**.
+     3. Enter **Value** = `training` **(3)**.
+     4. Click **Review + create** **(4)** (or **Next : Review + create >**).
 
 ![Azure Portal Create NSG Tags Tab](assets/portal-create-nsg-tags.png)
 
-> **Screenshot guide:** **1** Open the **Tags** tab · **2** Enter **Name** = `purpose` · **3** Enter **Value** = `training` · **4** Click **Review + create**.
+> **Screenshot guide:** **1** Confirm the **Tags** tab is active · **2** Enter **Name** = `purpose` · **3** Enter **Value** = `training` · **4** Click **Review + create**.
+
+   - On the **Review + create** tab:
+     1. Confirm the green **Validation passed** banner appears **(1)**.
+     2. Review your **Basics** (`MSDN`, `grp01-rg`, `Central India`, `grp01-user01-nsg`) and **Tags** (`purpose: training`) **(2)**.
+     3. Click **Create** **(3)** at the bottom left.
+
+![Azure Portal NSG Review and Create](assets/portal-nsg-review-create.png)
+
+> **Screenshot guide:** **1** Confirm **Validation passed** · **2** Verify Resource group, Region, Name, and `purpose: training` tag · **3** Click **Create**.
+
+   - Wait ~15 seconds for **Your deployment is complete** **(1)**, then click **Go to resource** **(2)** to open your new NSG.
+
+![Azure Portal NSG Deployment Complete](assets/portal-nsg-deploy-complete.png)
+
+> **Screenshot guide:** **1** Wait for **Your deployment is complete** · **2** Click **Go to resource** to open your new NSG (`grp0X-<user>-nsg`).
 
 <details>
 <summary>Optional: Create and tag the NSG using Azure CLI</summary>
@@ -176,11 +202,15 @@ Expected output:
 > **Where you run this:** Azure Portal  
 > **Who does this:** **All 5 members** (each tags their own NSG)
 
-1. On your new NSG (`grp0X-<user>-nsg`), click **Tags** in the left menu.
-2. Enter **Name** = `lab`.
-3. Enter **Value** = `day01`.
-4. Click **Apply** at the bottom.
+1. On your new NSG (`grp0X-<user>-nsg`), click **Tags** **(1)** in the left menu.
+2. On the second row (below `purpose : training`), enter **Name** = `lab` **(2)**.
+3. Enter **Value** = `day01` **(3)**.
+4. Click **Apply** **(4)** at the bottom.
 5. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
+
+![Azure Portal NSG Add Lab Tag](assets/portal-nsg-tags-lab.png)
+
+> **Screenshot guide:** **1** Open **Tags** in the left menu · **2** Enter **Name** = `lab` on the new row · **3** Enter **Value** = `day01` · **4** Click **Apply** to merge the tag without overwriting `purpose: training`.
 
 <details>
 <summary>Optional: Inspect and merge tags using Azure PowerShell</summary>
@@ -340,6 +370,10 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 
 > **Screenshot guide:** **1** Open **Inbound security rules** · **2** Click **+ Add** · **3** Lower **Priority** numbers are evaluated first.
 
+![Azure Portal Add Inbound Security Rule](assets/portal-nsg-add-rule.png)
+
+> **Screenshot guide:** **1** Set **Source** = `IP Addresses` (`10.40.2.0/24`) · **2** Set **Destination** (`10.40.1X.4`) and **Destination port ranges** (`80`) · **3** Set **Action = Allow**, **Priority = 200**, **Name = allow-probe-http**, and click **Add**.
+
 2. Now attach this NSG to your group's IIS VM NIC:
    - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`).
    - Click **Networking → Network settings** **(1)**.
@@ -350,6 +384,10 @@ You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCod
 ![Azure Portal VM Network Settings](assets/portal-vm-nic-nsg.png)
 
 > **Screenshot guide:** **1** Open **Networking → Network settings** · **2–3** Click your VM's **Network interface** (`grp0X-iisVMNic`) to attach the NSG.
+
+![Azure Portal NIC Attach Network Security Group](assets/portal-nic-attach-nsg.png)
+
+> **Screenshot guide:** **1** Open **Settings → Network security group** on `grp0X-iisVMNic` · **2** Select your NSG (`grp0X-<user>-nsg`) from the dropdown · **3** Click **Save**.
 
 <details>
 <summary>Optional: Configure and attach the NSG rule to the VM NIC using Azure CLI</summary>
