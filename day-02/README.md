@@ -90,9 +90,12 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 > **Who does this:** **Member 4 (Driver)** uploads `proof.txt` to `orders-docs`; **Members 1, 2, 3, 5** refresh **Storage browser** in Azure Portal to confirm `proof.txt` appears
 
 1. In the **Azure Portal**, search for **Storage accounts** and open your group's storage account (`$Storage`, e.g., `grp01nd26st`).
-2. In the left menu, click **Storage browser** (or **Data storage → Containers**) → open **`orders-docs`**.
-3. Click **Upload** → **Browse for files** → select [sql/proof.txt](sql/proof.txt) → check **Overwrite if files already exist** → click **Upload**.
-4. Confirm `proof.txt` appears in the `orders-docs` container list.
+2. In the left menu, click **Storage browser** (or **Data storage → Containers**).
+3. Open the **`orders-docs`** container.
+4. Click **Upload**.
+5. Click **Browse for files** and select [sql/proof.txt](sql/proof.txt).
+6. Check **Overwrite if files already exist** and click **Upload**.
+7. Confirm `proof.txt` appears in the `orders-docs` container list.
 
 ![Azure Portal Storage Browser](assets/portal-storage-orders-docs.png)
 
@@ -162,7 +165,11 @@ Invoke-RestMethod "$AppUrl/api/orders"
 Invoke-RestMethod "$AppUrl/api/document"
 ```
 
-You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`. Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
+You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`.
+
+![OrderDesk V3 Deploy and Data Verification](assets/m05-v3-deploy-output.png)
+
+Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
 
 ![OrderDesk V3 Live Dashboard](assets/orderdesk-v3-dashboard.png)
 
@@ -244,6 +251,8 @@ Good QA means testing failure paths, too:
 3. Wait ~30–60 seconds and open `$AppUrl/api/config` in your browser (or Cloud Shell). You should see **`HTTP 503`** with `{"configured":false}`.
 4. Immediately add **`TRAINING_MARKER`** back (`@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`), click **Apply**, and confirm `$AppUrl/api/config` returns **`HTTP 200`** with `{"configured":true}`.
 
+![Missing Setting 503 and Recovery](assets/m06-config-503-recovery.png)
+
 <details>
 <summary>Optional: Automate the missing-config test and recovery in PowerShell</summary>
 
@@ -306,7 +315,7 @@ So far we have been working on our Day 1 app. Now our team needs a **separate, i
 
 1. Step into `day-02/terraform/` and copy `learner.auto.tfvars.example` to `learner.auto.tfvars`.
 2. Fill in your group's values (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
-3. Run `terraform init` **(1)**, `terraform validate` **(2)**, and `terraform plan -out=qa.tfplan` **(3)**:
+3. Run `terraform init` **(1)**, `terraform validate` **(2)**, and `terraform plan -out qa.tfplan` **(3)**:
 
 ![Terraform Init Validate Plan Output](assets/terraform-plan-output.png)
 
@@ -322,7 +331,7 @@ terraform init
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 terraform validate
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
-terraform plan -out=qa.tfplan
+terraform plan -out qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 ```
 
@@ -330,7 +339,7 @@ You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service
 
 ### 2. Review the saved plan and apply
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-02/terraform/`, then return to `day-02/`)  
+> **Where you run this:** **Apache Guacamole Linux Terminal** (`http://20.219.142.167/guacamole/` → `userXX`) or **Azure Cloud Shell (PowerShell)**, inside `day-02/terraform/`, then return to `day-02/`  
 > **Who does this:** **Member 5 (Driver)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.

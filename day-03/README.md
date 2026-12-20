@@ -106,7 +106,7 @@ Playwright opens Chromium, checks the OrderDesk heading, clicks **View orders**,
 
 ### 3. Short controlled load test (27 min)
 
-> **Where you run this:** Your laptop (PowerShell 7) / Azure Cloud Shell  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, **Apache Guacamole**, or your **Dedicated Windows VM (`user01-vm`–`user20-vm`)**  
 > **Who does this:** **Member 1 (Driver)** runs `load.py $QaUrl` (one run per group); **Members 4 & 5** record latency, RPS, and `errors=0` in `reference/evidence.md`
 
 ```powershell
@@ -156,7 +156,7 @@ When a user reports *"the app is failing"* or *"the app feels slow"*, guessing i
 
 ### 2. Run the error and slowness experiments (30 min)
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, **Apache Guacamole**, or your **Dedicated Windows VM (`user01-vm`–`user20-vm`)**, inside `day-03/`  
 > **Who does this:** **Member 2 (Driver)** runs `Invoke-QAExperiment.ps1`; **Members 1, 3, 4, 5** watch **Failures** and **Performance** update in Azure Portal
 
 Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag, waits for the symptom to appear, and automatically restores the healthy setting in its `finally` block. Do not interrupt it mid-run.
@@ -174,6 +174,8 @@ Experiment 'Delay' active: observed ~1200ms response delay; restored healthy set
 
 - **Error scenario:** `/api/orders` returns `503` while `/health` still returns `200` (`v3`).
 - **Delay scenario:** Adds ~1.2 seconds of server delay so you can see the latency spike compared to your baseline.
+
+![M10 Error and Delay Experiment Output](assets/m10-experiments-output.png)
 
 ### 3. Investigate with KQL (27 min)
 
@@ -245,7 +247,7 @@ Inspect your group's QA App Service (`grp0X-nd26-qa`) and dependencies across th
 
 ### 2. Simulate a dependency failure (20 min)
 
-> **Where you run this:** Your laptop (PowerShell 7, inside `day-03/`) / Azure Cloud Shell  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, **Apache Guacamole**, or your **Dedicated Windows VM (`user01-vm`–`user20-vm`)**, inside `day-03/`  
 > **Who does this:** **Member 3 (Driver)** runs `Invoke-QAExperiment.ps1 -Scenario Dependency`; **All 5 members** check `/health` (`200`) vs `/api/document` (`503`) in browser and confirm recovery
 
 ```powershell
@@ -258,6 +260,8 @@ Experiment 'Dependency' active: /health returned 200 while /api/document returne
 ```
 
 This temporarily points `BLOB_URL` to a missing file, confirms `/api/document` returns `503` while `/health` stays `200`, restores the real `BLOB_URL`, and verifies `smoke.py` passes again. Notice why checking `/health` alone is never enough to approve a release!
+
+![M11 Dependency Fault and Recovery](assets/m11-dependency-fault.png)
 
 ---
 
