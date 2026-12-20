@@ -158,11 +158,17 @@ MSDN    <your-subscription-id>                <your-tenant-id>
 > **Screenshot guide:** **1** Search the Marketplace to create a resource directly inside `grp01-rg`.
 
 2. Now create a **Network Security Group (NSG)** for Module 2:
-   - In the top search bar **(1)**, search for **Network security groups**, open it, and click **+ Create** **(2)**.
+   - In the top search bar **(1)**, type **`Network security groups`**, and under **Services** click **`Network security group`** **(2)** *(avoid clicking `Flow log` or `Marketplace`)*.
+
+![Azure Portal Search Network Security Group](assets/portal-nsg-search.png)
+
+> **Screenshot guide:** **1** Type `Network security groups` in the top search bar · **2** Under **Services**, click **Network security group**.
+
+   - On the **Network security groups** blade, click **+ Create** **(1)**.
 
 ![Azure Portal Network Security Groups List](assets/portal-nsg-list.png)
 
-> **Screenshot guide:** **1** Search **Network security groups** in the top search bar · **2** Click **+ Create** to open the NSG creation wizard.
+> **Screenshot guide:** **1** Click **+ Create** to open the NSG creation wizard.
 
    - On the **Basics** tab:
      - **Subscription:** `MSDN`
