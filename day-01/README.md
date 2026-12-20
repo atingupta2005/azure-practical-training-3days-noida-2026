@@ -161,7 +161,7 @@ az network nsg update -g $RG -n $Nsg --set tags.lab=day01 --query "{name:name, t
 Expected output:
 ```json
 {
-  "name": "grp01-user03-nsg",
+  "name": "grp01-user01-nsg",
   "tags": {
     "lab": "day01",
     "purpose": "training"
@@ -177,8 +177,10 @@ Expected output:
 > **Who does this:** **All 5 members** (each tags their own NSG)
 
 1. On your new NSG (`grp0X-<user>-nsg`), click **Tags** in the left menu.
-2. Add a new row: **Name** = `lab`, **Value** = `day01`, then click **Apply**.
-3. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
+2. Enter **Name** = `lab`.
+3. Enter **Value** = `day01`.
+4. Click **Apply** at the bottom.
+5. Confirm both `purpose : training` and `lab : day01` appear—adding a tag keeps existing tags intact (tags organize resources and never grant permissions).
 
 <details>
 <summary>Optional: Inspect and merge tags using Azure PowerShell</summary>
@@ -313,25 +315,37 @@ Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing | Select-Object StatusCo
 
 You should see the private IP address, `TcpTestSucceeded : True`, and `StatusCode : 200`.
 
+![Client Test VM DNS and HTTP Check](assets/m02-probe-dns-http.png)
+
 ### 3. Attach the NSG and allow traffic from the Client Test subnet
 
 > **Where you run this:** Azure Portal  
 > **Who does this:** **Member 1 (Driver)** adds `allow-probe-http` and attaches the NSG to `grp0X-iis` NIC; **Members 2–5** verify the rules and NIC association in Azure Portal
 
 1. Open your NSG (`$Nsg`, inside `$RG`) → in the left menu click **Settings → Inbound security rules** **(1)** → click **+ Add** **(2)** and inspect the priority order in the rule table **(3)**:
-   - **Source:** `IP Addresses` → **Source IP addresses/CIDR ranges:** `10.40.2.0/24` (the `probe` subnet)
+   - **Source:** `IP Addresses`
+   - **Source IP addresses/CIDR ranges:** `10.40.2.0/24` (the `probe` subnet)
    - **Source port ranges:** `*`
-   - **Destination:** `IP Addresses` → **Destination IP addresses/CIDR ranges:** `$TargetIP` (your group's IIS VM private IP)
-   - **Service:** `Custom` → **Destination port ranges:** `80` → **Protocol:** `TCP`
-   - **Action:** `Allow` → **Priority:** `200` → **Name:** `allow-probe-http` → click **Add**.
+   - **Destination:** `IP Addresses`
+   - **Destination IP addresses/CIDR ranges:** your group's IIS VM private IP (`$TargetIP`, e.g., `10.40.11.4` for Group 1, `10.40.12.4` for Group 2, `10.40.13.4` for Group 3, `10.40.14.4` for Group 4)
+   - **Service:** `Custom`
+   - **Destination port ranges:** `80`
+   - **Protocol:** `TCP`
+   - **Action:** `Allow`
+   - **Priority:** `200`
+   - **Name:** `allow-probe-http`
+   - Click **Add**.
 
 ![Azure Portal NSG Inbound Security Rules](assets/portal-nsg-inbound-rules.png)
 
 > **Screenshot guide:** **1** Open **Inbound security rules** · **2** Click **+ Add** · **3** Lower **Priority** numbers are evaluated first.
 
 2. Now attach this NSG to your group's IIS VM NIC:
-   - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`) → **Networking → Network settings** **(1)** → click the **Network interface** link (`grp0X-iisVMNic`) **(2 / 3)**.
-   - On the NIC, click **Settings → Network security group** → **Edit** → select your NSG (`$Nsg`) → click **Save**. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
+   - Open **Virtual machines** → `$TargetVM` (`grp0X-iis`).
+   - Click **Networking → Network settings** **(1)**.
+   - Click the **Network interface** link (`grp0X-iisVMNic`) **(2 / 3)**.
+   - In the NIC left menu, click **Settings → Network security group**.
+   - Click **Edit**, select your NSG (`$Nsg`), and click **Save**. *(Attaching at the VM's NIC protects your group's VM directly inside `$RG` without needing write access to `shared-vnet`.)*
 
 ![Azure Portal VM Network Settings](assets/portal-vm-nic-nsg.png)
 
@@ -363,8 +377,16 @@ Allow     Inbound      allow-probe-http  200         Tcp
 Because Azure VNets allow internal traffic by default, we add a higher-priority `Deny` rule (`priority 100`, which beats `200`) to simulate a misconfigured firewall:
 
 1. In the **Azure Portal**, open your NSG (`$Nsg`) → **Inbound security rules** → **+ Add**:
-   - **Source:** IP Addresses (`$ProbeCIDR`), **Destination:** IP Addresses (`$TargetIP`), **Port:** `80`, **Protocol:** `TCP`
-   - **Action:** `Deny`, **Priority:** `100`, **Name:** `deny-probe-http`
+   - **Source:** `IP Addresses`
+   - **Source IP addresses/CIDR ranges:** `10.40.2.0/24`
+   - **Destination:** `IP Addresses`
+   - **Destination IP addresses/CIDR ranges:** your group's IIS VM private IP (e.g., `10.40.11.4` for Group 1)
+   - **Destination port ranges:** `80`
+   - **Protocol:** `TCP`
+   - **Action:** `Deny`
+   - **Priority:** `100`
+   - **Name:** `deny-probe-http`
+   - Click **Add**.
 
 <details>
 <summary>Optional: Add the temporary deny rule using Azure CLI</summary>
@@ -412,6 +434,8 @@ allow-probe-http  200         Allow
 </details>
 
 Switch back to the **Client Test VM (Bastion)** and run `Test-NetConnection $TargetIP -Port 80` and `Invoke-WebRequest "http://$TargetDNS/" -UseBasicParsing`—both should pass again (`True` and `200`).
+
+![Client Test VM Blocked vs Recovered](assets/m02-probe-blocked-recovered.png)
 
 ---
 
@@ -505,7 +529,19 @@ Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → 
 
 Inside the VM, we ask Azure's local metadata service (`169.254.169.254`, also called IMDS) for a short-lived token for Azure Storage, then use that token to download `proof.txt`. Never print or save the token itself.
 
+First set `$IdentityStorage` for your group (because `grp0X-iis` is a clean Windows VM without your Cloud Shell variables):
+
+| Group | `$IdentityStorage` |
+|---|---|
+| **Group 1** | `grp01nd26st` |
+| **Group 2** | `grp02nd26st` |
+| **Group 3** | `grp03nd26st` |
+| **Group 4** | `grp04nd26st` |
+
 ```powershell
+# Example for Group 1 (replace with your group's storage account from the table above):
+$IdentityStorage = "grp01nd26st"
+
 $token = (Invoke-RestMethod -Headers @{Metadata='true'} -Uri 'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fstorage.azure.com%2F').access_token
 try {
   $headers = @{Authorization="Bearer $token"; 'x-ms-version'='2021-12-02'; 'x-ms-date'=[DateTime]::UtcNow.ToString('R')}
@@ -516,6 +552,8 @@ try {
 ```
 
 You should see `200` and `identity-ok`. If you get `403`, wait a minute for RBAC propagation or ask your trainer to check the role scope.
+
+![IIS Target VM IMDS Blob Read](assets/m03-imds-blob-read.png)
 
 ---
 
@@ -554,7 +592,7 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 > **Screenshot guide:** **1** Open **Development Tools → Advanced Tools** · **2** Click **Go →** to launch Kudu.
 
 2. In Kudu's top menu, click **Tools → Zip Push Deploy**.
-3. Drag and drop **`orderdesk-v1.zip`** onto the deploy area and wait for the deployment to finish.
+3. Drag and drop **`day-01/orderdesk-v1.zip`** from your cloned repository onto the deploy area and wait for the deployment to finish.
 4. Wait ~50–80 seconds for the Linux container to start, then open these URLs in your browser:
    - `$AppUrl/` → shows `OrderDesk`, `Release: v1`, and `View orders`
    - `$AppUrl/health` → expected: `{"status":"ok","release":"v1"}`
@@ -565,8 +603,8 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 ![OrderDesk Live Orders API](assets/orderdesk-orders.png)
 
 #### Upgrade to V2, then roll back to V1 (Azure Portal UI)
-1. Repeat **Tools → Zip Push Deploy** with **`orderdesk-v2.zip`**, wait ~50–80 seconds, and verify `$AppUrl/health` returns `{"status":"ok","release":"v2"}`.
-2. Now practice a safe **rollback**: deploy **`orderdesk-v1.zip`** again via **Zip Push Deploy**, wait ~50–80 seconds, and confirm `$AppUrl/health` returns `{"status":"ok","release":"v1"}` and `/api/orders` still returns orders `101` and `102`.
+1. Repeat **Tools → Zip Push Deploy** with **`day-01/orderdesk-v2.zip`**, wait ~50–80 seconds, and verify `$AppUrl/health` returns `{"status":"ok","release":"v2"}`.
+2. Now practice a safe **rollback**: deploy **`day-01/orderdesk-v1.zip`** again via **Zip Push Deploy**, wait ~50–80 seconds, and confirm `$AppUrl/health` returns `{"status":"ok","release":"v1"}` and `/api/orders` still returns orders `101` and `102`.
 
 <details>
 <summary>Optional: Deploy V1 → V2 → V1 and validate using Azure Cloud Shell / CLI</summary>
@@ -645,6 +683,8 @@ Expected output:
 ```text
 OrderDesk Legacy | Release: v1 | Status: Running
 ```
+
+![IIS OrderDeskLab Deploy and Rollback](assets/m04-iis-release-rollback.png)
 
 ---
 
