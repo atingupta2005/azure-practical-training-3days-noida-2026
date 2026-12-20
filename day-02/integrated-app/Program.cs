@@ -10,10 +10,37 @@ if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_
 var app = builder.Build();
 var cfg = app.Configuration;
 var release = File.ReadAllText(Path.Combine(app.Environment.ContentRootPath, "release.txt")).Trim();
+// Set ENABLE_QA_TOOLS=false in Production so end users see only Live Orders (no SLA or QA diagnostic tabs).
+var showQaTools = !string.Equals(cfg["ENABLE_QA_TOOLS"], "false", StringComparison.OrdinalIgnoreCase);
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", release }));
 
-app.MapGet("/", () => Results.Content($$"""
+app.MapGet("/", () => {
+    var qaTabsHtml = showQaTools ? """
+    <div class="tabs">
+      <button type="button" class="tab active" onclick="showTab('orders',this)">1. Live SQL Orders</button>
+      <button type="button" class="tab" onclick="showTab('deps',this)">2. Dependency SLA Inspector</button>
+      <button type="button" class="tab" onclick="showTab('probe',this)">3. QA Endpoint &amp; Negative Runner</button>
+    </div>
+    """ : "";
+    var qaPanelsHtml = showQaTools ? """
+    <section id="tab-deps" class="card hidden">
+      <div class="toolbar"><strong>Dependency Status &amp; Response Time (ms)</strong><button type="button" onclick="loadAll()">Re-measure SLA</button></div>
+      <table><thead><tr><th>Endpoint</th><th>Azure Dependency</th><th>HTTP Status</th><th>Latency</th></tr></thead><tbody id="depRows"></tbody></table>
+    </section>
+    <section id="tab-probe" class="card hidden">
+      <div class="toolbar"><strong>QA Contract &amp; Negative Check Console</strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button type="button" onclick="probe('/health')">GET /health</button>
+        <button type="button" onclick="probe('/api/orders')">GET /api/orders</button>
+        <button type="button" onclick="probe('/api/config')">GET /api/config</button>
+        <button type="button" onclick="probe('/api/document')">GET /api/document</button>
+        <button type="button" onclick="probe('/api/orders/999')">Negative: GET /api/orders/999 (404)</button>
+      </div>
+      <pre id="probeOut" class="codebox">Run any endpoint check to inspect status code, latency, and JSON contract...</pre>
+    </section>
+    """ : "";
+    return Results.Content($$"""
 <!doctype html>
 <html lang="en">
 <head>
@@ -59,11 +86,7 @@ app.MapGet("/", () => Results.Content($$"""
     </nav>
   </header>
   <main>
-    <div class="tabs">
-      <button type="button" class="tab active" onclick="showTab('orders',this)">1. Live SQL Orders</button>
-      <button type="button" class="tab" onclick="showTab('deps',this)">2. Dependency SLA Inspector</button>
-      <button type="button" class="tab" onclick="showTab('probe',this)">3. QA Endpoint &amp; Negative Runner</button>
-    </div>
+    {{qaTabsHtml}}
     <section class="grid">
       <div class="card"><h2>Service Health</h2><div id="healthStat" class="stat">Checking...</div></div>
       <div class="card"><h2>Key Vault Config</h2><div id="cfgStat" class="stat">Checking...</div></div>
@@ -83,26 +106,12 @@ app.MapGet("/", () => Results.Content($$"""
       </div>
       <table><thead><tr><th>Order ID</th><th>Status</th><th>Source</th></tr></thead><tbody id="rows"><tr><td colspan="3">Loading orders...</td></tr></tbody></table>
     </section>
-    <section id="tab-deps" class="card hidden">
-      <div class="toolbar"><strong>Dependency Status &amp; Response Time (ms)</strong><button type="button" onclick="loadAll()">Re-measure SLA</button></div>
-      <table><thead><tr><th>Endpoint</th><th>Azure Dependency</th><th>HTTP Status</th><th>Latency</th></tr></thead><tbody id="depRows"></tbody></table>
-    </section>
-    <section id="tab-probe" class="card hidden">
-      <div class="toolbar"><strong>QA Contract &amp; Negative Check Console</strong></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <button type="button" onclick="probe('/health')">GET /health</button>
-        <button type="button" onclick="probe('/api/orders')">GET /api/orders</button>
-        <button type="button" onclick="probe('/api/config')">GET /api/config</button>
-        <button type="button" onclick="probe('/api/document')">GET /api/document</button>
-        <button type="button" onclick="probe('/api/orders/999')">Negative: GET /api/orders/999 (404)</button>
-      </div>
-      <pre id="probeOut" class="codebox">Run any endpoint check to inspect status code, latency, and JSON contract...</pre>
-    </section>
+    {{qaPanelsHtml}}
   </main>
   <script>
     let allOrders=[];
     function showTab(id, btn){
-      ['orders','deps','probe'].forEach(k=>document.getElementById('tab-'+k).classList.toggle('hidden', k!==id));
+      ['orders','deps','probe'].forEach(k=>document.getElementById('tab-'+k)?.classList.toggle('hidden', k!==id));
       document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
       if(btn) btn.classList.add('active');
     }
@@ -119,7 +128,8 @@ app.MapGet("/", () => Results.Content($$"""
       try{const {r,ms}=await timed('/api/config');const j=await r.json();document.getElementById('cfgStat').innerHTML=r.ok&&j.configured?'<span class="ok">Configured</span>':'<span class="bad">HTTP '+r.status+'</span>';depLog.push(['/api/config','Key Vault Reference',r.status,ms+' ms']);}catch{document.getElementById('cfgStat').innerHTML='<span class="bad">Error</span>';}
       try{const {r,ms}=await timed('/api/document');const j=await r.json();document.getElementById('docStat').innerHTML=r.ok?`<span class="ok">${j.document}</span>`:'<span class="bad">HTTP '+r.status+'</span>';depLog.push(['/api/document','Blob Managed Identity',r.status,ms+' ms']);}catch{document.getElementById('docStat').innerHTML='<span class="bad">Error</span>';}
       try{const {r,ms}=await timed('/api/orders');depLog.push(['/api/orders','Azure SQL Managed Identity',r.status,ms+' ms']);if(!r.ok)throw 0;allOrders=await r.json();document.getElementById('totalStat').textContent=allOrders.length;document.getElementById('splitStat').innerHTML=`<span class="ok">${allOrders.filter(o=>o.status==='Ready').length}</span> / <span class="warn">${allOrders.filter(o=>o.status==='Pending').length}</span>`;renderOrders();}catch{document.getElementById('rows').innerHTML='<tr><td colspan="3" class="bad">Orders endpoint unavailable (HTTP 503)</td></tr>';}
-      document.getElementById('depRows').innerHTML=depLog.map(x=>`<tr><td><code>${x[0]}</code></td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('');
+      const depEl = document.getElementById('depRows');
+      if (depEl) depEl.innerHTML=depLog.map(x=>`<tr><td><code>${x[0]}</code></td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('');
     }
     function exportCsv(){
       const csv='id,status\n'+allOrders.map(o=>`${o.id},${o.status}`).join('\n');
@@ -133,7 +143,8 @@ app.MapGet("/", () => Results.Content($$"""
   </script>
 </body>
 </html>
-""","text/html"));
+""","text/html");
+});
 
 app.MapGet("/api/config", () => {
     var marker = cfg["TRAINING_MARKER"];

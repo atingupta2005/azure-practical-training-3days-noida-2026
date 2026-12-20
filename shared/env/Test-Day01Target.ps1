@@ -1,7 +1,7 @@
 # Read-only guard for M05/M06. Run before mutations.
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/learner-day01.ps1"
-. "$PSScriptRoot/learner-day23.ps1"
+. "$PSScriptRoot/learner-days-2-and-3.ps1"
 foreach($value in @($Subscription,$Tenant,$RG,$App,$AppUrl,$QaRG,$QaApp,$Storage,$Container,$SqlServer,$Db,$Vault)){if(!$value -or $value -eq 'REPLACE'){throw 'Incomplete worksheet'}}
 $ctx=az account show -o json | ConvertFrom-Json
 if($LASTEXITCODE -ne 0 -or $ctx.id -ne $Subscription -or $ctx.tenantId -ne $Tenant){throw 'Wrong Azure context'}

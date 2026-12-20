@@ -10,26 +10,26 @@ Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / 
 
 | Student Account | Group | Role in Group Modules | Dedicated Windows VM (Bastion-Only) | Group RG | Group Env Files (`shared/env/`) |
 |---|---|---|---|---|---|
-| `user01@attt21.onmicrosoft.com` | **Group 1** | Member 1 (`M02` Active Lead) | `user01-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-day23.grp01.ps1` |
-| `user02@attt21.onmicrosoft.com` | **Group 1** | Member 2 (`M03` Active Lead) | `user02-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-day23.grp01.ps1` |
-| `user03@attt21.onmicrosoft.com` | **Group 1** | Member 3 (`M04` Active Lead) | `user03-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-day23.grp01.ps1` |
-| `user04@attt21.onmicrosoft.com` | **Group 1** | Member 4 (`M05–M06` Active Lead) | `user04-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-day23.grp01.ps1` |
-| `user05@attt21.onmicrosoft.com` | **Group 1** | Member 5 (`M07–M08` Active Lead) | `user05-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-day23.grp01.ps1` |
-| `user06@attt21.onmicrosoft.com` | **Group 2** | Member 1 (`M02` Active Lead) | `user06-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-day23.grp02.ps1` |
-| `user07@attt21.onmicrosoft.com` | **Group 2** | Member 2 (`M03` Active Lead) | `user07-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-day23.grp02.ps1` |
-| `user08@attt21.onmicrosoft.com` | **Group 2** | Member 3 (`M04` Active Lead) | `user08-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-day23.grp02.ps1` |
-| `user09@attt21.onmicrosoft.com` | **Group 2** | Member 4 (`M05–M06` Active Lead) | `user09-vm` (`grp02-vms-rg`, `eastus`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-day23.grp02.ps1` |
-| `user10@attt21.onmicrosoft.com` | **Group 2** | Member 5 (`M07–M08` Active Lead) | `user10-vm` (`grp02-vms-rg`, `eastus`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-day23.grp02.ps1` |
-| `user11@attt21.onmicrosoft.com` | **Group 3** | Member 1 (`M02` Active Lead) | `user11-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-day23.grp03.ps1` |
-| `user12@attt21.onmicrosoft.com` | **Group 3** | Member 2 (`M03` Active Lead) | `user12-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-day23.grp03.ps1` |
-| `user13@attt21.onmicrosoft.com` | **Group 3** | Member 3 (`M04` Active Lead) | `user13-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-day23.grp03.ps1` |
-| `user14@attt21.onmicrosoft.com` | **Group 3** | Member 4 (`M05–M06` Active Lead) | `user14-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-day23.grp03.ps1` |
-| `user15@attt21.onmicrosoft.com` | **Group 3** | Member 5 (`M07–M08` Active Lead) | `user15-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-day23.grp03.ps1` |
-| `user16@attt21.onmicrosoft.com` | **Group 4** | Member 1 (`M02` Active Lead) | `user16-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-day23.grp04.ps1` |
-| `user17@attt21.onmicrosoft.com` | **Group 4** | Member 2 (`M03` Active Lead) | `user17-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-day23.grp04.ps1` |
-| `user18@attt21.onmicrosoft.com` | **Group 4** | Member 3 (`M04` Active Lead) | `user18-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-day23.grp04.ps1` |
-| `user19@attt21.onmicrosoft.com` | **Group 4** | Member 4 (`M05–M06` Active Lead) | `user19-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-day23.grp04.ps1` |
-| `user20@attt21.onmicrosoft.com` | **Group 4** | Member 5 (`M07–M08` Active Lead) | `user20-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-day23.grp04.ps1` |
+| `user01@attt21.onmicrosoft.com` | **Group 1** | Member 1 (`M02` Active Lead) | `user01-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-days-2-and-3.grp01.ps1` |
+| `user02@attt21.onmicrosoft.com` | **Group 1** | Member 2 (`M03` Active Lead) | `user02-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-days-2-and-3.grp01.ps1` |
+| `user03@attt21.onmicrosoft.com` | **Group 1** | Member 3 (`M04` Active Lead) | `user03-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-days-2-and-3.grp01.ps1` |
+| `user04@attt21.onmicrosoft.com` | **Group 1** | Member 4 (`M05–M06` Active Lead) | `user04-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-days-2-and-3.grp01.ps1` |
+| `user05@attt21.onmicrosoft.com` | **Group 1** | Member 5 (`M07–M08` Active Lead) | `user05-vm` (`grp01-vms-rg`, `eastus2`) | `grp01-rg` | `learner-day01.grp01.ps1`, `learner-days-2-and-3.grp01.ps1` |
+| `user06@attt21.onmicrosoft.com` | **Group 2** | Member 1 (`M02` Active Lead) | `user06-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-days-2-and-3.grp02.ps1` |
+| `user07@attt21.onmicrosoft.com` | **Group 2** | Member 2 (`M03` Active Lead) | `user07-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-days-2-and-3.grp02.ps1` |
+| `user08@attt21.onmicrosoft.com` | **Group 2** | Member 3 (`M04` Active Lead) | `user08-vm` (`grp02-vms-rg`, `eastus2`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-days-2-and-3.grp02.ps1` |
+| `user09@attt21.onmicrosoft.com` | **Group 2** | Member 4 (`M05–M06` Active Lead) | `user09-vm` (`grp02-vms-rg`, `eastus`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-days-2-and-3.grp02.ps1` |
+| `user10@attt21.onmicrosoft.com` | **Group 2** | Member 5 (`M07–M08` Active Lead) | `user10-vm` (`grp02-vms-rg`, `eastus`) | `grp02-rg` | `learner-day01.grp02.ps1`, `learner-days-2-and-3.grp02.ps1` |
+| `user11@attt21.onmicrosoft.com` | **Group 3** | Member 1 (`M02` Active Lead) | `user11-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-days-2-and-3.grp03.ps1` |
+| `user12@attt21.onmicrosoft.com` | **Group 3** | Member 2 (`M03` Active Lead) | `user12-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-days-2-and-3.grp03.ps1` |
+| `user13@attt21.onmicrosoft.com` | **Group 3** | Member 3 (`M04` Active Lead) | `user13-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-days-2-and-3.grp03.ps1` |
+| `user14@attt21.onmicrosoft.com` | **Group 3** | Member 4 (`M05–M06` Active Lead) | `user14-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-days-2-and-3.grp03.ps1` |
+| `user15@attt21.onmicrosoft.com` | **Group 3** | Member 5 (`M07–M08` Active Lead) | `user15-vm` (`grp03-vms-rg`, `westus2`) | `grp03-rg` | `learner-day01.grp03.ps1`, `learner-days-2-and-3.grp03.ps1` |
+| `user16@attt21.onmicrosoft.com` | **Group 4** | Member 1 (`M02` Active Lead) | `user16-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-days-2-and-3.grp04.ps1` |
+| `user17@attt21.onmicrosoft.com` | **Group 4** | Member 2 (`M03` Active Lead) | `user17-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-days-2-and-3.grp04.ps1` |
+| `user18@attt21.onmicrosoft.com` | **Group 4** | Member 3 (`M04` Active Lead) | `user18-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-days-2-and-3.grp04.ps1` |
+| `user19@attt21.onmicrosoft.com` | **Group 4** | Member 4 (`M05–M06` Active Lead) | `user19-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-days-2-and-3.grp04.ps1` |
+| `user20@attt21.onmicrosoft.com` | **Group 4** | Member 5 (`M07–M08` Active Lead) | `user20-vm` (`grp04-vms-rg`, `westus2`) | `grp04-rg` | `learner-day01.grp04.ps1`, `learner-days-2-and-3.grp04.ps1` |
 
 > **What is an "Active Lead"?** Within a group of 5 teammates sharing one group environment (`grp01-rg`–`grp04-rg`), the **Active Lead** is the one person running shared write/deploy changes for that module so teammates never overwrite each other. Everyone else follows along, checks Portal IAM/logs, and runs read-only verification on their own VM or Cloud Shell.
 

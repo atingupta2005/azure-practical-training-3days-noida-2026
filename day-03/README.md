@@ -16,7 +16,7 @@ Yesterday we built our isolated QA environment with Terraform (`grp0X-nd26-qa`) 
      ```powershell
      cd ~/azure-practical-training-3days-noida-2026/day-03
      ```
-  3. Ensure your group's pre-filled files are copied to `../shared/env/learner-day01.ps1` and `learner-day23.ps1` *(replace `grp01` with `grp01`–`grp04`)* with `$QaUrl` set to your Module 7 URL (`https://$QaApp.azurewebsites.net`). See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
+  3. Ensure your group's pre-filled files are copied to `../shared/env/learner-day01.ps1` and `learner-days-2-and-3.ps1` *(replace `grp01` with `grp01`–`grp04`)* with `$QaUrl` set to your Module 7 URL (`https://$QaApp.azurewebsites.net`). See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
   4. Use **VS Code** (or `code` in Cloud Shell) to inspect KQL queries (`kql/queries.kql`) and test scripts.
 - **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M10` for Application Insights (**Failures**, **Performance**, and **Logs/KQL**) and in `M11` to audit **HTTPS Only**, **Private Storage Containers**, **Storage IAM**, and **Key Vault RBAC**.
 - **Keep Day 1 untouched:** All Day 3 tests target your **Day 2 QA App Service (`$QaUrl`)** only (`Test-QATarget.ps1` blocks accidental writes to Day 1).
@@ -25,10 +25,10 @@ Yesterday we built our isolated QA environment with Terraform (`grp0X-nd26-qa`) 
 ```powershell
 # If not already copied from Day 2 (replace grp01 with grp01..grp04):
 if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1 }
-if (!(Test-Path ../shared/env/learner-day23.ps1)) { Copy-Item ../shared/env/learner-day23.grp01.ps1 ../shared/env/learner-day23.ps1 }
+if (!(Test-Path ../shared/env/learner-days-2-and-3.ps1)) { Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1 }
 . ../shared/env/learner-day01.ps1
-. ../shared/env/learner-day23.ps1
-if ($QaUrl -eq 'PENDING_AFTER_M07') { throw 'Set $QaUrl = https://grp0X-nd26-qa.azurewebsites.net inside ../shared/env/learner-day23.ps1 first' }
+. ../shared/env/learner-days-2-and-3.ps1
+if ($QaUrl -eq 'PENDING_AFTER_M07') { throw 'Set $QaUrl = https://grp0X-nd26-qa.azurewebsites.net inside ../shared/env/learner-days-2-and-3.ps1 first' }
 az account set --subscription $Subscription
 if ($LASTEXITCODE -ne 0) { throw 'Cannot select assigned subscription; sign in with the approved tenant' }
 ../shared/env/Test-QATarget.ps1
@@ -74,15 +74,24 @@ A common mistake in production releases is trusting a `/health` endpoint that on
 - The Key Vault secret reference failed (`/api/config` returns `503`), **or**
 - A JavaScript or HTML regression breaks the **View orders** button in the browser.
 
-In `M09`, we build **three complementary layers of QA confidence**:
-1. **API & Data Contract (`smoke.py`):** Verifies status codes, exact JSON schema (`order_contract.py`), `release=v3`, Key Vault resolution, and Blob content.
-2. **Real Browser UI (`ui.py`):** Launches headless Chromium, blocks unexpected redirects (`target_policy.py`), asserts the `<h1>OrderDesk</h1>` heading, clicks **View orders**, and validates the live JSON payload.
+In `M09`, we build **three complementary layers of QA confidence**—plus see how **built-in Azure QA & monitoring features** reinforce them:
+1. **API & Data Contract (`smoke.py` — Automated Smoke Test):** A **smoke test** checks critical application paths immediately after deployment before running deeper tests. `smoke.py` verifies HTTP status codes, exact JSON schema (`order_contract.py`), `release=v3`, Key Vault resolution, and Blob content, returning exit code `0` (`PASS`) or non-zero (`FAIL`).
+2. **Real Browser UI (`ui.py` — Powered by Playwright):** **Playwright** is Microsoft's open-source browser automation framework (similar to Selenium/Cypress). `ui.py` launches real headless Chromium, enforces `target_policy.py` (rejecting unsafe redirects), asserts `<h1>OrderDesk</h1>` is visible, clicks **View orders**, and validates live order JSON.
 3. **Bounded Sequential Load (`load.py`):** Sends 20 controlled requests, measures `mean_ms`, `max_ms`, and `observed_rps`, and rejects any release with non-zero errors.
+
+### QA Features in OrderDesk V3 vs. Real End Users (`ENABLE_QA_TOOLS`)
+OrderDesk `V3` includes **Dependency SLA Inspector** (Tab 2: times each dependency endpoint in milliseconds so testers spot slow SQL vs Blob vs Key Vault calls) and **QA Endpoint & Negative Runner** (Tab 3: tests valid routes and `GET /api/orders/999` → `404` negative contracts directly).
+- **Will real Production end users see these QA tabs?** **No.** In `day-02/integrated-app/Program.cs`, those diagnostic tabs are controlled by **`ENABLE_QA_TOOLS`**. Leaving it unset or `true` in our QA App Service (`grp0X-nd26-qa`) enables them for QA; setting **`ENABLE_QA_TOOLS=false`** in Production (or via **Azure App Configuration Feature Flags**) removes all QA banners and tabs cleanly so shoppers only see **Live SQL Orders**.
 
 ### 1. API and integration test (35 min)
 
 > **Where you run this:** Azure Cloud Shell / Guacamole / Dedicated Windows VM (and open `$QaUrl` in your browser)  
 > **Who does this:** **Member 1 (Active Lead)** runs `smoke.py $QaUrl`; **All 5 members** test `$QaUrl` (including positive + negative `/api/orders/999` QA checks), `/health`, `/api/orders`, `/api/config`, and `/api/document` in their browser
+
+**Why run PowerShell (`Invoke-RestMethod`) and `smoke.py` when we already checked the browser UI?**
+- **Browser UI (`$QaUrl/`):** Confirms visual layout for human testers, but clicking buttons in Chrome cannot assert strict JSON field types across environments or exit non-zero inside a Jenkins pipeline.
+- **`Invoke-RestMethod`:** Prints formatted endpoint HTTP responses interactively in your terminal when debugging a broken dependency.
+- **`smoke.py`:** Automates all 4 contract checks (`order_contract.py` + `target_policy.py`) in seconds and returns exit code `0`/`1` (`throw` on failure) so automated release gates block defective builds.
 
 1. Open your group's QA URL in a browser tab (for example, Group 1: `https://grp01-nd26-qa.azurewebsites.net`) and inspect the **OrderDesk V3 QA & SRE Console**:
    - **Tab 1 (`1. Live SQL Orders`):** Confirm green status cards (`Service Health`, `Key Vault Config`, `Blob Document`) and orders `#101` (`Ready`) and `#102` (`Pending`). Try filtering and **Export CSV**.
@@ -161,6 +170,12 @@ In `M09`, we build **three complementary layers of QA confidence**:
 3. Evaluate against **production-grade QA release gates (SLOs)**:
    - **Availability SLO:** `errors` must be **`0`** (`error_pct = 0%`). Any `5xx` fails the release.
    - **Latency SLO:** Healthy `mean_ms` should stay below **`500 ms`** on `B1` (`max_ms < 1000 ms`)—compare this baseline against the `1200 ms` delay fault you test in `M10`!
+
+### Built-in Azure QA & Testing Services (Beyond Scripts)
+Python scripts (`smoke.py`, `ui.py`, `load.py`) run great inside CI/CD pipelines, while Azure also provides **managed cloud QA capabilities** out of the box:
+1. **App Service Health Check (`grp0X-nd26-qa` → `Monitoring → Health check`):** Enable Health check pointing to `/health` so Azure automatically pings every instance every minute and removes unhealthy workers from routing.
+2. **Application Insights Availability Tests (`grp0X-ai` → `Investigate → Availability`):** Creates synthetic HTTP URL ping / multi-step web tests from global Azure locations with zero local scripts, feeding SLA uptime percentages directly into Azure Monitor Alerts.
+3. **Azure Load Testing & Microsoft Playwright Workspaces:** Managed cloud services that scale JMeter/Locust load scenarios (`load.py` at thousands of virtual users) and parallelize Playwright UI tests (`ui.py`) natively inside Azure with unified telemetry charts.
 
 ---
 
@@ -397,6 +412,15 @@ Use this quick triage table during **Step 3**:
 > **Remember:** Redeploying a ZIP does *not* reset App Settings—if a setting caused the fault, restore the setting as well. A passing release requires **both** clean regression tests and verified security/recovery evidence (passing score: 70/100; any critical safety or recovery failure is an automatic **HOLD**).
 
 ---
+
+## Scripts, KQL & Helpers Behind the Scenes
+
+| File / Folder | How It Works |
+|---|---|
+| [../shared/testing/](../shared/testing/README.md) | `smoke.py` (API contracts), `ui.py` (Playwright headless browser verification), `load.py` (20-request latency & RPS), `order_contract.py`, and `target_policy.py`. |
+| [scripts/Invoke-QAExperiment.ps1](scripts/Invoke-QAExperiment.ps1) | Validates baseline (`Test-QATarget.ps1` + `smoke.py`), injects `Error` (`LAB_DEFECT=true`), `Delay` (`LAB_DELAY=true`), or `Dependency` (broken `BLOB_URL`), and restores settings automatically in `finally`. |
+| [kql/queries.kql](kql/queries.kql) & [kql/workspace-queries.kql](kql/workspace-queries.kql) | Pre-built Kusto queries to list recent requests, isolate `503` failures, compute average/P95 latency, and correlate exceptions by `operation_Id`. |
+| [../shared/env/](../shared/env/README.md) | `Test-QATarget.ps1` + `learner-day01.grp01..04.ps1` & `learner-days-2-and-3.grp01..04.ps1` (`M09`–`M12` target protection). |
 
 ## End-of-Course Cleanup
 

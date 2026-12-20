@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][ValidateSet('Error','Delay','Dependency')][string]$
 $ErrorActionPreference='Stop'
 $repoRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . "$repoRoot/shared/env/learner-day01.ps1"
-. "$repoRoot/shared/env/learner-day23.ps1"
+. "$repoRoot/shared/env/learner-days-2-and-3.ps1"
 & "$repoRoot/shared/env/Test-QATarget.ps1"
 function SetLab([string]$key,[string]$value){
     & "$repoRoot/shared/env/Test-QATarget.ps1"

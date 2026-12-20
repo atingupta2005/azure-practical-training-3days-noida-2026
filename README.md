@@ -27,7 +27,7 @@ Students work in **4 groups of 5**. Open a **new Incognito / InPrivate browser w
 | **Group 3** | `user11` – `user15` (`user11@attt21.onmicrosoft.com` .. `user15@attt21.onmicrosoft.com`) | `grp03-rg` | `user11-vm` – `user15-vm` (`grp03-vms-rg`, `westus2`) |
 | **Group 4** | `user16` – `user20` (`user16@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com`) | `grp04-rg` | `user16-vm` – `user20-vm` (`grp04-vms-rg`, `westus2`) |
 
-> **Start here before Day 1:** Read the [Lab Architecture & Ownership Guide](lab-architecture.md) (who creates what, why, network flow, and group member roles), the [Student Lab & Day Matrix](shared/lab-matrix.md) (which lab, VM, terminal, and config file to use on each day), the [Application & Architecture Guide](architecture-guide.md), and the [Naming Conventions](naming-conventions.md).
+> **Start here before Day 1:** Read the [Lab Architecture & Ownership Guide](lab-architecture.md) (who creates what, why, network flow, and group member roles), the [Student Lab Connections & Login IDs](shared/lab-connections.md) (every URL, login username, VM name, and where to get passwords from your trainer), the [Student Lab & Day Matrix](shared/lab-matrix.md), the [Application & Architecture Guide](architecture-guide.md), and the [Naming Conventions](naming-conventions.md).
 
 ## 4. Detailed Training Content
 

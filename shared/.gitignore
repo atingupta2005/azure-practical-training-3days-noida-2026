@@ -2,6 +2,6 @@
 __pycache__/
 *.pyc
 learner-day01.ps1
-learner-day23.ps1
+learner-days-2-and-3.ps1
 .env
 _*/

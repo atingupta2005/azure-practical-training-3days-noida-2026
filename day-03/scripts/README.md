@@ -1,7 +1,7 @@
 # Day 3 Scripts
 
-PowerShell helper for controlled fault/latency experiments in M10 & M11.
+PowerShell helper for reversible fault and latency experiments in `M10` & `M11`.
 
-| File | Purpose |
+| File | How It Works Behind the Scenes |
 |---|---|
-| `Invoke-QAExperiment.ps1` | Triggers reversible `Error`, `Delay`, or `Dependency` experiments on the QA app |
+| `Invoke-QAExperiment.ps1` | Validates baseline with `Test-QATarget.ps1` + `smoke.py`, flips a single setting (`LAB_DEFECT=true` for `Error`, `LAB_DELAY=true` for `Delay`, or temporary `BLOB_URL` change for `Dependency`), waits up to 2 min for `HTTP 503` / `~1.2s` delay so Application Insights records telemetry, and automatically restores the healthy setting in its `finally` block. |

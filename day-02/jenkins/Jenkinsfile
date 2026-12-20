@@ -15,7 +15,7 @@ pipeline {
     booleanParam(name: 'FAIL_GATE', defaultValue: false, description: 'Training negative control')
   }
   environment {
-    // Fill these 5 values from your group's shared/env/learner-day01.ps1 & learner-day23.ps1
+    // Fill these 5 values from your group's shared/env/learner-day01.ps1 & learner-days-2-and-3.ps1
     QA_SUBSCRIPTION = 'REPLACE'
     QA_TENANT       = 'REPLACE'
     QA_RG           = 'REPLACE'

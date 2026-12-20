@@ -1,7 +1,10 @@
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
-var release = File.ReadAllText(Path.Combine(app.Environment.ContentRootPath, "release.txt")).Trim();
+var cfg = app.Configuration;
+var release = File.ReadAllText(Path.Combine(app.Environment.ContentRootPath, "release.txt")).Trim('\uFEFF', '\r', '\n', ' ');
 var isV2 = string.Equals(release, "v2", StringComparison.OrdinalIgnoreCase);
+// Set ENABLE_QA_TOOLS=false in Production so end users see only the storefront (no QA diagnostic tabs).
+var showQaTools = isV2 && !string.Equals(cfg["ENABLE_QA_TOOLS"], "false", StringComparison.OrdinalIgnoreCase);
 
 static object[] BaselineOrders() => new[]
 {
@@ -20,8 +23,8 @@ app.MapGet("/api/orders/{id:int}", (int id) =>
 app.MapGet("/", () =>
 {
     var safeRelease = System.Net.WebUtility.HtmlEncode(release);
-    var v2TabsHtml = isV2 ? """
-    <div class="v2-banner">V2 Release Active — Added QA Order Validation Form, CSV Export, and API Contract Checker</div>
+    var v2TabsHtml = showQaTools ? """
+    <div class="v2-banner">V2 Release Active — QA Tools Enabled (ENABLE_QA_TOOLS=false hides QA tabs in Production)</div>
     <div class="tabs" role="tablist">
       <button type="button" class="tab active" onclick="showTab('queue',this)">1. Orders Queue</button>
       <button type="button" class="tab" onclick="showTab('form',this)">2. Create Test Order (QA)</button>
@@ -29,7 +32,7 @@ app.MapGet("/", () =>
     </div>
     """ : "";
 
-    var v2PanelsHtml = isV2 ? """
+    var v2PanelsHtml = showQaTools ? """
     <section id="panel-form" class="card hidden">
       <div class="toolbar"><strong>QA Order Validation Sandbox</strong><span class="hint">Validates inputs before submission without altering /api/orders contract</span></div>
       <form onsubmit="return addQaOrder(event)" class="qa-form">
@@ -111,7 +114,7 @@ app.MapGet("/", () =>
     <nav>
       <a href="/api/orders">View orders</a>
       <a href="/health">Health JSON</a>
-      {{(isV2 ? "<a href='/api/orders/101'>Order #101 JSON</a>" : "")}}
+      {{(showQaTools ? "<a href='/api/orders/101'>Order #101 JSON</a>" : "")}}
     </nav>
   </header>
   <main>

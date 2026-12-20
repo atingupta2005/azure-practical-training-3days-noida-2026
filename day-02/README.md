@@ -29,19 +29,19 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
      cd ~/azure-practical-training-3days-noida-2026/day-02
      ```
      *(If you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first.)*
-  2. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-day23.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
+  2. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-days-2-and-3.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
      ```powershell
      Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1
-     Copy-Item ../shared/env/learner-day23.grp01.ps1 ../shared/env/learner-day23.ps1
+     Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1
      ```
-     *(Tip: Once Module 7 finishes provisioning `grp0X-nd26-qa`, update `$QaUrl = 'https://grp0X-nd26-qa.azurewebsites.net'` inside `../shared/env/learner-day23.ps1`.)* See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
+     *(Tip: Once Module 7 finishes provisioning `grp0X-nd26-qa`, update `$QaUrl = 'https://grp0X-nd26-qa.azurewebsites.net'` inside `../shared/env/learner-days-2-and-3.ps1`.)* See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
 
 Let's load your assigned variables and verify your Azure CLI, Terraform, Git, and Python tools before starting `M05`:
 
 ```powershell
 $CourseRoot = (Get-Location).Path
 . ../shared/env/learner-day01.ps1
-. ../shared/env/learner-day23.ps1
+. ../shared/env/learner-days-2-and-3.ps1
 foreach ($name in @('Subscription','Tenant','RG','App','AppUrl','Storage','Container','SqlServer','Db','Vault','QaRG','QaApp','QaRegion')) {
     $value = Get-Variable -Name $name -ValueOnly -ErrorAction Stop
     if ([string]::IsNullOrWhiteSpace($value) -or $value -eq 'REPLACE') { throw "Missing assigned value: $name" }
@@ -186,6 +186,7 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 > - **Member 2 & 5 (Regression & Evidence):** Run `smoke.py $AppUrl` after restoration and record positive/negative/restored evidence.
 
 - **What is Azure Key Vault?** A central encrypted vault for secrets, certificates, and connection strings so passwords never live in Git or plain Portal fields.
+- **Why do we use `TRAINING_MARKER`?** `TRAINING_MARKER` is a deliberately non-secret **"configuration canary / readiness switch"** stored in Key Vault (`training-marker`). Using a safe dummy marker lets your team verify Managed Identity → Key Vault RBAC wiring end-to-end and test what happens when configuration breaks (`503` instead of running half-configured)—without risking real customer passwords or payment keys.
 - **How `TRAINING_MARKER` + Key Vault Reference work (Step-by-Step):**
   1. You store a secret named `training-marker` (`training-only-marker`) inside `grp0X-nd26-kv`.
   2. In App Service (`grp0X-nd26-app`), you set `TRAINING_MARKER = @Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`.
@@ -309,10 +310,18 @@ PASS: smoke checks passed for https://grp01-nd26-app.azurewebsites.net
 
 So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1.
 
-Instead of clicking through the Portal again, we use **Terraform** and a reusable module ([terraform/modules/qa/main.tf](terraform/modules/qa/main.tf)) to build the QA App Service consistently:
-- **Provider (`azurerm`):** Talks to Azure Resource Manager using your Cloud Shell or Guacamole Azure login.
-- **Variables (`learner.auto.tfvars`):** Holds your group's `subscription_id`, `resource_group` (`grp01-rg`), `region` (`centralindia`), and `qa_name` (`grp01-nd26-qa`).
-- **Saved Plan (`qa.tfplan`):** Lets us inspect and policy-check every resource before creating anything.
+Instead of clicking through 15 Portal screens manually for every environment (`Dev`, `QA`, `UAT`, `Prod`), teams write **Infrastructure as Code (IaC)** using **Terraform**:
+- **Root Config ([terraform/main.tf](terraform/main.tf)) & Reusable Module ([terraform/modules/qa/main.tf](terraform/modules/qa/main.tf)):** Declares the exact Azure resources (**Linux `B1` App Service Plan** + **Linux `.NET 10` App Service**) with enforced standards (`HTTPS Only = true`, `SystemAssigned` Managed Identity, and tag `environment = training-qa`).
+- **Provider (`azurerm`):** Translates `.tf` declarations into Azure Resource Manager API calls using your active Cloud Shell or Guacamole Azure login.
+- **Group Inputs (`grp01.tfvars.example`–`grp04.tfvars.example` → `learner.auto.tfvars`):** Supplies your group's `subscription_id`, `resource_group`, per-group `region`, and `qa_name` (`grp0X-nd26-qa`) without duplicating `.tf` code.
+- **Command Flow (`init` → `validate` → `plan` → `check_plan.py` → `apply`):**
+  1. `terraform init` downloads the Azure (`azurerm`) provider plugin locally.
+  2. `terraform validate` checks HCL syntax and variable types offline before calling Azure.
+  3. `terraform plan -out qa.tfplan` compares desired `.tf` code against Azure state and saves an exact binary execution plan (`Plan: 2 to add, 0 to change, 0 to destroy`).
+  4. `check_plan.py` inspects the saved JSON plan and enforces 5 safety guards (approved subscription, RG, region, QA App name, and zero accidental deletions/modifications).
+  5. `terraform apply qa.tfplan` provisions the approved resources and records their Azure resource IDs in `terraform.tfstate`.
+
+> **Tip — Why are we using `learner-days-2-and-3.ps1` across Days 2 and 3?** Yesterday's Day 1 file (`learner-day01.ps1`) holds networking and Day 1 app names (`$RG`, `$App`), while `learner-days-2-and-3.ps1` holds your shared **Day 2 and Day 3** data, Key Vault, and QA targets (`$Storage`, `$SqlServer`, `$Vault`, `$QaApp`, `$QaUrl`) built today in `M05`–`M07` and tested tomorrow in `M09`–`M12`.
 
 ### 1. Prepare variables, validate, and create a plan
 
@@ -362,7 +371,7 @@ try {
 } finally { Remove-Variable planJson -ErrorAction SilentlyContinue }
 ```
 
-Expected guard output: `PASS: exact assigned plan and web app creates`. Once approved by your trainer, run `terraform apply qa.tfplan`, record the `qa_url` output, update `QaUrl` in `../shared/env/learner-day23.ps1`, and return to `day-02/`:
+Expected guard output: `PASS: exact assigned plan and web app creates`. Once approved by your trainer, run `terraform apply qa.tfplan`, record the `qa_url` output, update `QaUrl` in `../shared/env/learner-days-2-and-3.ps1`, and return to `day-02/`:
 
 ```powershell
 terraform apply qa.tfplan
@@ -399,22 +408,26 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 > - **Member 1 & 2 (Pipeline Observers):** Follow stage logs (`Build`, `Test and quality gate`, `Deploy QA`, `Smoke`) and confirm `Deploy QA` is skipped when `FAIL_GATE=true`.
 > - **Member 3 & 4 (Artifact & QA Testers):** Verify archived `orderdesk-v3.zip` + SHA256 fingerprint and test `$QaUrl/health` & `$QaUrl/api/orders` in browser.
 
-Now that our QA App Service exists, we want every code change to be built, tested, and verified automatically before it reaches QA. In this module, we use [jenkins/Jenkinsfile](jenkins/Jenkinsfile) to run a multi-stage pipeline and prove that a **failing quality gate stops a bad deployment**.
+Now that our QA App Service exists, we want every code change to be built, tested, and verified automatically before it reaches QA.
+
+### Core CI/CD Concepts Used in M08
+- **What is a Smoke Test (`shared/testing/smoke.py`)?** Borrowed from hardware testing (*"power on the board and make sure no smoke comes out"*), a **smoke test** is a fast, automated sanity suite run right after build or deployment to prove the app starts and its core routes (`/health`, `/api/orders`, `/api/config`, `/api/document`) return valid HTTP codes and JSON schemas before running heavy UI or load tests.
+- **What is `FAIL_GATE` and why do we use it?** Inside [jenkins/Jenkinsfile](jenkins/Jenkinsfile), `FAIL_GATE` is a boolean build parameter (`false` by default; `true` for a negative-control drill). When `FAIL_GATE=true`, Stage 2 passes `--force-fail` to `smoke.py` so the test fails on purpose. Running a negative test **proves** your pipeline's quality gate genuinely halts and skips **Deploy QA** rather than blindly shipping broken code!
 
 ### 1. Review and adapt the pipeline
 
 > **Where you run this:** **VS Code** / **Apache Guacamole** ([jenkins/Jenkinsfile](jenkins/Jenkinsfile))  
-> **Who does this:** **Member 5 (Active Lead)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-day23.ps1`
+> **Who does this:** **Member 5 (Active Lead)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-days-2-and-3.ps1`
 
-Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and update:
+Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and review how `disableConcurrentBuilds()` prevents two overlapping builds from colliding on port `5180` or `$QA_APP`. Update:
 - `agent { label '...' }` to your assigned Jenkins agent label (for example, `'shared-jenkins'` or your group's agent label)
-- `environment` values from `learner-day23.ps1` (example for **Group 1**: `QA_RG = 'grp01-rg'`, `QA_APP = 'grp01-nd26-qa'`, `QA_URL = 'https://grp01-nd26-qa.azurewebsites.net'`)
+- `environment` values from `learner-days-2-and-3.ps1` (example for **Group 1**: `QA_RG = 'grp01-rg'`, `QA_APP = 'grp01-nd26-qa'`, `QA_URL = 'https://grp01-nd26-qa.azurewebsites.net'`)
 
-Notice the four stages:
-1. **Build:** Publishes `day-02/integrated-app/OrderDesk.csproj` with `.NET 10`.
-2. **Test and quality gate:** Starts the compiled app locally in `stub` mode on port `5180` and runs `shared/testing/smoke.py`.
-3. **Deploy QA:** Verifies Azure context and `training-qa` tag, packages `orderdesk-v3.zip` with a SHA256 fingerprint, and deploys to `$QA_APP`.
-4. **Smoke:** Polls `shared/testing/smoke.py "$QA_URL"` against the live QA App Service.
+Walk through what each of the **4 Jenkins stages** actually executes:
+1. **Stage 1 — Build:** Cleans old outputs and runs `dotnet publish day-02/integrated-app/OrderDesk.csproj -c Release -o build-output` to compile the `.NET 10` binaries.
+2. **Stage 2 — Test and quality gate:** Checks port `5180` is free, starts `OrderDesk.dll` locally in `DATA_MODE=stub` (`127.0.0.1:5180`), waits up to 30s for `/health`, and executes `python3 shared/testing/smoke.py http://127.0.0.1:5180 --stub` *(plus `--force-fail` if `FAIL_GATE=true`)*. Uses a `trap ... EXIT` cleanup handler so the local server always stops cleanly.
+3. **Stage 3 — Deploy QA (runs only if Stage 2 passes):** Verifies active Azure subscription/tenant, confirms `QA_APP` hostname and `environment=training-qa` tag, packages `orderdesk-v3.zip`, writes `orderdesk-v3.sha256` + `release-evidence.txt` (`BUILD_NUMBER` + Git commit), and runs `az webapp deploy`.
+4. **Stage 4 — Smoke:** Polls live `$QA_URL` with `smoke.py` up to 8 times (until Linux container restarts) to verify live SQL, Key Vault, and Blob integrations—archiving the ZIP, SHA256, and evidence file on success for **M12** traceability.
 
 ### 2. Run a passing build, then test the negative quality gate
 
@@ -437,6 +450,15 @@ Notice the four stages:
 
 ---
 
+## Scripts, SQL & Config Files Behind the Scenes
+
+| File / Folder | How It Works |
+|---|---|
+| [sql/01-migrate.sql](sql/01-migrate.sql), [02-reset.sql](sql/02-reset.sql), [03-app-access.template.sql](sql/03-app-access.template.sql) | Idempotent table creation, deterministic QA row reset (`101 Ready`, `102 Pending`), and least-privilege Entra SQL permissions (`db_datareader`/`db_datawriter`). |
+| [terraform/main.tf](terraform/main.tf), [modules/qa/main.tf](terraform/modules/qa/main.tf), [check_plan.py](terraform/check_plan.py) | Declares the isolated `B1` Linux QA App Service and enforces subscription, RG, region, and zero-destruction guards on `qa.tfplan` before `apply`. |
+| [jenkins/Jenkinsfile](jenkins/Jenkinsfile) | Runs `dotnet publish`, local `stub` quality gate (`FAIL_GATE`), guarded Azure deployment with SHA256 artifact evidence, and live QA smoke retries. |
+| [../shared/testing/](../shared/testing/README.md) & [../shared/env/](../shared/env/README.md) | `wait_readiness.py` (`--phase data` / `--phase config`), `smoke.py`, `Test-Day01Target.ps1`, `Test-QATarget.ps1`, and per-group `learner-days-2-and-3.grp01..04.ps1`. |
+
 ## End-of-Day Handoff
 
-Keep your Day 2 Terraform state, `learner-day23.ps1`, and Jenkins build number handy—**Day 3 picks up directly on this exact QA App Service (`$QaUrl`)**!
+Keep your Day 2 Terraform state, `learner-days-2-and-3.ps1`, and Jenkins build number handy—**Day 3 picks up directly on this exact QA App Service (`$QaUrl`)**!

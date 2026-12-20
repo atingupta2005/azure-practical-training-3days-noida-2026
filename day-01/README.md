@@ -713,7 +713,10 @@ First, open your group's App Service (`$App`, e.g., `grp01-nd26-app`) in the **A
 2. Open `$AppUrl/` in your browser and inspect the **V2 QA release upgrades**:
    - **Tab 1 (`1. Orders Queue`):** Search by Order ID, filter by status, or export the live order table using **Export CSV**.
    - **Tab 2 (`2. Create Test Order (QA)`):** Validate schema inputs (Order ID `> 100`, Customer Ref, Status) safely in the sandbox without altering backend contracts.
-   - **Tab 3 (`3. API Contract Checker`):** Run one-click positive (`200 OK`) and negative (`/api/orders/999` → `404 Not Found`) API checks right in the browser.
+   - **Tab 3 (`3. API Contract Checker`):** Run one-click positive (`200 OK`) and negative (`/api/orders/999` → `404 Not Found`) API checks right in the browser to verify endpoint status codes and JSON payloads match expectations.
+
+> **Why Are QA Tabs Inside `V2`—and Will Real End Users See Them?**
+> **Create Test Order (QA)** and **API Contract Checker** are built in so developers and testers can verify API contracts quickly in class and QA environments. In **Production**, teams turn these internal panels off by setting App Service environment variable **`ENABLE_QA_TOOLS=false`** (or via **Azure App Configuration Feature Flags**), so real customers only see the clean **Orders Queue** storefront.
 
 ![OrderDesk V2 Enhanced QA Dashboard](assets/orderdesk-v2-features.png)
 ![OrderDesk V2 QA Order Validation Form](assets/orderdesk-v2-qa-form.png)
@@ -812,6 +815,15 @@ Before wrapping up Day 1:
 - Confirm both **App Service** and **IIS** are back on **`v1`**.
 - Keep all resource groups, NSGs, and the App Service intact—Day 2 builds directly on top of today's App Service!
 - Record your results in [reference/evidence.md](reference/evidence.md) (see [reference/expected-outputs.md](reference/expected-outputs.md) and [reference/quick-reference.md](reference/quick-reference.md) if you need help).
+
+## Scripts & Helpers Used Behind the Scenes
+
+| File / Folder | How It Works |
+|---|---|
+| [scripts/preflight.ps1](scripts/preflight.ps1) | Verifies active Azure CLI (`az`) and Az PowerShell subscription/tenant match your group before `M01`. |
+| [scripts/Test-OrderDeskRelease.ps1](scripts/Test-OrderDeskRelease.ps1) | Polls `/health` (`16` attempts, ~80s for Linux cold-start) and checks `/api/orders` returns `101` & `102` in `M04`. |
+| [../shared/env/](../shared/env/README.md) | Pre-filled non-secret group configs (`learner-day01.grp01.ps1`–`grp04.ps1`) loaded by PowerShell helpers. |
+| [modern-app/](modern-app/README.md) & [legacy-app/](legacy-app/README.md) | Source code for `.NET 10` OrderDesk (`v1`/`v2` with `ENABLE_QA_TOOLS` toggle) and Windows IIS `.NET 4.8` pages. |
 
 ## Quick Troubleshooting
 

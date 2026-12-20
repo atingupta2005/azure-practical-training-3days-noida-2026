@@ -7,10 +7,15 @@ try {
     if (Test-Path $out) { Remove-Item $out -Recurse -Force } # generated publish directory only
     dotnet publish OrderDesk.csproj -c Release -o $out
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
-    foreach ($version in 'v1','v2') {
-        Set-Content (Join-Path $out 'release.txt') $version -Encoding utf8
-        $zip = Join-Path $artifacts "orderdesk-$version.zip"
-        Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -Force
-        Get-FileHash $zip -Algorithm SHA256
-    }
+    # Write distinct file sizes & timestamps so Azure Kudu/OneDeploy always detects upgrades and rollbacks (v1 <-> v2).
+    [System.IO.File]::WriteAllText((Join-Path $out 'release.txt'), 'v1')
+    $zip1 = Join-Path $artifacts 'orderdesk-v1.zip'
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip1 -Force
+    Get-FileHash $zip1 -Algorithm SHA256
+
+    Start-Sleep -Seconds 3
+    [System.IO.File]::WriteAllText((Join-Path $out 'release.txt'), "v2`r`n")
+    $zip2 = Join-Path $artifacts 'orderdesk-v2.zip'
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip2 -Force
+    Get-FileHash $zip2 -Algorithm SHA256
 } finally { Pop-Location }

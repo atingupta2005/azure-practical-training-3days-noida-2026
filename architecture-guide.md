@@ -33,7 +33,22 @@ Before jumping into the labs, this guide explains **what we are building**, **ho
 | `GET /health` | Process health (`{"status":"ok","release":"v3"}`) — proves the web process is running, not that databases work |
 | `GET /api/orders` & `GET /api/orders/{id}` | Returns orders from Azure SQL (`101 Ready`, `102 Pending`) or `404` on unknown IDs (`/api/orders/999`); returns `503` if `LAB_DEFECT=true` or SQL fails |
 | `GET /api/document` | Reads `proof.txt` from Azure Blob Storage via Managed Identity (`{"document":"orderdesk-document-ok"}`); returns `503` if Blob is unreachable |
-| `GET /api/config` | Reads the `TRAINING_MARKER` app setting via a **Key Vault Reference** (`@Microsoft.KeyVault(...)`), returning HTTP `200` (`{"configured":true}`) when set or HTTP `503` (`{"configured":false}`) when deleted or unauthorized. *(Example: If `TRAINING_MARKER` points to `https://grp01-nd26-kv.vault.azure.net/secrets/training-marker` and the App Service Managed Identity has `Key Vault Secrets User`, App Service fetches the secret value transparently at startup and `/api/config` returns `200`. When a teammate deletes that setting or removes RBAC access during Module 6, App Service receives no secret and `/api/config` returns `503` so health/readiness probes fail safely instead of running half-configured.)* |
+| `GET /api/config` | Reads the `TRAINING_MARKER` app setting via a **Key Vault Reference** (`@Microsoft.KeyVault(...)`), returning HTTP `200` (`{"configured":true}`) when set or HTTP `503` (`{"configured":false}`) when deleted or unauthorized. *(Note: `TRAINING_MARKER` is a deliberately non-secret "configuration canary / readiness switch" stored in Key Vault so QA engineers can verify RBAC wiring and fail-closed `503` readiness without touching real passwords or billing keys.)* |
+
+### Why QA Tabs Exist in `v2`/`v3` — and How Real End Users Never See Them (`ENABLE_QA_TOOLS`)
+In `v2` and `v3`, OrderDesk includes built-in QA workspaces (**Create Test Order (QA)**, **API Contract Checker**, **Dependency SLA Inspector**, and **QA Endpoint & Negative Runner**) to help developers and testers inspect API contracts (`200` vs `404`), measure per-dependency latency (`ms`), and verify Key Vault/SQL/Blob wiring in class. **Anonymous production shoppers should never see internal QA tabs or diagnostic panels.** Real engineering teams keep QA tools hidden from end users using three patterns:
+1. **Environment / Feature Flag Gating (`ENABLE_QA_TOOLS=false` in Production):** Both `Program.cs` builds check `cfg["ENABLE_QA_TOOLS"]`. Keeping it `true` (default in QA `grp0X-nd26-qa`) renders the QA tabs; setting `ENABLE_QA_TOOLS=false` in Production (or toggling a flag in **Azure App Configuration Feature Manager**) hides all QA banners and tabs completely, leaving real shoppers with only the clean **Orders Queue**.
+2. **Isolated Non-Production Environments:** Internal test runners belong only on QA/Staging slots (`grp0X-nd26-qa`) behind private VNets or Entra ID authentication.
+3. **External Test Harnesses:** Automated contract checks (`smoke.py`, **Playwright** `ui.py`, Postman, or **Azure Load Testing**) normally call JSON endpoints (`/health`, `/api/orders`) externally without exposing UI tabs to customers.
+
+### Smoke Tests, Playwright, `FAIL_GATE` & Built-in Azure QA Tools
+- **Smoke Test (`smoke.py`):** Named after hardware engineers powering on a board to check if "smoke comes out," a software smoke test runs fast automated checks across core endpoints (`/health`, `/api/orders`, `/api/config`, `/api/document`) right after every deployment before investing time in deep UI or load testing.
+- **`FAIL_GATE` (`Jenkinsfile`):** A negative-control switch (`FAIL_GATE=true` passes `--force-fail` to `smoke.py` in Jenkins Stage 2) proving the pipeline genuinely halts and skips **Deploy QA** whenever automated tests fail.
+- **Playwright (`ui.py`):** Microsoft's open-source browser automation framework that launches headless Chromium, clicks **View orders**, blocks unsafe cross-origin redirects, and asserts real rendered DOM + JSON responses.
+- **Built-in Azure QA & Monitoring Services (Alongside Python Scripts):**
+  - **App Service Health Check (`/health`):** Azure automatically probes `/health` across App Service workers and replaces unhealthy instances.
+  - **Application Insights → Availability Tests:** Runs managed synthetic HTTP pings from global Azure regions every 5 minutes without custom scripts.
+  - **Azure Load Testing & Microsoft Playwright Workspaces:** Enterprise cloud-hosted scale testing that executes load profiles and parallel Playwright runs directly from Azure.
 
 ---
 
