@@ -40,7 +40,7 @@ Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / 
 | Day & Modules | Where You Work | Primary Browser / Terminal Tools | Resources Used |
 |---|---|---|---|
 | **Day 1 (`M01`–`M04`)** | Azure Portal + Cloud Shell + Bastion / Guacamole | Azure Portal (`Incognito`), Azure Cloud Shell (PowerShell), Bastion to `userXX-vm` / `grp0X-iis` / `shared-probe` | `grp0X-rg`, `shared-vnet`, `training.internal`, `grp0X-iis`, `grp0X-nd26-app`, `grp0Xnd26st` |
-| **Day 2 (`M05`–`M08`)** | Azure Portal + Cloud Shell + Guacamole + Jenkins | Azure Portal (`SQL`, `Blob`, `Key Vault`), Guacamole (`http://20.219.142.167/guacamole/`), Jenkins (`http://20.219.142.167/`), Terraform | `grp0X-nd26-sql`, `grp0Xnd26st`, `grp0X-nd26-kv`, `grp0X-nd26-qa`, `shared-jenkins` |
+| **Day 2 (`M05`–`M08`)** | Azure Portal + Cloud Shell + Guacamole + Jenkins | Azure Portal (`SQL`, `Blob`, `Key Vault`), Guacamole (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`), Jenkins (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`), Mattermost (`https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/`), Terraform | `grp0X-nd26-sql`, `grp0Xnd26st`, `grp0X-nd26-kv`, `grp0X-nd26-qa`, `shared-jenkins` |
 | **Day 3 (`M09`–`M12`)** | Dedicated Windows VM + Cloud Shell + Azure Portal + Jenkins | `userXX-vm` (Bastion / Guacamole RDP for `smoke.py`, Playwright `ui.py`, `load.py`), Application Insights KQL, Jenkins | `grp0X-nd26-qa`, `grp0X-nd26-app`, `grp0X-ai`, `grp0X-nd26-sql`, `grp0Xnd26st`, `grp0X-nd26-kv` |
 
 ---
@@ -66,5 +66,5 @@ Always open the [Azure Portal](https://portal.azure.com) in a **new Incognito / 
 1. Sign in to `https://portal.azure.com` (Incognito) with `userXX@attt21.onmicrosoft.com`.
 2. Open the GitHub training repo and confirm `day-01/`, `day-02/`, `day-03/`, and `shared/` load cleanly.
 3. Open **Azure Cloud Shell (PowerShell)** in the Azure Portal (`>_` icon) and confirm `az account show --query "{name:name, user:user.name}" -o table` works.
-4. Open your dedicated VM (`userXX-vm`) via **Azure Portal → Bastion** *(use **`>>`** on the left edge to paste)* or open **Apache Guacamole** (`http://20.219.142.167/guacamole/`) and confirm your personal terminal/desktop opens.
-5. Open **Jenkins** (`http://20.219.142.167/`) and confirm the login screen appears (used on Day 2 & Day 3).
+4. Open your dedicated VM (`userXX-vm`) via **Azure Portal → Bastion** *(use **`>>`** on the left edge to paste)* or open **Apache Guacamole** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`) and confirm your personal terminal/desktop opens.
+5. Open **Jenkins** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`) and **Mattermost Chat** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/`) and confirm login screens appear (HTTP `:80` URLs also remain active).

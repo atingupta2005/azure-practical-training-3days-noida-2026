@@ -10,7 +10,7 @@ Yesterday we built our isolated QA environment with Terraform (`grp0X-nd26-qa`) 
 
 ### How we work today
 - **Work together in your group of 5:** Your group shares one QA App Service (`$QaUrl`) and Application Insights workspace (`grp0X-ai`). Coordinate before running `Invoke-QAExperiment.ps1` (`Error`, `Delay`, or `Dependency`) so one teammate's fault experiment does not affect another teammate's `smoke.py` or `load.py` run.
-- **Dedicated Windows VM (`user01-vm`–`user20-vm` via Bastion), Apache Guacamole (`http://20.219.142.167/guacamole/`), or Cloud Shell:**
+- **Dedicated Windows VM (`user01-vm`–`user20-vm` via Bastion), Apache Guacamole (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`), or Cloud Shell:**
   1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal), your **Apache Guacamole** terminal (`user01`–`user20`), or your dedicated **Windows VM** (`user01-vm`–`user20-vm` via Bastion).
   2. Switch to `day-03/`:
      ```powershell

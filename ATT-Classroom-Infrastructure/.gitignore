@@ -1,0 +1,10 @@
+# Secret exclusions for infrastructure docs
+*.key
+*.pem
+*.crt
+*.csv
+*credentials*
+*password*
+*secret*
+*.env
+*.bak

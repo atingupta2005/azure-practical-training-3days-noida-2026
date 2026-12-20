@@ -14,8 +14,9 @@ This guide lists **every classroom URL, login ID, resource name, and connection 
 | **Azure Portal** | `https://portal.azure.com` | HTTPS (`443`) | `user01@attt21.onmicrosoft.com` .. `user20@attt21.onmicrosoft.com` | Always open in an **Incognito / InPrivate window** (`Ctrl+Shift+N`) |
 | **Azure Cloud Shell** | Inside Azure Portal top bar (`>_` icon) | HTTPS (`443`) | Uses active Portal login | Choose **PowerShell**; run `git clone`, `az`, `terraform`, `python` |
 | **GitHub Course Repo** | `https://github.com/atingupta2005/azure-practical-training-3days-noida-2026` | HTTPS (`443`) | Public read | Bookmark `day-01/`, `day-02/`, `day-03/`, and `shared/` |
-| **Apache Guacamole** *(Linux Terminal & VM RDP)* | `http://20.219.142.167/guacamole/` | HTTP (`80`) | `user01` .. `user20` | Press **`Ctrl+Alt+Shift`** to open the clipboard drawer |
-| **Jenkins CI/CD** *(Day 2 `M08`, Day 3 `M12`)* | `http://20.219.142.167/` | HTTP (`80`) | Trainer / classroom pipeline access | Shared CI/CD server (`shared-jenkins`) |
+| **Apache Guacamole** *(Linux Terminal & VM RDP)* | `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` *(or `http://20.219.142.167/guacamole/`)* | HTTPS (`443`) / HTTP (`80`) | `user01` .. `user20` | Press **`Ctrl+Alt+Shift`** to open the clipboard drawer |
+| **Jenkins CI/CD** *(Day 2 `M08`, Day 3 `M12`)* | `https://azurelinuxvm.centralindia.cloudapp.azure.com/` *(or `http://20.219.142.167/`)* | HTTPS (`443`) / HTTP (`80`) | Trainer / classroom pipeline access | Shared CI/CD server (`shared-jenkins`) |
+| **Mattermost Chat** *(Classroom Q&A & Polls)* | `https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/` *(or `http://20.219.142.167/chat/`)* | HTTPS (`443`) / HTTP (`80`) | `user01` .. `user20` | Team `ATT` (`#doubts-questions`, `#polls`, `#group-01`–`04`) |
 | **Azure Bastion** *(All Windows VMs)* | Azure Portal → **Virtual machines** → VM → **Connect → Bastion** | HTTPS (`443`) | `labadmin` | Click the left **`>>`** chevron to paste commands into the VM |
 
 ---
@@ -72,5 +73,5 @@ Every student receives an Entra account, a Guacamole account, and a dedicated Ba
 | Day | Modules | Primary Connections Used |
 |---|---|---|
 | **Day 1** | `M01`–`M04` | Azure Portal (Incognito) → Cloud Shell (`>_`) → Bastion / Guacamole RDP (`userXX-vm`, `shared-probe`, `grp0X-iis`) → `$AppUrl` |
-| **Day 2** | `M05`–`M08` | Azure Portal (Storage/SQL/Key Vault) → Guacamole Linux Terminal (`http://20.219.142.167/guacamole/`) → Jenkins (`http://20.219.142.167/`) → `$QaUrl` |
+| **Day 2** | `M05`–`M08` | Azure Portal (Storage/SQL/Key Vault) → Guacamole Linux Terminal (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`) → Jenkins (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`) → `$QaUrl` |
 | **Day 3** | `M09`–`M12` | Dedicated Windows VM (`userXX-vm` via Bastion/Guacamole for `ui.py`) → Cloud Shell / Guacamole (`smoke.py`, `load.py`) → App Insights KQL → Jenkins |
