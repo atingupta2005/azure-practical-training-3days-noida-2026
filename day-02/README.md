@@ -101,6 +101,10 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a d
 
 > **Screenshot guide:** **1** Open **Storage browser** · **2** Select `orders-docs` · **3** Click **Upload** · **4** Confirm `proof.txt` appears in the list.
 
+![Azure Portal Upload Blob Panel](assets/portal-storage-upload-blob.png)
+
+> **Screenshot guide:** **1** Click **Browse for files** and select `day-02/sql/proof.txt` · **2** Check **Overwrite if files already exist** · **3** Click **Upload**.
+
 <details>
 <summary>Optional: Upload proof.txt using Azure CLI</summary>
 

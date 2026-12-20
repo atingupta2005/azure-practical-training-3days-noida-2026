@@ -342,11 +342,17 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 
 > **Screenshot guide:** **1** Click `training.internal` (`shared-net-rg`, `MSDN`).
 
-3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**, and check **Virtual Network Links** **(3)** to see `shared-vnet` linked. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
+3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
 
 ![Azure Portal Private DNS Recordsets](assets/portal-private-dns.png)
 
-> **Screenshot guide:** **1** Open **Recordsets** · **2** Verify `grp0X-iis` A-record points to `10.40.1X.4` · **3** Check **Virtual Network Links**.
+> **Screenshot guide:** **1** Open **Recordsets** · **2** Verify `grp0X-iis` A-record points to `10.40.1X.4`.
+
+4. Click **Virtual Network Links** **(1)** in the left menu and confirm `shared-link` shows **Link Status = `Completed`** and **Virtual Network = `shared-vnet`** **(2)**.
+
+![Azure Portal Private DNS Virtual Network Links](assets/portal-private-dns-vnets.png)
+
+> **Screenshot guide:** **1** Open **Virtual Network Links** · **2** Confirm `shared-link` connects `training.internal` to `shared-vnet` (`Completed`).
 
 <details>
 <summary>Optional: Inspect or add a Private DNS A-record using Azure CLI</summary>
@@ -554,6 +560,10 @@ The answer is **Managed Identity**. First, we will check what our own user accou
 
 > **Screenshot guide:** **1** Open **Access control (IAM)** · **2** Click **View my access** to inspect your role (`Contributor` on your group's RG vs `Reader` on other groups).
 
+![Azure Portal View My Access Panel](assets/portal-rg-iam-my-access.png)
+
+> **Screenshot guide:** **1** Confirm your assigned role (`Contributor` on your group's RG vs `Reader` on other groups).
+
 <details>
 <summary>Optional: Check allowed vs read-only access using Azure CLI</summary>
 
@@ -580,13 +590,22 @@ ERROR: (AuthorizationFailed) The client 'user01@attt21.onmicrosoft.com' with obj
 > **Where you run this:** Azure Portal  
 > **Who does this:** **Member 2 (Driver)** verifies System-Assigned Identity on `grp0X-iis`; **Members 1, 3, 4, 5** verify `Storage Blob Data Reader` in `grp0Xnd26st` IAM
 
-1. Open your group's **IIS Target VM** (`$TargetVM`) in the **Azure Portal**.
+1. Open your group's **IIS Target VM** (`$TargetVM`, e.g., `grp01-iis`) in the **Azure Portal** and review **Overview** **(1)** (notice **Connect → Bastion** **(2)** is also in the left menu).
+
+![Azure Portal IIS Target VM Overview](assets/portal-vm-grp01-iis.png)
+
+> **Screenshot guide:** **1** Confirm `grp01-iis` details (`grp01-rg`, `Central India`, `shared-vnet/grp01-subnet`) · **2** **Connect → Bastion** is used in Step 3.
+
 2. In the left menu, click **Security → Identity** **(1)** → under **System assigned**, confirm **Status** is **On** **(2)** (or turn it **On** and click **Save**).
-3. Check **Azure role assignments** **(3)** and note the **Object (principal) ID**—this is the identity granted `Storage Blob Data Reader` on the proof container.
+3. Click **Azure role assignments** **(3)** and confirm **`Storage Blob Data Reader`** is assigned on your group's storage account (`grp0Xnd26st`) **(1)**.
 
 ![Azure Portal VM Managed Identity](assets/portal-vm-identity.png)
 
 > **Screenshot guide:** **1** Open **Security → Identity** · **2** Confirm **System assigned Status = On** · **3** Click **Azure role assignments** to verify storage access.
+
+![Azure Portal VM Azure Role Assignments](assets/portal-vm-identity-roles.png)
+
+> **Screenshot guide:** **1** Confirm **Storage Blob Data Reader** is assigned on `grp0Xnd26st` for `grp0X-iis`.
 
 <details>
 <summary>Optional: Enable Managed Identity using Azure CLI</summary>
