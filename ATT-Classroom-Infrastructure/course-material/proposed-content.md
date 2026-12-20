@@ -1,6 +1,6 @@
-# Proposed Classroom Content (DRAFT — For Trainer Review Only)
+# Published & Template Classroom Content (`ATT`)
 
-> **DO NOT AUTO-PUBLISH:** None of the drafts below have been posted to Mattermost channels. Review and edit with the trainer before pasting into `#announcements`, `#learning-resources`, `#doubts-questions`, or `#polls`.
+> **Status (2026-12-20):** With trainer approval, the Course Welcome Message, Communication Guidelines, 3-Day Schedule (`#announcements`), Lab Setup Quick-Card (`#doubts-questions`), Repository References (`#learning-resources`), and Day 1 Morning Readiness Poll (`#polls`) have been published in Mattermost. The `M02` mid-module poll and End-of-Day feedback poll templates below remain ready for live class triggers.
 
 ---
 
