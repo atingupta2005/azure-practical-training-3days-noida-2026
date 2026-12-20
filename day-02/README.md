@@ -150,7 +150,7 @@ proof.txt
 
 ### 3. Deploy OrderDesk V3 and verify live data
 
-> **Where you run this:** Your laptop (PowerShell 7) / Azure Cloud Shell  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)** or **Apache Guacamole** (`http://20.219.142.167/guacamole/`), inside `day-02/`  
 > **Who does this:** **Member 4 (Driver)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
 Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `db_datareader` / `db_datawriter` on `$Db` (see [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) if you want to see the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live`, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.

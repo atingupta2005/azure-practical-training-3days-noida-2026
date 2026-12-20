@@ -342,7 +342,7 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 
 > **Screenshot guide:** **1** Click `training.internal` (`shared-net-rg`, `MSDN`).
 
-3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
+3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user01` → `$TargetIP`.)*
 
 ![Azure Portal Private DNS Recordsets](assets/portal-private-dns.png)
 
