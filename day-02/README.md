@@ -307,8 +307,10 @@ PASS: smoke checks passed for https://grp01-nd26-app.azurewebsites.net
 > - **Member 1 & 2 (Plan Reviewers):** Review `terraform show` output and verify subscription, region, RG, `B1` SKU, and `training-qa` tag before `apply`.
 > - **Member 3 & 4 (Portal & Target Verifiers):** Verify the new QA App Service (`grp0X-nd26-qa`) and System-Assigned Identity in Azure Portal and run `Test-QATarget.ps1`.
 
-So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1. Instead of clicking through the Portal again, we use **Terraform** and a reusable module ([terraform/modules/qa/main.tf](terraform/modules/qa/main.tf)) to build the QA App Service consistently:
-- **Provider (`azurerm`):** Talks to Azure Resource Manager using your Cloud Shell login.
+So far we have been working on our Day 1 app. Now our team needs a **separate, isolated QA environment** so testing never breaks Day 1.
+
+Instead of clicking through the Portal again, we use **Terraform** and a reusable module ([terraform/modules/qa/main.tf](terraform/modules/qa/main.tf)) to build the QA App Service consistently:
+- **Provider (`azurerm`):** Talks to Azure Resource Manager using your Cloud Shell or Guacamole Azure login.
 - **Variables (`learner.auto.tfvars`):** Holds your group's `subscription_id`, `resource_group` (`grp01-rg`), `region` (`centralindia`), and `qa_name` (`grp01-nd26-qa`).
 - **Saved Plan (`qa.tfplan`):** Lets us inspect and policy-check every resource before creating anything.
 
@@ -399,7 +401,13 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 Now that our QA App Service exists, we want every code change to be built, tested, and verified automatically before it reaches QA. In this module, we use [jenkins/Jenkinsfile](jenkins/Jenkinsfile) to run a multi-stage pipeline and prove that a **failing quality gate stops a bad deployment**.
 
 ### 1. Review and adapt the pipeline
-Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and update the `agent { label ... }` and `environment { QA_SUBSCRIPTION, QA_TENANT, QA_RG, QA_APP, QA_URL }` values to match your assigned Jenkins agent and QA environment.
+
+> **Where you run this:** **VS Code** / **Apache Guacamole** ([jenkins/Jenkinsfile](jenkins/Jenkinsfile))  
+> **Who does this:** **Member 5 (Driver)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-day23.ps1`
+
+Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and update:
+- `agent { label '...' }` to your assigned Jenkins agent label (for example, `'shared-jenkins'` or your group's agent label)
+- `environment` values from `learner-day23.ps1` (example for **Group 1**: `QA_RG = 'grp01-rg'`, `QA_APP = 'grp01-nd26-qa'`, `QA_URL = 'https://grp01-nd26-qa.azurewebsites.net'`)
 
 Notice the four stages:
 1. **Build:** Publishes `day-02/integrated-app/OrderDesk.csproj` with `.NET 10`.

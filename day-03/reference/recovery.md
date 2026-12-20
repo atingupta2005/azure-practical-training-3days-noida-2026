@@ -1,11 +1,13 @@
 # Day 3 recovery
-| Symptom | Action |
-|---|---|
-| Baseline smoke fails | Do not inject fault. Confirm Day 2 release, assigned URL, SQL rows, private Blob and resolved reference. |
-| Browser missing | Trainer repairs Playwright/Chromium; manual fallback recorded separately. |
-| No telemetry | Confirm assigned Insights resource, time range and protected connection string; generate baseline traffic, allow ingestion; use sanitized rehearsal sample if blocked. |
-| Experiment interrupted | Trainer verifies QA target then restores LAB_DEFECT=false, LAB_DELAY=false and BLOB_URL from approved worksheet. Never reset other settings. Wait and run smoke/UI. |
-| 503 after restore | Check restart, dependency grants, SQL rows, Blob path and configuration. HOLD until regression passes. |
-| Wrong version | Re-deploy last verified artifact only on own QA app; configuration may also need separate restoration. |
-| Load errors | Stop additional traffic; inspect response and latency; do not increase concurrency. |
-Always keep original failure evidence and mark fallback. Do not delete resources until trainer confirms.
+
+| Symptom | First Check | Recovery Action |
+|---|---|---|
+| **Baseline `smoke.py` fails** | Verify `$QaUrl` with `../shared/env/Test-QATarget.ps1` | Confirm Day 2 `orderdesk-v3.zip`, `SQL` seeded (`101 Ready`, `102 Pending`), `proof.txt` in `orders-docs`, and resolved Key Vault `TRAINING_MARKER`. |
+| **Playwright / Chromium missing locally** | Network or local Python check | Run `ui.py $QaUrl` from your Dedicated Windows VM (`user01-vm`–`user20-vm` via Bastion) or ask your trainer; record fallback in `evidence.md`. |
+| **No telemetry in App Insights** | Check `Time range` = `Last 30 minutes` & `APPLICATIONINSIGHTS_CONNECTION_STRING` | Send 5–10 requests to `$QaUrl/api/orders`, wait 2–3 minutes for ingestion; if blocked, use [telemetry-fallback.md](telemetry-fallback.md) and mark it as fallback. |
+| **Experiment interrupted mid-run** | Check QA App Service **Environment variables** | Remove or reset `LAB_DEFECT`, `LAB_DELAY`, and restore valid `BLOB_URL` (`https://$Storage.blob.core.windows.net/$Container/proof.txt`): `az webapp config appsettings set -g $QaRG -n $QaApp --settings LAB_DEFECT=false LAB_DELAY=false "BLOB_URL=https://$Storage.blob.core.windows.net/$Container/proof.txt" -o none` |
+| **503 after setting restore** | Wait ~60s for Linux container restart | Re-run `python ../shared/testing/smoke.py $QaUrl` and verify SQL/Storage Managed Identity grants (`Storage Blob Data Reader`, SQL `db_datareader`). |
+| **Wrong `/health` version** | Check `$QaUrl/health` & Jenkins build | Redeploy known-good `orderdesk-v3.zip` to `$QaApp` AND separately check App Settings (ZIP deployment does not reset App Settings). |
+| **Load test errors (`errors > 0`)** | Check `mean_ms` & App Insights **Failures** | Do not increase concurrency; inspect failing status codes, restore healthy baseline, and re-run `load.py $QaUrl`. |
+
+Always record the original failure evidence before restoring, and never delete Azure resources until your trainer confirms.
