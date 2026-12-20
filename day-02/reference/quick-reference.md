@@ -8,7 +8,7 @@
 - **Terraform (`M07`):**
   - `terraform init` — downloads the Azure provider and initializes `modules/qa`.
   - `terraform validate` — checks `.tf` syntax.
-  - `terraform plan -out=qa.tfplan` — previews changes without deploying.
+  - `terraform plan -out qa.tfplan` — previews changes without deploying.
   - `check_plan.py` — verifies the saved plan targets only your assigned subscription, region, RG, and QA app name.
   - `terraform apply qa.tfplan` — creates your isolated QA App Service (`grp0X-nd26-qa`).
 - **Jenkins (`M08`):** Builds `day-02/integrated-app/OrderDesk.csproj`, runs `shared/testing/smoke.py` locally in `stub` mode, and blocks QA deployment whenever `FAIL_GATE=true`.
