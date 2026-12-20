@@ -330,8 +330,19 @@ AddressPrefix    Name    PrivateEndpointNetworkPolicies    PrivateLinkServiceNet
 > **Where you run this:** Azure Portal, then **Azure VM (Client Test VM via Azure Bastion)**  
 > **Who does this:** **Member 1 (Driver)** tests on `shared-probe`; **Members 2–5** verify `grp0X-iis` in `training.internal` (and optionally add a personal `grp0X-<user>` test record)
 
-1. In the **Azure Portal**, search for **Private DNS zones** and open `training.internal` (in `shared-net-rg`).
-2. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**, and check **Virtual Network Links** **(3)** to see `shared-vnet` linked. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
+1. In the **Azure Portal**, type **`Private DNS zones`** in the top search bar **(1)** and click **`Private DNS zones`** under **Services** **(2)** *(not `DNS zones`, which is for public DNS)*.
+
+![Azure Portal Search Private DNS Zones](assets/portal-private-dns-search.png)
+
+> **Screenshot guide:** **1** Type `Private DNS zones` in the top search bar · **2** Under **Services**, click **Private DNS zones**.
+
+2. On the **Private DNS zones** list, click **`training.internal`** (in `shared-net-rg`) **(1)**.
+
+![Azure Portal Private DNS Zones List](assets/portal-private-dns-list.png)
+
+> **Screenshot guide:** **1** Click `training.internal` (`shared-net-rg`, `MSDN`).
+
+3. Open **DNS Management → Recordsets** **(1)** and confirm your group's A-record (`grp01-iis` .. `grp04-iis` → `10.40.1X.4`) is present **(2)**, and check **Virtual Network Links** **(3)** to see `shared-vnet` linked. *(You also have `Private DNS Zone Contributor` on `training.internal` if you want to add a personal test record like `grp01-user03` → `$TargetIP`.)*
 
 ![Azure Portal Private DNS Recordsets](assets/portal-private-dns.png)
 

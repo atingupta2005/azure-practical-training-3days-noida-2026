@@ -372,6 +372,8 @@ Outputs:
 qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 ```
 
+![Terraform Policy Guard and Apply Output](assets/m07-terraform-apply.png)
+
 ---
 
 <a id="lab-m08"></a>
