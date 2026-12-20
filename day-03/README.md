@@ -274,6 +274,8 @@ Our helper script `scripts/Invoke-QAExperiment.ps1` turns on a reversible flag (
    PASS health, version, orders, config, document
    ```
 
+> **Bonus Concept — Proactive Azure Monitor Alerts:** In production, you do not wait for users to report a `503` or `1200 ms` slowdown. Teams turn the KQL queries from Step 3 into **Azure Monitor Alert Rules** (for example: trigger an **Action Group** email/Teams/webhook whenever `Http5xx > 0` or `P95 response time > 1000 ms` for 5 minutes).
+
 ---
 
 <a id="lab-m11"></a>

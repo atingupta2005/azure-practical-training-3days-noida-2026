@@ -378,6 +378,8 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 
 ![Terraform Policy Guard and Apply Output](assets/m07-terraform-apply.png)
 
+> **Bonus Concept — Terraform State & Drift Detection:** `terraform.tfstate` records every Azure resource ID Terraform owns. Once Terraform creates `grp0X-nd26-qa`, avoid changing its plan SKU or tags manually in the Portal—if manual changes happen ("drift"), run `terraform plan -refresh-only` to inspect differences before running `apply`.
+
 ---
 
 <a id="lab-m08"></a>

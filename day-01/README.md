@@ -739,6 +739,8 @@ Expected output:
 
 </details>
 
+> **Bonus Concept — Zero-Downtime Deployment Slots (`Standard` / `Premium` Tier):** Here on `B1`, deploying a ZIP restarts the single app container (~50s). In production (`S1`+), teams deploy `v2` into a **`staging` deployment slot**, run smoke tests against the staging URL, and click **Swap** to move `v2` into production with **zero downtime**—and swap back in seconds if anything fails.
+
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
 > **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**  
