@@ -162,7 +162,7 @@ proof.txt
 > **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/` *(do **not** paste PowerShell into Guacamole Bash or onto your Windows VM without Git)*  
 > **Who does this:** **Member 4 (Active Lead)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
-Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `SELECT` on `dbo.Orders` in `$Db` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md)).
+Your trainer pre-configured each group's App Service Managed Identity (e.g., `grp01-nd26-app`) with **`Storage Blob Data Reader`** on your Storage Account (e.g., `grp01nd26st`) and SQL **`SELECT`** on `dbo.Orders` in `orderdeskdb` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md)).
 
 **What this step does (4 simple actions — NOT running SQL queries):**
 1. **`Test-Day01Target.ps1`** — Safety check confirming you are in the right subscription/group and targeting `grp0X-nd26-app` with Managed Identity enabled.
