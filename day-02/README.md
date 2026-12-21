@@ -24,11 +24,17 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
 - **Mattermost Chat (Q&A & Team Coordination):** `https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/` (use `#doubts-questions` and your private `#group-01`–`#group-04` channel).
 - **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
 
+<details>
+<summary>Optional: Apache Guacamole Bash Terminal screenshots</summary>
+
 ![Apache Guacamole Sign-In](assets/guacamole-login.png)
 
 ![Apache Guacamole Browser Terminal](assets/guacamole-terminal.png)
 
-> **Screenshot guide (optional Guacamole Bash terminal):** **1** Open `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` (HTTP `:80` also preserved) · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
+> **Screenshot guide:** **1** Open `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` (HTTP `:80` also preserved) · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
+
+</details>
+
 - **Keep your environment files private (Cloud Shell setup):**
   1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-02/` *(if you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first)*:
 
@@ -252,9 +258,7 @@ Invoke-RestMethod "$AppUrl/api/config"
 
 </details>
 
-> **Windows Tip:** If you ever set App Settings that contain semicolons (`;`—for example `VaultName=...;SecretName=...` or `APPLICATIONINSIGHTS_CONNECTION_STRING`), pass them via a JSON file (`--settings "@appsettings.json"`) so Windows `cmd.exe` does not split the string at `;`.
-
-`/api/config` should return `{"configured":true}` (never printing the secret itself). In the Azure Portal, you can also open your App Service → **Environment variables** to see the green checkmark showing the Key Vault reference resolved.
+> **Windows Tip:** For App Settings containing `;` (e.g., `VaultName=...;SecretName=...`), pass `--settings "@appsettings.json"` so `cmd.exe` does not split on `;`.
 
 ### 2. Test what happens when a required setting is missing
 
