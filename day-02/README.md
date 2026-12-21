@@ -181,6 +181,35 @@ Invoke-RestMethod "$AppUrl/api/orders"
 Invoke-RestMethod "$AppUrl/api/document"
 ```
 
+| Group | `$RG` | `$App` | `$SqlServer` / `$Db` | `$Storage` / `$Container` | `$AppUrl` |
+|---|---|---|---|---|---|
+| **Group 1 (`user01`–`05`)** | `grp01-rg` | `grp01-nd26-app` | `grp01-nd26-sql` / `orderdeskdb` | `grp01nd26st` / `orders-docs` | `https://grp01-nd26-app.azurewebsites.net` |
+| **Group 2 (`user06`–`10`)** | `grp02-rg` | `grp02-nd26-app` | `grp02-nd26-sql` / `orderdeskdb` | `grp02nd26st` / `orders-docs` | `https://grp02-nd26-app.azurewebsites.net` |
+| **Group 3 (`user11`–`15`)** | `grp03-rg` | `grp03-nd26-app` | `grp03-nd26-sql` / `orderdeskdb` | `grp03nd26st` / `orders-docs` | `https://grp03-nd26-app.azurewebsites.net` |
+| **Group 4 (`user16`–`20`)** | `grp04-rg` | `grp04-nd26-app` | `grp04-nd26-sql` / `orderdeskdb` | `grp04nd26st` / `orders-docs` | `https://grp04-nd26-app.azurewebsites.net` |
+
+<details>
+<summary>Exact filled-in command example — Group 1 (`user01`)</summary>
+
+```powershell
+# Replace grp01 with grp02, grp03, or grp04 for other groups
+az webapp deploy -g grp01-rg -n grp01-nd26-app --src-path ./orderdesk-v3.zip --type zip
+if ($LASTEXITCODE -ne 0) { throw 'Deploy failed; stop and consult trainer' }
+$SqlConnection = "Server=tcp:grp01-nd26-sql.database.windows.net,1433;Database=orderdeskdb;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
+$BlobUrl = "https://grp01nd26st.blob.core.windows.net/orders-docs/proof.txt"
+@{ SQL_CONNECTION = $SqlConnection; BLOB_URL = $BlobUrl; DATA_MODE = 'live' } | ConvertTo-Json | Set-Content -Path ./appsettings.tmp.json -Encoding utf8
+az webapp config appsettings set -g grp01-rg -n grp01-nd26-app --settings "@appsettings.tmp.json" --output none
+$setExit = $LASTEXITCODE
+Remove-Item ./appsettings.tmp.json -ErrorAction SilentlyContinue
+if ($setExit -ne 0) { throw 'App settings update failed; stop and consult trainer' }
+python3 ../shared/testing/wait_readiness.py https://grp01-nd26-app.azurewebsites.net --phase data
+if ($LASTEXITCODE -ne 0) { throw 'HOLD: integrated data readiness failed' }
+Invoke-RestMethod "https://grp01-nd26-app.azurewebsites.net/api/orders"
+Invoke-RestMethod "https://grp01-nd26-app.azurewebsites.net/api/document"
+```
+
+</details>
+
 You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`.
 
 ![OrderDesk V3 Deploy and Data Verification](assets/m05-v3-deploy-output.png)
