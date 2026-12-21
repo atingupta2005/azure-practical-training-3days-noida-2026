@@ -9,21 +9,26 @@
 Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. Today, we turn OrderDesk into a real data-driven app (`v3`), connect it to **Azure Blob Storage**, **Azure SQL**, and **Azure Key Vault**, and then automate our QA environment and CI/CD pipeline using **Terraform** and **Jenkins**.
 
 ### How we work today
+
+**Simple Rule — Where to Run Commands (Pick One Place & Stay There):**
+
+| Place | Pre-installed Tools | Use It For Today (`M05`–`M08`) |
+|---|---|---|
+| **Azure Cloud Shell (PowerShell)** ⭐ *Recommended* | `az`, PowerShell 7, `git`, `terraform`, `python3` | **All Day 2 CLI, PowerShell, and Terraform commands** |
+| **Azure Portal (Incognito / InPrivate `Ctrl+Shift+N`)** | Web UI | `M05` Storage upload & SQL Query Editor · `M06` Key Vault & App Settings · Portal verification |
+| **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`) | Web UI | `M08` Running builds & checking Stage View / console logs |
+| **Dedicated Windows VM (`user01-vm`–`user20-vm`)** | Browser *(note: **`git` is NOT installed**)* | Opening Azure Portal, OrderDesk, Jenkins, and Mattermost in a clean browser — **do not run `git clone` / Day 2 PowerShell scripts here unless you install Git first** |
+| **Apache Guacamole** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`) | **Linux Bash**, `az`, `git`, `terraform`, `python3`, `.NET 10` | Optional for `M07` **Bash** Terraform block or inspecting `Jenkinsfile` *(press `Ctrl+Alt+Shift` for clipboard)* |
+
 - **Work together in your group of 5:** Your group shares one SQL database, Storage container, Key Vault, Terraform state (`M07`), and Jenkins job (`M08`). Pick one **Active Lead** per module—the one teammate running shared `az webapp deploy`, `terraform apply`, and Jenkins builds so teammates don't overwrite each other's state—while the other 4 teammates verify Portal state, inspect plans/logs, and test endpoints.
-- **Azure Cloud Shell (PowerShell) or Laptop + VS Code:** Use **VS Code** on your laptop to review SQL, Terraform, and Jenkins files. Run commands from `day-02/` in **Azure Cloud Shell (PowerShell)** inside the Azure Portal (or local PowerShell 7 if your network allows)—Cloud Shell already includes `az`, `terraform`, `git`, and `python3` with zero local setup. (For Terraform in `M07`, step into `day-02/terraform/` and then return.)
-- **Azure Portal (Incognito / InPrivate window):** Sign in to the [Azure Portal](https://portal.azure.com) in a **new Incognito / InPrivate window** (`Ctrl+Shift+N`) with your `userXX@attt21.onmicrosoft.com` account. Used in `M05` for Storage Browser and Azure SQL Query Editor, and in `M06` for Key Vault Secrets and App Service Environment Variables.
-- **Jenkins, Mattermost & Apache Guacamole (`shared-jenkins`, HTTPS `443` / HTTP `80`):**
-  1. Open **Apache Guacamole** in your browser at `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` *(or `http://20.219.142.167/guacamole/`)* **(1)**.
-  2. Sign in with your individual `user01`–`user20` credentials **(2)** (provided by your trainer) to open your own Linux terminal **(3)** with `.NET 10`, `az`, `terraform`, `python3`, and `git` **(4)**. *(Tip: press **`Ctrl+Alt+Shift`** inside Guacamole to open its clipboard drawer for pasting commands.)*
-  3. Open **Jenkins** in your browser at `https://azurelinuxvm.centralindia.cloudapp.azure.com/` *(or `http://20.219.142.167/`)* in `M08` to run your build and quality-gate pipeline.
-  4. Use **Mattermost Chat** at `https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/` for classroom Q&A and group collaboration.
+- **Mattermost Chat (Q&A & Team Coordination):** `https://azurelinuxvm.centralindia.cloudapp.azure.com/chat/` (use `#doubts-questions` and your private `#group-01`–`#group-04` channel).
+- **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
 
 ![Apache Guacamole Sign-In](assets/guacamole-login.png)
 
 ![Apache Guacamole Browser Terminal](assets/guacamole-terminal.png)
 
-> **Screenshot guide:** **1** Open `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` (HTTP `:80` also preserved) · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
-- **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
+> **Screenshot guide (optional Guacamole Bash terminal):** **1** Open `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` (HTTP `:80` also preserved) · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
 - **Keep your environment files private (Cloud Shell setup):**
   1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-02/` *(if you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first)*:
 
@@ -84,7 +89,7 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a r
 
 ### 1. Upload a document to Blob Storage
 
-> **Where you run this:** Azure Portal  
+> **Run in:** **Azure Portal** (Storage accounts → Storage browser)  
 > **Who does this:** **Member 4 (Active Lead)** uploads `proof.txt` to `orders-docs`; **Members 1, 2, 3, 5** refresh **Storage browser** in Azure Portal to confirm `proof.txt` appears
 
 1. In the **Azure Portal**, search for **Storage accounts** and open your group's storage account (`$Storage`, e.g., `grp01nd26st`).
@@ -125,7 +130,7 @@ proof.txt
 
 ### 2. Run the SQL migration and reset script
 
-> **Where you run this:** Azure Portal (Azure SQL Database → Query editor)  
+> **Run in:** **Azure Portal** (Azure SQL Database → Query editor)  
 > **Who does this:** **Member 4 (Active Lead)** runs `01-migrate.sql` and `02-reset.sql`; **Members 1, 2, 3, 5** follow along and verify `101 Ready` / `102 Pending`
 
 1. In the **Azure Portal**, search for **SQL databases** and open **`orderdeskdb`** (on your group's server `grp0X-nd26-sql`).
@@ -148,7 +153,7 @@ proof.txt
 
 ### 3. Deploy OrderDesk V3 and verify live data
 
-> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `day-02/` *(Apache Guacamole's Linux terminal opens **Bash**, not PowerShell — run the block below in Azure Cloud Shell PowerShell)*  
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/` *(do **not** paste PowerShell into Guacamole Bash or onto your Windows VM without Git)*  
 > **Who does this:** **Member 4 (Active Lead)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
 Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `SELECT` on `dbo.Orders` in `$Db` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) for the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live` safely via `@appsettings.tmp.json` *(so semicolons inside `$SqlConnection` never get split on Windows shells)*, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
@@ -201,7 +206,7 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
-> **Where you run this:** Azure Portal (and browser / Cloud Shell for readiness check)  
+> **Run in:** **Azure Portal** (Key Vault + App Service), then any browser to open `$AppUrl/api/config`  
 > **Who does this:** **Member 4 (Active Lead)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
 
 1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
@@ -253,7 +258,7 @@ Invoke-RestMethod "$AppUrl/api/config"
 
 ### 2. Test what happens when a required setting is missing
 
-> **Where you run this:** Azure Portal (and browser to check `/api/config`)  
+> **Run in:** **Azure Portal** (App Service → Environment variables), then any browser for `$AppUrl/api/config`  
 > **Who does this:** **Member 4 (Active Lead)** deletes and restores `TRAINING_MARKER`; **All 5 members** refresh `$AppUrl/api/config` (`503` → `200`) and run `smoke.py`
 
 Good QA means testing failure paths, too:
@@ -333,7 +338,7 @@ Instead of clicking through 15 Portal screens manually for every environment (`D
 
 ### 1. Prepare variables, validate, and create a plan
 
-> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/` *(or expand the **Bash** alternative below if using the Apache Guacamole Linux terminal)*  
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/` *(or expand the **Bash** block below if using Apache Guacamole)*  
 > **Who does this:** **Member 5 (Active Lead)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
 
 1. Step into `day-02/terraform/` and copy your group's pre-filled file (`grp01.tfvars.example`–`grp04.tfvars.example`) to `learner.auto.tfvars`.
@@ -377,7 +382,7 @@ You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service
 
 ### 2. Review the saved plan and apply
 
-> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `day-02/terraform/`, then return to `day-02/`  
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/terraform/`, then return to `day-02/`  
 > **Who does this:** **Member 5 (Active Lead)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.
@@ -447,7 +452,7 @@ Now that our QA App Service exists, we want every code change to be built, teste
 
 ### 1. Review and adapt the pipeline
 
-> **Where you run this:** **VS Code** / **Apache Guacamole** ([jenkins/Jenkinsfile](jenkins/Jenkinsfile))  
+> **Run in:** **GitHub Web Editor / VS Code** (or **Apache Guacamole** Bash) on [jenkins/Jenkinsfile](jenkins/Jenkinsfile)  
 > **Who does this:** **Member 5 (Active Lead)** updates `Jenkinsfile` and pushes/saves; **Members 1–4** verify the 4 stages and Group `environment` values match `learner-days-2-and-3.ps1`
 
 Open [jenkins/Jenkinsfile](jenkins/Jenkinsfile) and review how `disableConcurrentBuilds()` prevents two overlapping builds from colliding on port `5180` or `$QA_APP`. Update:
@@ -462,7 +467,7 @@ Walk through what each of the **4 Jenkins stages** actually executes:
 
 ### 2. Run a passing build, then test the negative quality gate
 
-> **Where you run this:** **Jenkins UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`, HTTP `:80` also preserved) + [jenkins/Jenkinsfile](jenkins/Jenkinsfile)  
+> **Run in:** **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`, HTTP `:80` also preserved)  
 > **Who does this:** **Member 5 (Active Lead)** triggers both builds; **Members 1–4** compare Stage View logs, SHA256 fingerprints, and verify `$QaUrl`
 
 ![Jenkins Stage View Pass vs Blocked](assets/jenkins-stage-view.png)
