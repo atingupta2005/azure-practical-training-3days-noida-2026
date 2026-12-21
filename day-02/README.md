@@ -117,6 +117,9 @@ Right now, OrderDesk returns hard-coded orders. In real life, orders live in a r
 <details>
 <summary>Optional: Upload proof.txt using Azure CLI</summary>
 
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/`  
+> **Why:** Uploads `sql/proof.txt` to Blob Storage via Entra login (`--auth-mode login`) and lists the container to confirm it arrived (same result as the Portal upload above).
+
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az storage blob upload --account-name $Storage --container-name $Container --name proof.txt --file ./sql/proof.txt --auth-mode login --overwrite true
@@ -196,6 +199,9 @@ Your trainer pre-configured each group's App Service Managed Identity (e.g., `gr
 2. **`az webapp deploy ... orderdesk-v3.zip`** — Uploads **OrderDesk V3** code to your App Service *(can also be done via Kudu Zip Push Deploy)*.
 3. **`SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`** — Saves those 3 **Environment variables** on your App Service *(uses temporary `appsettings.tmp.json` so `;` inside `SQL_CONNECTION` is never split by the shell, then deletes it)*. **Portal UI alternative:** Add the same 3 values under **App Service → Settings → Environment variables → + Add**.
 4. **`wait_readiness.py` + `Invoke-RestMethod`** — Confirms `/api/orders` returns `101 Ready` / `102 Pending` from SQL and `/api/document` returns `orderdesk-document-ok` from Blob *(you can also open those URLs directly in your browser)*.
+
+**Run this block in:** **Azure Cloud Shell (PowerShell)** inside `~/azure-practical-training-3days-noida-2026/day-02/`  
+**Why:** Deploys `orderdesk-v3.zip`, saves the 3 database/storage settings on your App Service, and verifies live SQL & Blob responses automatically.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
@@ -309,6 +315,9 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 <details>
 <summary>Optional: Set Key Vault secret and reference using Azure CLI</summary>
 
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/`  
+> **Why:** Creates the `training-marker` secret in Key Vault, wires `TRAINING_MARKER` as a Key Vault reference in App Service, and confirms `/api/config` returns `{"configured":true}`.
+
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az keyvault secret set --vault-name $Vault --name training-marker --value 'training-only-marker' --output none
@@ -337,6 +346,9 @@ Good QA means testing failure paths, too:
 
 <details>
 <summary>Optional: Automate the missing-config test and recovery in Azure Cloud Shell (PowerShell 7)</summary>
+
+> **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-02/`  
+> **Why:** Temporarily deletes `TRAINING_MARKER` to prove the app fails safely (`HTTP 503`, `configured=false`), then restores it in `finally` and runs `smoke.py` to confirm full recovery.
 
 ```powershell
 # Note: -SkipHttpErrorCheck requires PowerShell 7 (Azure Cloud Shell has it pre-installed).
@@ -415,6 +427,9 @@ Instead of clicking through 15 Portal screens manually for every environment (`D
 
 > **Screenshot guide:** **1** `terraform init` installs `azurerm` · **2** `terraform validate` confirms syntax · **3** `terraform plan` previews `2 to add` · **4** `check_plan.py` verifies the saved plan.
 
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/terraform/`  
+> **Why:** Generates `learner.auto.tfvars` with your subscription ID, downloads the `azurerm` provider (`init`), checks syntax (`validate`), and saves the previewed 2-resource plan (`qa.tfplan`) without creating anything yet.
+
 ```powershell
 Set-Location "$CourseRoot/terraform"
 if (!(Test-Path learner.auto.tfvars)) { Copy-Item grp01.tfvars.example learner.auto.tfvars }   # Use grp01..grp04 for your group
@@ -453,6 +468,9 @@ You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.
 
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/terraform/`  
+> **Why:** Inspects `qa.tfplan` and runs `check_plan.py` to verify only your assigned subscription, group RG, region, `B1` Linux SKU, and `training-qa` tag will be created (zero unintended deletes).
+
 ```powershell
 terraform show -no-color qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw "Cannot inspect saved plan" }
@@ -466,6 +484,9 @@ try {
 ```
 
 Expected guard output: `PASS: exact assigned plan and web app creates`. Once approved by your trainer, run `terraform apply qa.tfplan`, automatically save `qa_url` into `../shared/env/learner-days-2-and-3.ps1`, return to `day-02/`, and run `Test-QATarget.ps1`:
+
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/terraform/` (the command returns you to `day-02/`)  
+> **Why:** Creates `grp0X-nd26-qa` and its `B1` plan, saves the real `qa_url` into `learner-days-2-and-3.ps1`, and runs `Test-QATarget.ps1` to confirm the new QA app is ready for `M08`.
 
 ```powershell
 terraform apply qa.tfplan
