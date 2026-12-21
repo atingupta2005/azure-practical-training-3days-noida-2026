@@ -751,114 +751,181 @@ Expected output:
 </details>
 
 > **Bonus Concept — Zero-Downtime Deployment Slots (`Standard` / `Premium` Tier):** Here on `B1`, deploying a ZIP restarts the single app container (~50s). In production (`S1`+), teams deploy `v2` into a **`staging` deployment slot**, run smoke tests against the staging URL, and click **Swap** to move `v2` into production with **zero downtime**—and swap back in seconds if anything fails.
-
 ### Part B — Legacy ASP.NET Framework 4.8 on Windows IIS
 
 > **Where you run this:** **Azure VM — IIS Target VM (via Azure Bastion)**, then verify from **Client Test VM (via Azure Bastion)**  
-> **Who does this:** **Member 3 (Active Lead)** switches `OrderDeskLab` (`v1` → `v2` → `v1`) via Bastion; **Members 4 & 5** verify `Default.aspx` and record all 6 release results
+> **Who does this:** **Member 3 (Active Lead)** switches `OrderDeskLab` (`v1` → `v2` → `v1`) via Bastion; **Members 4 & 5** verify `Default.aspx` and record all 6 release results.
 
 Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → Bastion** and start an **elevated Windows PowerShell** window. (Do not run IIS commands on your laptop.)
 
-Inspect the prepared `OrderDeskLab` site and verify both `v1` and `v2` folders exist under `C:\OrderDeskLab\`:
+#### Prepare the IIS Target VM
+
+Install IIS and the required ASP.NET components:
 
 ```powershell
+Install-WindowsFeature Web-WebServer,Web-Default-Doc,Web-Static-Content,Web-Http-Errors,Web-Http-Logging,Web-Filtering,Web-Net-Ext45,Web-Asp-Net45,Web-ISAPI-Ext,Web-ISAPI-Filter -IncludeManagementTools
+```
 
-# Run PowerShell as Administrator
+Start IIS:
 
-$ErrorActionPreference = "Stop"
-
-$root   = "C:\OrderDeskLab"
-$zip    = "C:\OrderDeskLab.zip"
-$url    = "https://raw.githubusercontent.com/atingupta2005/azure-practical-training-3days-noida-2026/refs/heads/main/day-01/OrderDeskLab.zip"
-$appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
-
-# 1. Install IIS and ASP.NET components
-Install-WindowsFeature Web-Server,Web-Asp-Net45,Web-Net-Ext45,Web-ISAPI-Ext,Web-ISAPI-Filter,Web-Default-Doc,Web-Static-Content -IncludeManagementTools
-
-# 2. Download and extract lab files
-Invoke-WebRequest $url -OutFile $zip
-Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
-Expand-Archive $zip -DestinationPath $root -Force
-
-# 3. Verify application files
-if (!(Test-Path "$root\v1\Default.aspx") -or !(Test-Path "$root\v2\Default.aspx")) {
-    throw "Required application files are missing."
-}
-
-# 4. Configure IIS
+```powershell
 Set-Service W3SVC -StartupType Automatic
 Start-Service W3SVC
+```
 
-$sites = & $appcmd list sites
+Download the application ZIP from GitHub and extract it:
 
-if ($sites -match 'SITE "Default Web Site"') {
-    & $appcmd stop site "Default Web Site"
-    & $appcmd delete site "Default Web Site"
+```powershell
+Invoke-WebRequest `
+  -Uri "https://raw.githubusercontent.com/atingupta2005/azure-practical-training-3days-noida-2026/refs/heads/main/day-01/OrderDeskLab.zip" `
+  -OutFile "C:\OrderDeskLab.zip"
+
+Expand-Archive -Path "C:\OrderDeskLab.zip" -DestinationPath "C:\OrderDeskLab" -Force
+
+Get-ChildItem C:\OrderDeskLab
+```
+
+Verify that both releases and their configuration files exist:
+
+```powershell
+foreach ($file in @(
+    'C:\OrderDeskLab\v1\Default.aspx',
+    'C:\OrderDeskLab\v1\Web.config',
+    'C:\OrderDeskLab\v2\Default.aspx',
+    'C:\OrderDeskLab\v2\Web.config'
+)) {
+    if (!(Test-Path $file -PathType Leaf)) {
+        throw "Missing approved IIS release file: $file"
+    }
 }
+```
 
-if ($sites -match 'SITE "OrderDeskLab"') {
-    & $appcmd stop site "OrderDeskLab"
-    & $appcmd delete site "OrderDeskLab"
-}
+Configure AppCmd and inspect the IIS website:
 
+```powershell
+$appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+
+& $appcmd list site "OrderDeskLab"
+```
+
+If `OrderDeskLab` already exists, retain it. If this is a fresh VM and the website does not exist, create it:
+
+```powershell
+& $appcmd add site /name:"OrderDeskLab" /bindings:"http/*:80:" /physicalPath:"C:\OrderDeskLab\v1"
+```
+
+If the existing `Default Web Site` is occupying port 80, remove it before creating `OrderDeskLab`. Do not remove other existing websites.
+
+Ensure the application pool uses the .NET Framework 4.x Integrated pipeline:
+
+```powershell
 & $appcmd set apppool "DefaultAppPool" /managedRuntimeVersion:v4.0 /managedPipelineMode:Integrated
-& $appcmd add site /name:"OrderDeskLab" /bindings:"http/*:80:" /physicalPath:"$root\v1"
-
-# 5. Grant application read access
-icacls $root /grant "IIS AppPool\DefaultAppPool:(OI)(CI)RX" /T /C | Out-Null
-
-# 6. Allow HTTP through Windows Firewall
-if (!(Get-NetFirewallRule -DisplayName "OrderDeskLab HTTP" -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -DisplayName "OrderDeskLab HTTP" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow | Out-Null
-}
-
-# 7. Restart IIS and test
-iisreset
-
-$response = Invoke-WebRequest "http://localhost/Default.aspx" -UseBasicParsing
-
-if ($response.StatusCode -ne 200 -or $response.Content -notmatch "Release: v1") {
-    throw "OrderDeskLab verification failed."
-}
-
-Write-Host "SUCCESS: OrderDeskLab is running. Release v1 is accessible at http://localhost/Default.aspx" -ForegroundColor Green
 ```
 
-Switch IIS to `v1` and check it locally:
+Capture the original physical path:
+
 ```powershell
-& "$env:windir\System32\inetsrv\appcmd.exe" set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v2"
+$originalPath = (& $appcmd list vdir "OrderDeskLab/" /text:physicalPath).Trim()
+
+Write-Host "Original physical path: $originalPath"
+```
+
+#### Switch IIS to V1 and check it locally
+
+```powershell
+& $appcmd set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v1"
+
 iisreset
+
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
-Expected output:
+Expected output should contain:
+
 ```text
-OrderDesk Legacy | Release: v1 | Status: Running
+OrderDesk Legacy
+Release: v1
+Order 101: Ready
+Server time: [Dynamic UTC time]
 ```
 
-Now switch IIS to `v2`, check locally, and also verify from your **Client Test VM (Bastion)** using `Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing`:
+Now verify V1 from your **Client Test VM (Bastion)** using:
+
 ```powershell
-& "$env:windir\System32\inetsrv\appcmd.exe" set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v2"
+Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing
+```
+
+Here, `$TargetDNS` must contain the IIS Target VM's private IP address or private DNS name.
+
+#### Switch IIS to V2 and verify
+
+On the IIS Target VM:
+
+```powershell
+& $appcmd set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v2"
+
 iisreset
+
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
-Expected output:
+Expected output should contain:
+
 ```text
-OrderDesk Legacy | Release: v2 | Status: Running
+OrderDesk Legacy
+Release: v2
 ```
 
-Finally, roll IIS back to `v1` and verify both locally and from the Client Test VM:
+Now verify V2 from your **Client Test VM (Bastion)**:
+
 ```powershell
-Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v1'
+Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing
+```
+
+#### Finally, roll IIS back to V1 and verify
+
+On the IIS Target VM:
+
+```powershell
+& $appcmd set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v1"
+
+iisreset
+
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
-Expected output:
+Expected output should contain:
+
 ```text
-OrderDesk Legacy | Release: v1 | Status: Running
+OrderDesk Legacy
+Release: v1
+Order 101: Ready
 ```
 
+Verify the final V1 release from your **Client Test VM (Bastion)**:
+
+```powershell
+Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing
+```
+
+#### Record the Six Verification Results
+
+**Members 4 & 5** should record all six results in `reference/evidence.md`.
+
+| No. | Release | Verification location | Expected result |
+|---|---|---|---|
+| 1 | V1 | IIS Target VM | HTTP 200, Release: v1 |
+| 2 | V1 | Client Test VM | HTTP 200, Release: v1 |
+| 3 | V2 | IIS Target VM | HTTP 200, Release: v2 |
+| 4 | V2 | Client Test VM | HTTP 200, Release: v2 |
+| 5 | V1 (Rollback) | IIS Target VM | HTTP 200, Release: v1 |
+| 6 | V1 (Rollback) | Client Test VM | HTTP 200, Release: v1 |
+
+![IIS OrderDeskLab Deploy and Rollback](assets/m04-iis-release-rollback.png)
+
+**Note:** Remote verification requires inbound TCP port 80 to be allowed by both Windows Firewall and the Azure NSG attached to the IIS Target VM. Also, the Windows Server VM must have the .NET Framework 4.8 runtime installed; the IIS feature installation enables ASP.NET integration but does not independently install that runtime.
+
+---
 ![IIS OrderDeskLab Deploy and Rollback](assets/m04-iis-release-rollback.png)
 
 ---
