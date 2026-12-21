@@ -215,17 +215,20 @@ if (!(Test-Path "$HOME/azure-practical-training-3days-noida-2026")) {
 Set-Location "$HOME/azure-practical-training-3days-noida-2026/day-02"
 git pull
 
-# 2. Ensure your group's env files exist & load them (replace grp01 with grp02..grp04 for other groups)
+# 2. Check you are in the right subscription (if you have multiple, run: az account set --subscription "<SUBSCRIPTION-ID>")
+az account show --query "{name:name,id:id}" -o table
+
+# 3. Ensure your group's env files exist & load them (replace grp01 with grp02..grp04 for other groups)
 if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1 }
 if (!(Test-Path ../shared/env/learner-days-2-and-3.ps1)) { Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1 }
 . ../shared/env/learner-day01.ps1
 . ../shared/env/learner-days-2-and-3.ps1
 
-# 3. Verify target and confirm orderdesk-v3.zip is present
+# 4. Verify target and confirm orderdesk-v3.zip is present
 ../shared/env/Test-Day01Target.ps1
 if (!(Test-Path ./orderdesk-v3.zip)) { throw 'orderdesk-v3.zip not found in day-02/' }
 
-# 4. Deploy OrderDesk V3 zip and configure SQL/Blob App Settings safely via JSON
+# 5. Deploy OrderDesk V3 zip and configure SQL/Blob App Settings safely via JSON
 az webapp deploy -g $RG -n $App --src-path ./orderdesk-v3.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw 'Deploy failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:$SqlServer.database.windows.net,1433;Database=$Db;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
@@ -236,7 +239,7 @@ $setExit = $LASTEXITCODE
 Remove-Item ./appsettings.tmp.json -ErrorAction SilentlyContinue
 if ($setExit -ne 0) { throw 'App settings update failed; stop and consult trainer' }
 
-# 5. Wait for restart and verify live SQL & Blob endpoints
+# 6. Wait for restart and verify live SQL & Blob endpoints
 python3 ../shared/testing/wait_readiness.py $AppUrl --phase data
 if ($LASTEXITCODE -ne 0) { throw 'HOLD: integrated data readiness failed' }
 Invoke-RestMethod "$AppUrl/api/orders"
