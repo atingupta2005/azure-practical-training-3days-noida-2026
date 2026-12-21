@@ -77,6 +77,15 @@ $ctx = az account show -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $ctx.id -ne $Subscription -or $ctx.tenantId -ne $Tenant) { throw 'Wrong Azure context' }
 ```
 
+| Variable | Group 1 Example (`user01`–`05`) | Other Groups |
+|---|---|---|
+| `$RG` / `$QaRG` | `grp01-rg` | Replace `01` with `02`–`04` |
+| `$App` / `$AppUrl` | `grp01-nd26-app` / `https://grp01-nd26-app.azurewebsites.net` | Replace `01` with `02`–`04` |
+| `$Storage` / `$Container` | `grp01nd26st` / `orders-docs` | Replace `01` with `02`–`04` |
+| `$SqlServer` / `$Db` | `grp01-nd26-sql` / `orderdeskdb` | Replace `01` with `02`–`04` |
+| `$Vault` | `grp01-nd26-kv` | Replace `01` with `02`–`04` |
+| `$QaApp` / `$QaUrl` | `grp01-nd26-qa` / `https://grp01-nd26-qa.azurewebsites.net` | Replace `01` with `02`–`04` |
+
 | Module | Active Lead (runs shared writes) | What the other 4 teammates do | What to verify | Reference |
 |---|---|---|---|---|
 | **M05** | **Member 4** (SQL/Blob/V3 deploy) | Inspect Blob container, SQL `Orders` rows, and test `/api/orders` & `/api/document` in browser | `proof.txt` in Blob, SQL `Orders` seeded (`101 Ready`, `102 Pending`), `v3` live | [M05](#lab-m05) |
@@ -295,7 +304,7 @@ You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-doc
 
 ![OrderDesk V3 Deploy and Data Verification](assets/m05-v3-deploy-output.png)
 
-Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
+Open `$AppUrl/` (e.g., `https://grp01-nd26-app.azurewebsites.net/`) in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
 
 ![OrderDesk V3 Live Dashboard](assets/orderdesk-v3-dashboard.png)
 
@@ -342,7 +351,7 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 
 3. Now open **App Services** → your group's App Service (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables** **(1)** → **App settings** tab → click **+ Add** **(2)** to open the **Add/Edit application setting** panel:
    - Enter **Name:** `TRAINING_MARKER` **(1)**
-   - Enter **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)` **(2)**
+   - Enter **Value:** `@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)` **(2)** *(e.g., for Group 1: `@Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`)*
    - Click **Apply** **(3)**, then click **Apply** at the bottom of the **App settings** list and **Confirm** to save and restart.
 
 ![Azure Portal App Service Environment Variables](assets/portal-appservice-envvars.png)
@@ -352,7 +361,7 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 ![Azure Portal Add/Edit Application Setting](assets/portal-appservice-add-envvar.png)
 
 > **Screenshot guide:** **1** Enter **Name** (`TRAINING_MARKER`) · **2** Enter **Value** (`@Microsoft.KeyVault(...)`) · **3** Click **Apply**.
-4. Click **Refresh** on **Environment variables** and verify the **green resolved checkmark** next to `TRAINING_MARKER`, then open `$AppUrl/api/config` in your browser (it should return `{"configured":true}`).
+4. Click **Refresh** on **Environment variables** and verify the **green resolved checkmark** next to `TRAINING_MARKER`, then open `$AppUrl/api/config` (e.g., `https://grp01-nd26-app.azurewebsites.net/api/config`) in your browser (it should return `{"configured":true}`).
 
 <details>
 <summary>Optional: Set Key Vault secret and reference using Azure CLI</summary>
@@ -379,10 +388,10 @@ Invoke-RestMethod "$AppUrl/api/config"
 > **Who does this:** **Member 4 (Active Lead)** deletes and restores `TRAINING_MARKER`; **All 5 members** refresh `$AppUrl/api/config` (`503` → `200`) and run `smoke.py`
 
 Good QA means testing failure paths, too:
-1. In the **Azure Portal**, open your group's **App Service** (`$App`) → **Settings → Environment variables**.
+1. In the **Azure Portal**, open your group's **App Service** (`$App`, e.g., `grp01-nd26-app`) → **Settings → Environment variables**.
 2. Delete **`TRAINING_MARKER`**, click **Apply**, and **Confirm** (this restarts the app).
-3. Wait ~30–60 seconds and open `$AppUrl/api/config` in your browser (or Cloud Shell). You should see **`HTTP 503`** with `{"configured":false}`.
-4. Immediately add **`TRAINING_MARKER`** back (`@Microsoft.KeyVault(VaultName=<your-vault>;SecretName=training-marker)`), click **Apply**, and confirm `$AppUrl/api/config` returns **`HTTP 200`** with `{"configured":true}`.
+3. Wait ~30–60 seconds and open `$AppUrl/api/config` (e.g., `https://grp01-nd26-app.azurewebsites.net/api/config`) in your browser (or Cloud Shell). You should see **`HTTP 503`** with `{"configured":false}`.
+4. Immediately add **`TRAINING_MARKER`** back (`@Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)` — replace `grp01` for your group), click **Apply**, and confirm `$AppUrl/api/config` returns **`HTTP 200`** with `{"configured":true}`.
 
 ![Missing Setting 503 and Recovery](assets/m06-config-503-recovery.png)
 
@@ -551,7 +560,7 @@ qa_url = "https://grp01-nd26-qa.azurewebsites.net"
 Verified QA target: grp01-rg / grp01-nd26-qa
 ```
 
-> **Important before M08 Stage 4 (`Smoke`):** Terraform creates an empty `grp0X-nd26-qa` Web App with a new **System-Assigned Managed Identity**. Before Jenkins Stage 4 (`Smoke`) can verify live SQL, Blob, and Key Vault on `$QaUrl`, grant the **QA App's** Managed Identity `Storage Blob Data Reader` (`$Storage`), `Key Vault Secrets User` (`$Vault`), and SQL `SELECT` (`dbo.Orders`), and copy `SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`, and `TRAINING_MARKER` App Settings onto `$QaApp` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql)).
+> **Important before M08 Stage 4 (`Smoke`):** Terraform creates an empty `grp0X-nd26-qa` Web App (e.g., `grp01-nd26-qa`) with a new **System-Assigned Managed Identity**. Before Jenkins Stage 4 (`Smoke`) can verify live SQL, Blob, and Key Vault on `$QaUrl` (e.g., `https://grp01-nd26-qa.azurewebsites.net`), grant the **QA App's** Managed Identity `Storage Blob Data Reader` (e.g., `grp01nd26st`), `Key Vault Secrets User` (e.g., `grp01-nd26-kv`), and SQL `SELECT` (`dbo.Orders`), and copy `SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`, and `TRAINING_MARKER` App Settings onto `$QaApp` (`grp01-nd26-qa`; see [sql/03-app-access.template.sql](sql/03-app-access.template.sql)).
 
 ![Terraform Policy Guard and Apply Output](assets/m07-terraform-apply.png)
 
@@ -610,7 +619,7 @@ Walk through what each of the **4 Jenkins stages** actually executes:
 1. Trigger the **`orderdesk-qa-demo`** job first if you want a quick local quality-gate walkthrough (`FAIL_GATE=false` passes; `FAIL_GATE=true` stops at **Quality Gate** without touching Azure).
 2. For your group's full Azure pipeline (**`orderdesk-qa-pipeline`** reading [jenkins/Jenkinsfile](jenkins/Jenkinsfile)), make sure the 5 `REPLACE` values and `agent { label '...' }` are filled in first, then trigger the pipeline with `FAIL_GATE = false` **(1–4)** and watch all four stages turn green.
 3. Open the archived `orderdesk-v3.zip`, `orderdesk-v3.sha256`, and `release-evidence.txt` (contains `BUILD_NUMBER` and `COMMIT`).
-4. Confirm `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` all pass.
+4. Confirm `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` (e.g., `https://grp01-nd26-qa.azurewebsites.net/health`) all pass.
 5. Now trigger the pipeline with `FAIL_GATE = true` **(5)** to simulate a broken build.
 6. Verify **Test and quality gate** fails (`smoke.py --stub --force-fail`), **Deploy QA** and **Smoke** are **SKIPPED**, and your live `$QaUrl` stays on the previous known-good release.
 
