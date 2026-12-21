@@ -25,17 +25,21 @@ Yesterday we got **OrderDesk** (`v1` and `v2`) running with static sample data. 
 > **Screenshot guide:** **1** Open `https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` (HTTP `:80` also preserved) · **2** Sign in as `user01`–`user20` · **3** Open your Linux Terminal · **4** Run `git clone`, `az login`, and `terraform`.
 - **Keep Day 1 healthy:** Day 1's App Service is our starting target for `M05` and `M06` (IIS on the Windows VM is not changed today).
 - **Keep your environment files private (Cloud Shell setup):**
-  1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-02/`:
-     ```powershell
-     cd ~/azure-practical-training-3days-noida-2026/day-02
-     ```
-     *(If you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first.)*
+  1. Open **Azure Cloud Shell (PowerShell)** (`>_` icon in the Azure Portal) and switch to `day-02/` *(if you have not cloned the repo in Cloud Shell yet, run `git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git` first)*:
+
+```powershell
+cd ~/azure-practical-training-3days-noida-2026/day-02
+git pull
+```
+
   2. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-days-2-and-3.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
-     ```powershell
-     Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1
-     Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1
-     ```
-     *(Tip: Once Module 7 finishes provisioning `grp0X-nd26-qa`, update `$QaUrl = 'https://grp0X-nd26-qa.azurewebsites.net'` inside `../shared/env/learner-days-2-and-3.ps1`.)* See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
+
+```powershell
+Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1
+Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1
+```
+
+  *(Tip: Once Module 7 finishes provisioning `grp0X-nd26-qa`, the apply snippet automatically updates `$QaUrl` inside `../shared/env/learner-days-2-and-3.ps1`.)* See [../shared/lab-matrix.md](../shared/lab-matrix.md) for the full student/VM/tool reference across Days 1–3.
 
 Let's load your assigned variables and verify your Azure CLI, Terraform, Git, and Python tools before starting `M05`:
 
@@ -144,22 +148,23 @@ proof.txt
 
 ### 3. Deploy OrderDesk V3 and verify live data
 
-> **Where you run this:** **Azure Cloud Shell (PowerShell)** or **Apache Guacamole** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/`), inside `day-02/`  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `day-02/` *(Apache Guacamole's Linux terminal opens **Bash**, not PowerShell — run the block below in Azure Cloud Shell PowerShell)*  
 > **Who does this:** **Member 4 (Active Lead)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
-Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `db_datareader` / `db_datawriter` on `$Db` (see [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) if you want to see the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live` safely via `@appsettings.json` *(so semicolons inside `$SqlConnection` never get split on Windows shells)*, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
+Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `SELECT` on `dbo.Orders` in `$Db` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) for the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live` safely via `@appsettings.tmp.json` *(so semicolons inside `$SqlConnection` never get split on Windows shells)*, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az webapp deploy -g $RG -n $App --src-path ./orderdesk-v3.zip --type zip
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
+if ($LASTEXITCODE -ne 0) { throw 'Deploy failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:$SqlServer.database.windows.net,1433;Database=$Db;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
 $BlobUrl = "https://$Storage.blob.core.windows.net/$Container/proof.txt"
 @{ SQL_CONNECTION = $SqlConnection; BLOB_URL = $BlobUrl; DATA_MODE = 'live' } | ConvertTo-Json | Set-Content -Path ./appsettings.tmp.json -Encoding utf8
 az webapp config appsettings set -g $RG -n $App --settings "@appsettings.tmp.json" --output none
+$setExit = $LASTEXITCODE
 Remove-Item ./appsettings.tmp.json -ErrorAction SilentlyContinue
-if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
-python ../shared/testing/wait_readiness.py $AppUrl --phase data
+if ($setExit -ne 0) { throw 'App settings update failed; stop and consult trainer' }
+python3 ../shared/testing/wait_readiness.py $AppUrl --phase data
 if ($LASTEXITCODE -ne 0) { throw 'HOLD: integrated data readiness failed' }
 Invoke-RestMethod "$AppUrl/api/orders"
 Invoke-RestMethod "$AppUrl/api/document"
@@ -236,7 +241,7 @@ Open `$AppUrl/` in your browser to see the live **OrderDesk V3 Dashboard** with 
 az keyvault secret set --vault-name $Vault --name training-marker --value 'training-only-marker' --output none
 $Ref = "@Microsoft.KeyVault(SecretUri=https://$Vault.vault.azure.net/secrets/training-marker/)"
 az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
-python ../shared/testing/wait_readiness.py $AppUrl --phase config
+python3 ../shared/testing/wait_readiness.py $AppUrl --phase config
 Invoke-RestMethod "$AppUrl/api/config"
 ```
 
@@ -260,9 +265,11 @@ Good QA means testing failure paths, too:
 ![Missing Setting 503 and Recovery](assets/m06-config-503-recovery.png)
 
 <details>
-<summary>Optional: Automate the missing-config test and recovery in PowerShell</summary>
+<summary>Optional: Automate the missing-config test and recovery in Azure Cloud Shell (PowerShell 7)</summary>
 
 ```powershell
+# Note: -SkipHttpErrorCheck requires PowerShell 7 (Azure Cloud Shell has it pre-installed).
+$Ref = "@Microsoft.KeyVault(SecretUri=https://$Vault.vault.azure.net/secrets/training-marker/)"
 try {
   ../shared/env/Test-Day01Target.ps1
   az webapp config appsettings delete -g $RG -n $App --setting-names TRAINING_MARKER --output none
@@ -274,7 +281,7 @@ try {
         $body = $response.Content | ConvertFrom-Json -ErrorAction Stop
         if ($body.configured -is [bool] -and $body.configured -eq $false) { $seen = $true; break }
       }
-    } catch { Write-Host "Waiting for app restart" }
+    } catch { Write-Host "Waiting for app restart..." }
     Start-Sleep 5
   }
   if (!$seen) { throw 'Expected 503 not observed' }
@@ -282,7 +289,7 @@ try {
 } finally {
   az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
 }
-python ../shared/testing/smoke.py $AppUrl
+python3 ../shared/testing/smoke.py $AppUrl
 ```
 
 Expected output:
@@ -326,11 +333,11 @@ Instead of clicking through 15 Portal screens manually for every environment (`D
 
 ### 1. Prepare variables, validate, and create a plan
 
-> **Where you run this:** **Apache Guacamole Linux Terminal** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` → `userXX`) or **Azure Cloud Shell (PowerShell)**, inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/`  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `~/azure-practical-training-3days-noida-2026/day-02/terraform/` *(or expand the **Bash** alternative below if using the Apache Guacamole Linux terminal)*  
 > **Who does this:** **Member 5 (Active Lead)** runs `terraform init`, `validate`, and `plan`; **Members 1–4** review `learner.auto.tfvars` and the plan output
 
-1. Step into `day-02/terraform/` and copy your group's pre-filled file (`grp01.tfvars.example`–`grp04.tfvars.example`, or `learner.auto.tfvars.example`) to `learner.auto.tfvars`.
-2. Fill in `subscription_id` from `az account show --query id -o tsv` (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
+1. Step into `day-02/terraform/` and copy your group's pre-filled file (`grp01.tfvars.example`–`grp04.tfvars.example`) to `learner.auto.tfvars`.
+2. Populate `subscription_id` automatically from `az account show --query id -o tsv` (for Group 1: `resource_group = "grp01-rg"`, `region = "centralindia"`, `qa_name = "grp01-nd26-qa"`).
 3. Run `terraform init` **(1)**, `terraform validate` **(2)**, and `terraform plan -out qa.tfplan` **(3)**:
 
 ![Terraform Init Validate Plan Output](assets/terraform-plan-output.png)
@@ -340,9 +347,10 @@ Instead of clicking through 15 Portal screens manually for every environment (`D
 ```powershell
 Set-Location "$CourseRoot/terraform"
 if (!(Test-Path learner.auto.tfvars)) { Copy-Item grp01.tfvars.example learner.auto.tfvars }   # Use grp01..grp04 for your group
+$subId = az account show --query id -o tsv
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($subId)) { throw 'Azure context query failed' }
+(Get-Content learner.auto.tfvars) -replace '<SUBSCRIPTION-ID>', $subId | Set-Content learner.auto.tfvars -Encoding utf8
 Get-Content learner.auto.tfvars
-az account show --query "{subscription:id,tenant:tenantId}" -o table
-if ($LASTEXITCODE -ne 0) { throw "Azure context query failed" }
 terraform init
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 terraform validate
@@ -351,11 +359,25 @@ terraform plan -out qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Command failed; stop and consult trainer' }
 ```
 
+<details>
+<summary>Alternative: Run M07 Step 1 in Apache Guacamole Linux Terminal (Bash)</summary>
+
+```bash
+cd ~/azure-practical-training-3days-noida-2026/day-02/terraform
+[ -f learner.auto.tfvars ] || cp grp01.tfvars.example learner.auto.tfvars   # Use grp01..grp04
+SUB_ID=$(az account show --query id -o tsv)
+sed -i "s/<SUBSCRIPTION-ID>/${SUB_ID}/g" learner.auto.tfvars
+cat learner.auto.tfvars
+terraform init && terraform validate && terraform plan -out qa.tfplan
+```
+
+</details>
+
 You should see `Plan: 2 to add, 0 to change, 0 to destroy` (one `azurerm_service_plan.qa` and one `azurerm_linux_web_app.qa`). Never commit `learner.auto.tfvars`, `qa.tfplan`, or `terraform.tfstate` to Git.
 
 ### 2. Review the saved plan and apply
 
-> **Where you run this:** **Apache Guacamole Linux Terminal** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/guacamole/` → `userXX`) or **Azure Cloud Shell (PowerShell)**, inside `day-02/terraform/`, then return to `day-02/`  
+> **Where you run this:** **Azure Cloud Shell (PowerShell)**, inside `day-02/terraform/`, then return to `day-02/`  
 > **Who does this:** **Member 5 (Active Lead)** runs `check_plan.py` and `terraform apply`; **Members 1–4** verify `grp0X-nd26-qa` and its Managed Identity in Azure Portal
 
 Before applying, we pipe the saved plan JSON into `check_plan.py` to double-check that we are creating resources only in your assigned subscription, region, and QA resource group.
@@ -367,15 +389,20 @@ $planJson = terraform show -json qa.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read saved plan JSON' }
 $targetRegion = if ($QaRegion) { $QaRegion } else { $Region }
 try {
-  $planJson | python ./check_plan.py --rg $QaRG --app $QaApp --region $targetRegion --subscription $Subscription
+  $planJson | python3 ./check_plan.py --rg $QaRG --app $QaApp --region $targetRegion --subscription $Subscription
   if ($LASTEXITCODE -ne 0) { throw 'Plan rejected; trainer review required' }
 } finally { Remove-Variable planJson -ErrorAction SilentlyContinue }
 ```
 
-Expected guard output: `PASS: exact assigned plan and web app creates`. Once approved by your trainer, run `terraform apply qa.tfplan`, record the `qa_url` output, update `QaUrl` in `../shared/env/learner-days-2-and-3.ps1`, and return to `day-02/`:
+Expected guard output: `PASS: exact assigned plan and web app creates`. Once approved by your trainer, run `terraform apply qa.tfplan`, automatically save `qa_url` into `../shared/env/learner-days-2-and-3.ps1`, return to `day-02/`, and run `Test-QATarget.ps1`:
 
 ```powershell
 terraform apply qa.tfplan
+if ($LASTEXITCODE -ne 0) { throw 'Terraform apply failed; stop and consult trainer' }
+$newQaUrl = terraform output -raw qa_url
+$envFile = "$CourseRoot/../shared/env/learner-days-2-and-3.ps1"
+(Get-Content $envFile) -replace 'PENDING_AFTER_M07', $newQaUrl | Set-Content $envFile -Encoding utf8
+$QaUrl = $newQaUrl
 Set-Location $CourseRoot
 ../shared/env/Test-QATarget.ps1
 ```
@@ -387,7 +414,10 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 Outputs:
 
 qa_url = "https://grp01-nd26-qa.azurewebsites.net"
+Verified QA target: grp01-rg / grp01-nd26-qa
 ```
+
+> **Important before M08 Stage 4 (`Smoke`):** Terraform creates an empty `grp0X-nd26-qa` Web App with a new **System-Assigned Managed Identity**. Before Jenkins Stage 4 (`Smoke`) can verify live SQL, Blob, and Key Vault on `$QaUrl`, grant the **QA App's** Managed Identity `Storage Blob Data Reader` (`$Storage`), `Key Vault Secrets User` (`$Vault`), and SQL `SELECT` (`dbo.Orders`), and copy `SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`, and `TRAINING_MARKER` App Settings onto `$QaApp` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql)).
 
 ![Terraform Policy Guard and Apply Output](assets/m07-terraform-apply.png)
 
@@ -443,11 +473,12 @@ Walk through what each of the **4 Jenkins stages** actually executes:
 
 > **Screenshot guide:** **1–4** Passing build (`FAIL_GATE=false`) completes **Build**, **Quality Gate**, **Deploy QA**, and **Smoke** · **5** Negative control (`FAIL_GATE=true`) fails at **Quality Gate**, so **Deploy QA** and **Smoke** are safely **SKIPPED**.
 
-1. Trigger the pipeline with `FAIL_GATE = false` **(1–4)** and watch all four stages turn green.
-2. Open the archived `orderdesk-v3.zip`, `orderdesk-v3.sha256`, and `release-evidence.txt` (contains `BUILD_NUMBER` and `COMMIT`).
-3. Confirm `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` all pass.
-4. Now trigger the pipeline with `FAIL_GATE = true` **(5)** to simulate a broken build.
-5. Verify **Test and quality gate** fails (`smoke.py --stub --force-fail`), **Deploy QA** and **Smoke** are **SKIPPED**, and your live `$QaUrl` stays on the previous known-good release.
+1. Trigger the **`orderdesk-qa-demo`** job first if you want a quick local quality-gate walkthrough (`FAIL_GATE=false` passes; `FAIL_GATE=true` stops at **Quality Gate** without touching Azure).
+2. For your group's full Azure pipeline (**`orderdesk-qa-pipeline`** reading [jenkins/Jenkinsfile](jenkins/Jenkinsfile)), make sure the 5 `REPLACE` values and `agent { label '...' }` are filled in first, then trigger the pipeline with `FAIL_GATE = false` **(1–4)** and watch all four stages turn green.
+3. Open the archived `orderdesk-v3.zip`, `orderdesk-v3.sha256`, and `release-evidence.txt` (contains `BUILD_NUMBER` and `COMMIT`).
+4. Confirm `$QaUrl/health`, `$QaUrl/api/orders`, `$QaUrl/api/config`, and `$QaUrl/api/document` all pass.
+5. Now trigger the pipeline with `FAIL_GATE = true` **(5)** to simulate a broken build.
+6. Verify **Test and quality gate** fails (`smoke.py --stub --force-fail`), **Deploy QA** and **Smoke** are **SKIPPED**, and your live `$QaUrl` stays on the previous known-good release.
 
 ---
 
