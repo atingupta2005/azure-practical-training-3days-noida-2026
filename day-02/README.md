@@ -162,7 +162,13 @@ proof.txt
 > **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/` *(do **not** paste PowerShell into Guacamole Bash or onto your Windows VM without Git)*  
 > **Who does this:** **Member 4 (Active Lead)** deploys `orderdesk-v3.zip` and sets App Settings; **All 5 members** open `$AppUrl/api/orders` and `$AppUrl/api/document` in their browser
 
-Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `SELECT` on `dbo.Orders` in `$Db` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md) for the exact SQL/RBAC commands used). Now deploy `orderdesk-v3.zip`, configure `SQL_CONNECTION`, `BLOB_URL`, and `DATA_MODE=live` safely via `@appsettings.tmp.json` *(so semicolons inside `$SqlConnection` never get split on Windows shells)*, and wait for our readiness script to confirm `/health`, `/api/orders`, and `/api/document`.
+Your trainer pre-configured the App Service Managed Identity with `Storage Blob Data Reader` on `$Storage` and SQL `SELECT` on `dbo.Orders` in `$Db` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md)).
+
+**What this step does (4 simple actions — NOT running SQL queries):**
+1. **`Test-Day01Target.ps1`** — Safety check confirming you are in the right subscription/group and targeting `grp0X-nd26-app` with Managed Identity enabled.
+2. **`az webapp deploy ... orderdesk-v3.zip`** — Uploads **OrderDesk V3** code to your App Service *(can also be done via Kudu Zip Push Deploy)*.
+3. **`SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`** — Saves those 3 **Environment variables** on your App Service *(uses temporary `appsettings.tmp.json` so `;` inside `SQL_CONNECTION` is never split by the shell, then deletes it)*. **Portal UI alternative:** Add the same 3 values under **App Service → Settings → Environment variables → + Add**.
+4. **`wait_readiness.py` + `Invoke-RestMethod`** — Confirms `/api/orders` returns `101 Ready` / `102 Pending` from SQL and `/api/document` returns `orderdesk-document-ok` from Blob *(you can also open those URLs directly in your browser)*.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
