@@ -200,11 +200,27 @@ Your trainer pre-configured each group's App Service Managed Identity (e.g., `gr
 3. **`SQL_CONNECTION`, `BLOB_URL`, `DATA_MODE=live`** — Saves those 3 **Environment variables** on your App Service *(uses temporary `appsettings.tmp.json` so `;` inside `SQL_CONNECTION` is never split by the shell, then deletes it)*. **Portal UI alternative:** Add the same 3 values under **App Service → Settings → Environment variables → + Add**.
 4. **`wait_readiness.py` + `Invoke-RestMethod`** — Confirms `/api/orders` returns `101 Ready` / `102 Pending` from SQL and `/api/document` returns `orderdesk-document-ok` from Blob *(you can also open those URLs directly in your browser)*.
 
-**Run this block in:** **Azure Cloud Shell (PowerShell)** inside `~/azure-practical-training-3days-noida-2026/day-02/`  
-**Why:** Deploys `orderdesk-v3.zip`, saves the 3 database/storage settings on your App Service, and verifies live SQL & Blob responses automatically.
+**Run this block in:** **Azure Cloud Shell (PowerShell)** *(works even from a brand-new Cloud Shell window — it clones/pulls the repo, moves into `~/azure-practical-training-3days-noida-2026/day-02`, loads your `grp01` env files, deploys `day-02/orderdesk-v3.zip`, saves the 3 App Settings, and verifies live SQL & Blob responses)*
 
 ```powershell
+# 1. Make sure repo exists locally and step into day-02/ (where orderdesk-v3.zip lives)
+if (!(Test-Path "$HOME/azure-practical-training-3days-noida-2026")) {
+    git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git "$HOME/azure-practical-training-3days-noida-2026"
+}
+Set-Location "$HOME/azure-practical-training-3days-noida-2026/day-02"
+git pull
+
+# 2. Ensure your group's env files exist & load them (replace grp01 with grp02..grp04 for other groups)
+if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1 }
+if (!(Test-Path ../shared/env/learner-days-2-and-3.ps1)) { Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1 }
+. ../shared/env/learner-day01.ps1
+. ../shared/env/learner-days-2-and-3.ps1
+
+# 3. Verify target and confirm orderdesk-v3.zip is present
 ../shared/env/Test-Day01Target.ps1
+if (!(Test-Path ./orderdesk-v3.zip)) { throw 'orderdesk-v3.zip not found in day-02/' }
+
+# 4. Deploy OrderDesk V3 zip and configure SQL/Blob App Settings safely via JSON
 az webapp deploy -g $RG -n $App --src-path ./orderdesk-v3.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw 'Deploy failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:$SqlServer.database.windows.net,1433;Database=$Db;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
@@ -214,6 +230,8 @@ az webapp config appsettings set -g $RG -n $App --settings "@appsettings.tmp.jso
 $setExit = $LASTEXITCODE
 Remove-Item ./appsettings.tmp.json -ErrorAction SilentlyContinue
 if ($setExit -ne 0) { throw 'App settings update failed; stop and consult trainer' }
+
+# 5. Wait for restart and verify live SQL & Blob endpoints
 python3 ../shared/testing/wait_readiness.py $AppUrl --phase data
 if ($LASTEXITCODE -ne 0) { throw 'HOLD: integrated data readiness failed' }
 Invoke-RestMethod "$AppUrl/api/orders"
@@ -230,8 +248,15 @@ Invoke-RestMethod "$AppUrl/api/document"
 <details>
 <summary>Exact filled-in command example — Group 1 (`user01`)</summary>
 
+> **Run in:** **Azure Cloud Shell (PowerShell)** *(self-contained — works from any directory)*
+
 ```powershell
 # Replace grp01 with grp02, grp03, or grp04 for other groups
+if (!(Test-Path "$HOME/azure-practical-training-3days-noida-2026")) {
+    git clone https://github.com/atingupta2005/azure-practical-training-3days-noida-2026.git "$HOME/azure-practical-training-3days-noida-2026"
+}
+Set-Location "$HOME/azure-practical-training-3days-noida-2026/day-02"
+git pull
 az webapp deploy -g grp01-rg -n grp01-nd26-app --src-path ./orderdesk-v3.zip --type zip
 if ($LASTEXITCODE -ne 0) { throw 'Deploy failed; stop and consult trainer' }
 $SqlConnection = "Server=tcp:grp01-nd26-sql.database.windows.net,1433;Database=orderdeskdb;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=15"
