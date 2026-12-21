@@ -164,6 +164,33 @@ proof.txt
 
 Your trainer pre-configured each group's App Service Managed Identity (e.g., `grp01-nd26-app`) with **`Storage Blob Data Reader`** on your Storage Account (e.g., `grp01nd26st`) and SQL **`SELECT`** on `dbo.Orders` in `orderdeskdb` (see [sql/03-app-access.template.sql](sql/03-app-access.template.sql) and [../shared/optional-resource-creation.md](../shared/optional-resource-creation.md)).
 
+<details>
+<summary>How your trainer pre-configured this (Group 1 example — already done, for learning)</summary>
+
+1. **Enable System-Assigned Managed Identity on the App Service**
+   - *Portal:* Open **`grp01-nd26-app`** → **Settings → Identity → System assigned → On → Save**.
+   - *CLI:*
+     ```powershell
+     az webapp identity assign -g grp01-rg -n grp01-nd26-app
+     ```
+2. **Grant `Storage Blob Data Reader` on the Storage Account (`grp01nd26st`)**
+   - *Portal:* Open **`grp01nd26st`** → **Access control (IAM) → + Add → Add role assignment** → Role: **`Storage Blob Data Reader`** → Assign access to: **Managed identity → App Service → `grp01-nd26-app`** → **Review + assign**.
+   - *CLI:*
+     ```powershell
+     $appPrincipalId = az webapp identity show -g grp01-rg -n grp01-nd26-app --query principalId -o tsv
+     $storageId = az storage account show -g grp01-rg -n grp01nd26st --query id -o tsv
+     az role assignment create --assignee-object-id $appPrincipalId --assignee-principal-type ServicePrincipal --role "Storage Blob Data Reader" --scope $storageId
+     ```
+3. **Grant SQL `SELECT` on `dbo.Orders` in `orderdeskdb`**
+   - *Azure Portal:* Open **`orderdeskdb`** → **Query editor** → sign in as the **Microsoft Entra ID admin** *(required for `FROM EXTERNAL PROVIDER`)* and run:
+     ```sql
+     CREATE USER [grp01-nd26-app] FROM EXTERNAL PROVIDER;
+     GRANT SELECT ON OBJECT::dbo.Orders TO [grp01-nd26-app];
+     ```
+   - *(Replace `grp01` with `grp02`–`grp04` for the other groups.)*
+
+</details>
+
 **What this step does (4 simple actions — NOT running SQL queries):**
 1. **`Test-Day01Target.ps1`** — Safety check confirming you are in the right subscription/group and targeting `grp0X-nd26-app` with Managed Identity enabled.
 2. **`az webapp deploy ... orderdesk-v3.zip`** — Uploads **OrderDesk V3** code to your App Service *(can also be done via Kudu Zip Push Deploy)*.
