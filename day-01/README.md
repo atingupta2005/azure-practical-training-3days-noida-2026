@@ -762,17 +762,72 @@ Open **Azure Portal → Virtual machines → your IIS Target VM → Connect → 
 Inspect the prepared `OrderDeskLab` site and verify both `v1` and `v2` folders exist under `C:\OrderDeskLab\`:
 
 ```powershell
-Import-Module WebAdministration
-Get-Website -Name OrderDeskLab | Select-Object Name,State,PhysicalPath,Bindings
-foreach ($file in @('C:\OrderDeskLab\v1\Default.aspx','C:\OrderDeskLab\v1\Web.config','C:\OrderDeskLab\v2\Default.aspx','C:\OrderDeskLab\v2\Web.config')) {
-    if (!(Test-Path $file -PathType Leaf)) { throw 'Missing approved IIS release files' }
+
+# Run PowerShell as Administrator
+
+$ErrorActionPreference = "Stop"
+
+$root   = "C:\OrderDeskLab"
+$zip    = "C:\OrderDeskLab.zip"
+$url    = "https://raw.githubusercontent.com/atingupta2005/azure-practical-training-3days-noida-2026/refs/heads/main/day-01/OrderDeskLab.zip"
+$appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+
+# 1. Install IIS and ASP.NET components
+Install-WindowsFeature Web-Server,Web-Asp-Net45,Web-Net-Ext45,Web-ISAPI-Ext,Web-ISAPI-Filter,Web-Default-Doc,Web-Static-Content -IncludeManagementTools
+
+# 2. Download and extract lab files
+Invoke-WebRequest $url -OutFile $zip
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+Expand-Archive $zip -DestinationPath $root -Force
+
+# 3. Verify application files
+if (!(Test-Path "$root\v1\Default.aspx") -or !(Test-Path "$root\v2\Default.aspx")) {
+    throw "Required application files are missing."
 }
-$originalPath = (Get-Item 'IIS:\Sites\OrderDeskLab').physicalPath
+
+# 4. Configure IIS
+Set-Service W3SVC -StartupType Automatic
+Start-Service W3SVC
+
+$sites = & $appcmd list sites
+
+if ($sites -match 'SITE "Default Web Site"') {
+    & $appcmd stop site "Default Web Site"
+    & $appcmd delete site "Default Web Site"
+}
+
+if ($sites -match 'SITE "OrderDeskLab"') {
+    & $appcmd stop site "OrderDeskLab"
+    & $appcmd delete site "OrderDeskLab"
+}
+
+& $appcmd set apppool "DefaultAppPool" /managedRuntimeVersion:v4.0 /managedPipelineMode:Integrated
+& $appcmd add site /name:"OrderDeskLab" /bindings:"http/*:80:" /physicalPath:"$root\v1"
+
+# 5. Grant application read access
+icacls $root /grant "IIS AppPool\DefaultAppPool:(OI)(CI)RX" /T /C | Out-Null
+
+# 6. Allow HTTP through Windows Firewall
+if (!(Get-NetFirewallRule -DisplayName "OrderDeskLab HTTP" -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName "OrderDeskLab HTTP" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow | Out-Null
+}
+
+# 7. Restart IIS and test
+iisreset
+
+$response = Invoke-WebRequest "http://localhost/Default.aspx" -UseBasicParsing
+
+if ($response.StatusCode -ne 200 -or $response.Content -notmatch "Release: v1") {
+    throw "OrderDeskLab verification failed."
+}
+
+Write-Host "SUCCESS: OrderDeskLab is running. Release v1 is accessible at http://localhost/Default.aspx" -ForegroundColor Green
 ```
 
 Switch IIS to `v1` and check it locally:
 ```powershell
-Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v1'
+& "$env:windir\System32\inetsrv\appcmd.exe" set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v2"
+iisreset
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
@@ -783,7 +838,8 @@ OrderDesk Legacy | Release: v1 | Status: Running
 
 Now switch IIS to `v2`, check locally, and also verify from your **Client Test VM (Bastion)** using `Invoke-WebRequest "http://$TargetDNS/Default.aspx" -UseBasicParsing`:
 ```powershell
-Set-ItemProperty 'IIS:\Sites\OrderDeskLab' -Name physicalPath -Value 'C:\OrderDeskLab\v2'
+& "$env:windir\System32\inetsrv\appcmd.exe" set vdir "OrderDeskLab/" /physicalPath:"C:\OrderDeskLab\v2"
+iisreset
 (Invoke-WebRequest 'http://localhost/Default.aspx' -UseBasicParsing).Content
 ```
 
