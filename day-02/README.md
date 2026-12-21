@@ -43,7 +43,15 @@ cd ~/azure-practical-training-3days-noida-2026/day-02
 git pull
 ```
 
-  2. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-days-2-and-3.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
+  2. Check your active Azure subscription (if you have more than one, switch to **`MSDN`** before loading the group files):
+
+```powershell
+az account list --query "[].{name:name,id:id,isDefault:isDefault}" -o table
+# If MSDN is not default, switch with:
+az account set --subscription "MSDN"
+```
+
+  3. Copy your group's pre-filled non-secret config into `../shared/env/learner-day01.ps1` and `learner-days-2-and-3.ps1` *(replace `grp01` with `grp01`–`grp04` for your group)*:
 
 ```powershell
 Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1
@@ -215,8 +223,9 @@ if (!(Test-Path "$HOME/azure-practical-training-3days-noida-2026")) {
 Set-Location "$HOME/azure-practical-training-3days-noida-2026/day-02"
 git pull
 
-# 2. Check you are in the right subscription (if you have multiple, run: az account set --subscription "<SUBSCRIPTION-ID>")
-az account show --query "{name:name,id:id}" -o table
+# 2. Check you are in the right subscription (if you see multiple, switch to MSDN before loading env files)
+az account list --query "[].{name:name,id:id,isDefault:isDefault}" -o table
+az account set --subscription "MSDN"
 
 # 3. Ensure your group's env files exist & load them (replace grp01 with grp02..grp04 for other groups)
 if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/learner-day01.grp01.ps1 ../shared/env/learner-day01.ps1 }
