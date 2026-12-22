@@ -322,20 +322,23 @@ Expected output: `PASS health, version, orders, config, document`
 
 ### 2. Simulate a dependency failure (30 min)
 
-> **Run in:** **Azure Portal** (`App Services` → `grp01-nd26-qa` → **Settings → Environment variables**)  
+> **Run in:** **Azure Portal** (`App Services` → `grp01-nd26-qa` → **Settings → Environment variables**) + **Browser**  
 > **Why:** Points `BLOB_URL` to a missing blob (`missing-training-file.txt`) to prove `/health` stays **`200`** while `/api/document` fails gracefully with **`503`**.  
 > **Who does this:** **Member 3 (Active Lead)**
 
 1. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables**.
-2. Click **`BLOB_URL`**, change `proof.txt` at the end to **`missing-training-file.txt`**, and click **Apply → Apply → Confirm**.
-3. Wait ~60s and check **`/health`** (**`HTTP 200`**) vs **`/api/document`** (**`HTTP 503`**) in your browser.
-4. Restore `BLOB_URL` back to **`proof.txt`**, click **Apply → Apply → Confirm**, and verify `/api/document` returns **`orderdesk-document-ok` (`200`)**.
-
-Expected output:
-```text
-Observed expected 503 and process health 200
-Restored and smoke passed at ...
-```
+2. Click **`BLOB_URL`**, change the value to:
+   `https://grp01nd26st.blob.core.windows.net/orders-docs/missing-training-file.txt` *(replace `grp01` for your group)*
+3. Click **Apply → Apply → Confirm** and wait **~90–120 seconds** for the app to restart.
+4. Open both URLs in your browser:
+   - **`https://grp01-nd26-qa.azurewebsites.net/health`** → **`HTTP 200`**: `{"status":"ok","release":"v3"}`
+   - **`https://grp01-nd26-qa.azurewebsites.net/api/document`** → **`HTTP 503`** *(blank/error page — dependency broken, app still alive)*
+5. Restore **`BLOB_URL`** back to:
+   `https://grp01nd26st.blob.core.windows.net/orders-docs/proof.txt`
+6. Click **Apply → Apply → Confirm**, wait **~90–120 seconds**, and refresh **`https://grp01-nd26-qa.azurewebsites.net/api/document`** → **`HTTP 200`**:
+   ```json
+   {"document":"orderdesk-document-ok\n"}
+   ```
 
 ---
 
