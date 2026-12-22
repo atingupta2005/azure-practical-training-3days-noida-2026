@@ -175,15 +175,18 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 3. **Azure Load Testing** *(managed cloud scale testing beyond `load.py`)*:
    - In the Azure Portal top search bar, search for **`Azure Load Testing`** (under **Azure App Testing**).
    - Click **+ Create** → **Resource group:** `grp01-rg` · **Name:** `grp01-lt` · **Location:** `Central India` → **Review + create → Create**.
-   - Once created, open **`grp01-lt`** → click **Create** (or **Tests → + Create → Create a quick test**).
-   - Fill in the **Quick test** form with safe classroom settings (protects `B1` from overload):
+   - Open **`grp01-lt`** → under **Get started**, click **Create** below **Create by adding HTTP requests**.
+   - On the **Create a URL-based test → Basics** tab:
+     - **Test name:** `orderdesk-qa-load`
+     - **Test description:** `Day 3 M09 QA load test`
+     - **Uncheck `Enable advanced settings`** *(starts checked by default — unchecking reveals the simple single-URL form)*
      - **Test URL:** `https://grp01-nd26-qa.azurewebsites.net/api/orders` *(replace `grp01` for your group)*
-     - **Number of virtual users:** `5`
-     - **Test duration (seconds):** `60`
-     - **Ramp-up time (seconds):** `10`
-   - Click **Run test** (takes ~2–3 minutes including engine startup).
+     - **Specify load:** Keep **`Virtual users`** selected
+     - **Number of virtual users:** Change `50` → **`5`** *(safe for `B1`)*
+     - **Test duration (seconds):** **`60`** · **Ramp-up time (seconds):** **`10`**
+   - Click **Review + create → Create** (starts the run automatically; takes ~2–3 minutes).
    - Review the **Client-side metrics** dashboard: **Total requests**, **Response time (avg / p90 / p95 / p99)**, **Error %** (confirm `0%`), and **Requests/sec**.
-   - *(Optional cleanup: leave the test run for evidence, then delete `grp01-lt` after Day 3 ends if not reused.)*
+   - *(Optional cleanup: delete `grp01-lt` after Day 3 ends if not reused.)*
 
 ---
 
