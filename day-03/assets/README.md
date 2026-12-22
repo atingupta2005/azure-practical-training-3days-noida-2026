@@ -1,6 +1,6 @@
 # Day 3 Assets
 
-Module diagrams, Portal monitoring/security captures, and test outputs used in the Day 3 lab guide (`M09`–`M12`, 19 PNGs).
+Module diagrams, Portal monitoring/security captures, and test outputs used in the Day 3 lab guide (`M09`–`M12`, 13 PNGs).
 
 | File | Purpose |
 |---|---|

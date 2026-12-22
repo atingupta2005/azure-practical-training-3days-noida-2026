@@ -69,8 +69,8 @@ PASS health, version, orders, config, document
 | Module | Active Lead (runs shared writes) | Other 4 teammates | What to verify |
 |---|---|---|---|
 | **M09** | **Member 1** (`load.py`) | Run `smoke.py`, complete UI browser checklist | `smoke.py`, UI checks, `load.py` (`errors=0`) |
-| **M10** | **Member 2** (`Error` / `Delay` script) | Run `queries.kql` in Portal Logs | `503` + `~1.2s` delay, `operation_Id`, restore |
-| **M11** | **Member 3** (`Dependency` script) | Audit HTTPS, Blob privacy, IAM, KV RBAC | RBAC/HTTPS OK, `/api/document` `503` → `200` |
+| **M10** | **Member 2** (flips `LAB_DEFECT` / `LAB_DELAY`) | Run `queries.kql` in Portal Logs | `503` + `~1.2s` delay, `operation_Id`, restore |
+| **M11** | **Member 3** (breaks & restores `BLOB_URL`) | Audit HTTPS, Blob privacy, IAM, KV RBAC | RBAC/HTTPS OK, `/api/document` `503` → `200` |
 | **M12** | **Member 4 & 5** (Deploy & fix) | Regression + KQL triage + **GO / HOLD** | Diagnose defect, fix, final **GO / HOLD** |
 
 See [expected outputs](reference/expected-outputs.md), [recovery guide](reference/recovery.md), [evidence sheet](reference/evidence.md), and [quick reference](reference/quick-reference.md) as needed.
@@ -346,6 +346,8 @@ Expected output: `PASS health, version, orders, config, document`
 
 ## M12 — End-to-End Release Assessment (120 min)
 
+> **Purpose:** This capstone release-readiness lab brings together **Day 2 CI/CD** (Jenkins deployment & artifact checks) and **Day 3 QA** (API/UI/load testing, App Insights KQL troubleshooting, security verification, and safe recovery). Instead of trusting `/health 200` alone, your group proves a release is truly healthy, diagnoses an injected production-like defect, recovers safely, and makes an evidence-backed **GO / HOLD** release decision.
+
 ![M12 End-to-End Assessment](assets/m12.png)
 ![Module 12 Release Assessment and GO/HOLD Flow](assets/m12-release-decision.png)
 
@@ -373,16 +375,16 @@ Expected output: `PASS health, version, orders, config, document`
 
 #### 1. Deploy known-good release (18 min)
 > **Run in:** **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`)
-1. Open **`orderdesk-qa-demo`** (or your group's configured **`orderdesk-qa-pipeline`**) → click **Build with Parameters**.
+1. Open **`orderdesk-qa-demo`** → click **Build with Parameters**. *(Do **not** run the unconfigured template `orderdesk-qa-pipeline`, which waits for placeholder agent label `REPLACE_WITH_ASSIGNED_AGENT_LABEL`.)*
 2. Keep **`FAIL_GATE = false`** → click **Build**.
 3. Confirm all stages turn **green** (`SUCCESS`) and note the **Build #**, **Git commit ID**, and **`orderdesk-v3.sha256`**.
 
 #### 2. Run regression checks (16 min)
 > **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/` + **Browser**
-1. Run `smoke.py` and `load.py` against `$QaUrl` (Group 1 example: `https://grp01-nd26-qa.azurewebsites.net`):
+1. Run `smoke.py` and `load.py` against `$QaUrl` *(Group 1 example: `https://grp01-nd26-qa.azurewebsites.net`)*:
    ```powershell
-   python3 ../shared/testing/smoke.py https://grp01-nd26-qa.azurewebsites.net
-   python3 ../shared/testing/load.py https://grp01-nd26-qa.azurewebsites.net
+   python3 ../shared/testing/smoke.py $QaUrl
+   python3 ../shared/testing/load.py $QaUrl
    ```
    Sample live output:
    ```text
@@ -429,4 +431,4 @@ Expected output: `PASS health, version, orders, config, document`
    - [ ] `load.py` prints `errors=0` (`error_pct=0`)
    - [ ] `/api/orders/999` returns `HTTP 404`
    - [ ] App Service `HTTPS only = On`, Blob containers **`Private`**, `SQL_CONNECTION` uses Managed Identity
-3. Post your group's final **`GO`** (all checks pass) or **`HOLD`** (any critical failure) in your `#group-0X` Mattermost channel with Build # and `mean_ms`.
+3. Record your decision in [reference/evidence.md](reference/evidence.md) and post your group's final **`GO`** (all checks pass) or **`HOLD`** (any critical failure) in your `#group-0X` Mattermost channel with Build # and `mean_ms`.
