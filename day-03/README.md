@@ -369,7 +369,7 @@ Expected output: `PASS health, version, orders, config, document`
 | **2. Regression suite** | 16 min | 20 | `python3 ../shared/testing/smoke.py $QaUrl`, browser UI check, `load.py $QaUrl` (`errors=0`) |
 | **3. Triage injected defect** | 22 min | 25 | Re-run `smoke.py $QaUrl`; check KQL + App Settings using table below |
 | **4. Fix or roll back** | 16 min | 20 | Restore bad App Setting or redeploy known-good `orderdesk-v3.zip` |
-| **5. Final GO / HOLD** | 12 min | 15 | Re-run `smoke.py` + browser UI check + `load.py`; record decision in `reference/evidence.md` |
+| **5. Final GO / HOLD** | 12 min | 15 | Re-run `smoke.py` + Browser UI check + `load.py`; confirm **GO / HOLD** |
 
 | Failing Check | Check First | Root Cause & Fix |
 |---|---|---|
@@ -449,5 +449,3 @@ Expected output: `PASS health, version, orders, config, document`
    - [ ] `/api/orders/999` returns `HTTP 404`
    - [ ] App Service `HTTPS only = On`, Blob containers **`Private`**, `SQL_CONNECTION` uses Managed Identity
 > **Why `GO / HOLD`?** Because this is a small lab app, once you fix the fault in Step 4 your group **will** finish at **`GO`**. We practice the **HOLD** concept because in real production teams, you never ship just because `/health` returns `200` — you declare **`HOLD`** while any check is broken (Step 3), fix it, re-run every check, and only then flip **`HOLD` → `GO`**.
-
-3. Record your decision in [reference/evidence.md](reference/evidence.md) and post your group's final **`GO`** (all checks pass) or **`HOLD`** (any critical failure) in your `#group-0X` Mattermost channel with Build # and `mean_ms`.
