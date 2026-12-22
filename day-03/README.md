@@ -365,3 +365,40 @@ Restored and smoke passed at ...
 | `/health` old `release` | `$QaUrl/health` + Jenkins console | Old ZIP deployed → redeploy `orderdesk-v3.zip` |
 
 > **Passing score:** `70/100` (any critical security or recovery failure = automatic **HOLD**). Redeploying a ZIP does **not** reset App Settings — fix settings explicitly.
+
+### Step-by-Step Instructions (`M12`)
+
+#### 1. Deploy known-good release (18 min)
+> **Run in:** **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`)
+1. Open **`orderdesk-qa-demo`** (or your group's configured **`orderdesk-qa-pipeline`**) and trigger a build with **`FAIL_GATE = false`**.
+2. Confirm all stages pass (**green**) and record the **Build #**, **Git commit ID**, and **`orderdesk-v3.sha256`**.
+
+#### 2. Run regression checks (16 min)
+> **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/` + **Browser**
+1. Run `smoke.py` and `load.py` against `$QaUrl` (e.g., `https://grp01-nd26-qa.azurewebsites.net`):
+   ```powershell
+   python3 ../shared/testing/smoke.py $QaUrl
+   python3 ../shared/testing/load.py $QaUrl
+   ```
+2. Complete the **Browser UI check** on `$QaUrl`: confirm **`OrderDesk` / `Release: v3`**, orders **`101 Ready` / `102 Pending`**, and negative **`/api/orders/999` → `404`**.
+
+#### 3. Triage the injected defect (22 min)
+> **Run in:** **Azure Cloud Shell** + **Azure Portal** (`grp01-ai` → **Monitoring → Logs** & `grp01-nd26-qa` → **Environment variables**)
+1. After your trainer injects the fault, re-run `python3 ../shared/testing/smoke.py $QaUrl` to identify which endpoint fails (`503` or slow latency).
+2. In **Azure Portal → `grp01-ai` → Monitoring → Logs**, run `requests` / `exceptions` (last 30 minutes) to confirm the exact error or latency spike.
+3. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables** and match against the triage table above.
+
+#### 4. Fix or roll back safely (16 min)
+> **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Settings → Environment variables**)
+1. Fix the root cause (for example: change `LAB_DEFECT` or `LAB_DELAY` back to `false`, restore `BLOB_URL` to `proof.txt`, or restore `TRAINING_MARKER`) → **Apply → Apply → Confirm**.
+2. Wait ~60 seconds for the App Service container to restart.
+
+#### 5. Re-verify & record GO / HOLD decision (12 min)
+> **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/`
+1. Re-run `smoke.py` and `load.py`:
+   ```powershell
+   python3 ../shared/testing/smoke.py $QaUrl
+   python3 ../shared/testing/load.py $QaUrl
+   ```
+2. Verify **`PASS health, version, orders, config, document`** and **`errors=0`**.
+3. Record **GO** (all checks pass + security verified) or **HOLD** (any critical failure) in your group's release notes / `#group-0X` Mattermost channel.
