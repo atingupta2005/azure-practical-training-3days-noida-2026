@@ -19,4 +19,3 @@ Module diagrams, Portal monitoring/security captures, and test outputs used in t
 | `m11-dependency-fault.png` | Output of `Invoke-QAExperiment.ps1 -Scenario Dependency` (`200 /health` vs `503 /api/document`) (`M11`) |
 | `m12.png` | Module 12 (End-to-end release assessment) workflow diagram |
 | `m12-release-decision.png` | Annotated Module 12 End-to-End Release Assessment & **GO / HOLD** Decision Flow |
-| `m12-triage-verification.png` | M12 triage → App Setting fix → regression → **GO** output (`M12`) |

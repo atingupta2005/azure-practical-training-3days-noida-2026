@@ -370,8 +370,6 @@ Restored and smoke passed at ...
 | `/api/orders` slow (`>1000 ms`) | `requests \| summarize avg(duration) by name` | `LAB_DELAY=true` → set `false` or delete |
 | `/health` old `release` | `$QaUrl/health` + Jenkins console | Old ZIP deployed → redeploy `orderdesk-v3.zip` |
 
-![M12 End-to-End Triage and GO](assets/m12-triage-verification.png)
-
 > **Passing score:** `70/100` (any critical security or recovery failure = automatic **HOLD**). Redeploying a ZIP does **not** reset App Settings — fix settings explicitly.
 
 ## End-of-Course Cleanup
