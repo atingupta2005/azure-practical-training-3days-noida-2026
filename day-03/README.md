@@ -10,7 +10,7 @@
 
 | Place | Pre-installed Tools | Use It For Today (`M09`–`M12`) |
 |---|---|---|
-| **Azure Cloud Shell (PowerShell 7)** ⭐ *Recommended* | `az`, PowerShell 7, `git`, `python3` | **All Day 3 CLI, `smoke.py`, `load.py`, and `Invoke-QAExperiment.ps1` commands** |
+| **Azure Cloud Shell (PowerShell 7)** ⭐ *Recommended* | `az`, PowerShell 7, `git`, `python3` | **All Day 3 CLI, `smoke.py`, and `load.py` commands** |
 | **Azure Portal (Incognito `Ctrl+Shift+N`)** | Web UI | `M10` App Insights **Failures / Performance / Logs (KQL)** · `M11` HTTPS, Storage & Key Vault audit |
 | **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`) | Web UI | `M12` Deploy known-good release |
 | **Dedicated Windows VM (`user01-vm`–`user20-vm`)** | Browser | Opening `$QaUrl`, Jenkins, and Azure Portal *(note: **`git` is NOT installed**)* |
@@ -240,8 +240,6 @@ Observed expected 503 and process health 200
 Restored and smoke passed at ...
 ```
 
-![M10 Error and Delay Experiment Output](assets/m10-experiments-output.png)
-
 ### 3. Investigate with KQL (40 min)
 
 > **How to reach this screen:** **Azure Portal** → search **Application Insights** → open **`grp01-ai`** *(replace `01` with your group)* → left menu: **Monitoring → Logs** *(if a **Queries** popup opens, click **×** to close it)*.  
@@ -338,8 +336,6 @@ Expected output:
 Observed expected 503 and process health 200
 Restored and smoke passed at ...
 ```
-
-![M11 Dependency Fault and Recovery](assets/m11-dependency-fault.png)
 
 ---
 
