@@ -244,8 +244,9 @@ Restored and smoke passed at ...
 
 ### 3. Investigate with KQL (40 min)
 
-> **Run in:** **Azure Portal** (`grp01-ai` → **Monitoring → Logs**)  
-> **Who does this:** **All 5 members** — set **Time range = Last 30 minutes**, paste **one query at a time**, click **Run**.
+> **How to reach this screen:** **Azure Portal** → search **Application Insights** → open **`grp01-ai`** *(replace `01` with your group)* → left menu: **Monitoring → Logs** *(if a **Queries** popup opens, click **×** to close it)*.  
+> **Why use Logs (KQL)?** The **Failures** and **Performance** charts show *summaries*; **Logs** lets you write exact **KQL (Kusto Query Language)** queries — similar to SQL for logs — to inspect individual requests, calculate **P95 latency**, and match a failing `503` request to its exact `.NET` exception using **`operation_Id`**.  
+> **Who does this:** **All 5 members** — set **Time range = Last 30 minutes**, switch the editor dropdown to **`KQL mode`** (if shown), paste **one query at a time**, and click **Run**.
 
 ![Azure Portal Application Insights Logs (KQL)](assets/portal-appinsights-logs.png)
 
