@@ -173,7 +173,17 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
    - Enter **Test name:** `orderdesk-qa-health`, **URL:** `https://grp01-nd26-qa.azurewebsites.net/health`, **Test frequency:** `5 minutes`, keep **Parse dependent requests** unchecked, and click **Create**.
    - After ~5 minutes, confirm green **`100%` Availability** chart appears.
 3. **Azure Load Testing** *(managed cloud scale testing beyond `load.py`)*:
-   - In the Azure Portal top search bar, open **Azure Load Testing** → **+ Create** *(optional walkthrough — inspect how **Quick test** accepts a single URL such as `https://grp01-nd26-qa.azurewebsites.net/api/orders` with virtual users & duration, producing unified p90/p95/error charts)*.
+   - In the Azure Portal top search bar, search for **`Azure Load Testing`** (under **Azure App Testing**).
+   - Click **+ Create** → **Resource group:** `grp01-rg` · **Name:** `grp01-lt` · **Location:** `Central India` → **Review + create → Create**.
+   - Once created, open **`grp01-lt`** → click **Create** (or **Tests → + Create → Create a quick test**).
+   - Fill in the **Quick test** form with safe classroom settings (protects `B1` from overload):
+     - **Test URL:** `https://grp01-nd26-qa.azurewebsites.net/api/orders` *(replace `grp01` for your group)*
+     - **Number of virtual users:** `5`
+     - **Test duration (seconds):** `60`
+     - **Ramp-up time (seconds):** `10`
+   - Click **Run test** (takes ~2–3 minutes including engine startup).
+   - Review the **Client-side metrics** dashboard: **Total requests**, **Response time (avg / p90 / p95 / p99)**, **Error %** (confirm `0%`), and **Requests/sec**.
+   - *(Optional cleanup: leave the test run for evidence, then delete `grp01-lt` after Day 3 ends if not reused.)*
 
 ---
 
