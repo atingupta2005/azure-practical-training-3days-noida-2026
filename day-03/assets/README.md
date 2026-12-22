@@ -4,9 +4,7 @@ Module diagrams, Portal monitoring/security captures, and test outputs used in t
 
 | File | Purpose |
 |---|---|
-| `m09-baseline-preflight.png` | Day 3 baseline check (`Test-QATarget.ps1`, `playwright`, `smoke.py $QaUrl`) |
 | `m09.png` | Module 9 (API, UI, integration & load testing) workflow diagram |
-| `m09-testing-outputs.png` | Annotated terminal outputs of `smoke.py`, `ui.py`, and 20-request `load.py` (`M09`) |
 | `m10.png` | Module 10 (Application Insights & KQL troubleshooting) workflow diagram |
 | `portal-appinsights-failures.png` | Annotated `grp01-ai` Application Insights **Failures** blade (`M10`) |
 | `portal-appinsights-performance.png` | Annotated `grp01-ai` Application Insights **Performance** blade (`M10`) |
@@ -21,4 +19,4 @@ Module diagrams, Portal monitoring/security captures, and test outputs used in t
 | `m11-dependency-fault.png` | Output of `Invoke-QAExperiment.ps1 -Scenario Dependency` (`200 /health` vs `503 /api/document`) (`M11`) |
 | `m12.png` | Module 12 (End-to-end release assessment) workflow diagram |
 | `m12-release-decision.png` | Annotated Module 12 End-to-End Release Assessment & **GO / HOLD** Decision Flow |
-| `m12-triage-verification.png` | M12 triage → App Setting fix → `smoke.py` + `ui.py` regression → **GO** output (`M12`) |
+| `m12-triage-verification.png` | M12 triage → App Setting fix → regression → **GO** output (`M12`) |
