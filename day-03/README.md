@@ -284,8 +284,6 @@ exceptions
 
 ![M10 KQL Correlation Output](assets/m10-kql-query-examples.png)
 
-*(If log ingestion is delayed, use [reference/telemetry-fallback.md](reference/telemetry-fallback.md).)*
-
 ### 4. Confirm recovery (20 min)
 
 > **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/`
