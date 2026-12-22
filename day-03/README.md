@@ -370,8 +370,9 @@ Restored and smoke passed at ...
 
 #### 1. Deploy known-good release (18 min)
 > **Run in:** **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`)
-1. Open **`orderdesk-qa-demo`** (or your group's configured **`orderdesk-qa-pipeline`**) and trigger a build with **`FAIL_GATE = false`**.
-2. Confirm all stages pass (**green**) and record the **Build #**, **Git commit ID**, and **`orderdesk-v3.sha256`**.
+1. Open **`orderdesk-qa-demo`** (or your group's configured **`orderdesk-qa-pipeline`**) → click **Build with Parameters**.
+2. Keep **`FAIL_GATE = false`** → click **Build**.
+3. Confirm all stages turn **green** (`SUCCESS`) and note the **Build #**, **Git commit ID**, and **`orderdesk-v3.sha256`**.
 
 #### 2. Run regression checks (16 min)
 > **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/` + **Browser**
@@ -380,18 +381,38 @@ Restored and smoke passed at ...
    python3 ../shared/testing/smoke.py $QaUrl
    python3 ../shared/testing/load.py $QaUrl
    ```
+   Expected output:
+   ```text
+   PASS health, version, orders, config, document
+   requests=20 errors=0 error_pct=0 mean_ms=... max_ms=... observed_rps=...
+   ```
 2. Complete the **Browser UI check** on `$QaUrl`: confirm **`OrderDesk` / `Release: v3`**, orders **`101 Ready` / `102 Pending`**, and negative **`/api/orders/999` → `404`**.
 
 #### 3. Triage the injected defect (22 min)
 > **Run in:** **Azure Cloud Shell** + **Azure Portal** (`grp01-ai` → **Monitoring → Logs** & `grp01-nd26-qa` → **Environment variables**)
-1. After your trainer injects the fault, re-run `python3 ../shared/testing/smoke.py $QaUrl` to identify which endpoint fails (`503` or slow latency).
-2. In **Azure Portal → `grp01-ai` → Monitoring → Logs**, run `requests` / `exceptions` (last 30 minutes) to confirm the exact error or latency spike.
-3. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables** and match against the triage table above.
+1. After your trainer injects a fault, re-run:
+   ```powershell
+   python3 ../shared/testing/smoke.py $QaUrl
+   ```
+   Expected failure output: `FAIL: HTTPError` (exit code `1`).
+2. Check **which endpoint failed** by opening `/health`, `/api/orders`, `/api/config`, and `/api/document` in your browser (or running `Invoke-RestMethod`).
+3. In **Azure Portal → `grp01-ai` → Monitoring → Logs** (*Last 30 minutes*), run:
+   ```kusto
+   requests
+   | where timestamp > ago(30m) and success == false
+   | project timestamp, name, resultCode, duration, operation_Id
+   | order by timestamp desc
+   ```
+4. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables** and match the broken setting (`LAB_DEFECT`, `LAB_DELAY`, `BLOB_URL`, `TRAINING_MARKER`, or `SQL_CONNECTION`) against the triage table above.
 
 #### 4. Fix or roll back safely (16 min)
 > **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Settings → Environment variables**)
-1. Fix the root cause (for example: change `LAB_DEFECT` or `LAB_DELAY` back to `false`, restore `BLOB_URL` to `proof.txt`, or restore `TRAINING_MARKER`) → **Apply → Apply → Confirm**.
-2. Wait ~60 seconds for the App Service container to restart.
+1. Restore the broken setting:
+   - **`LAB_DEFECT` / `LAB_DELAY`** → change `true` back to **`false`**
+   - **`BLOB_URL`** → change `missing-training-file.txt` back to **`proof.txt`**
+   - **`TRAINING_MARKER`** → restore `@Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`
+2. Click **Apply → Apply → Confirm** and wait ~60 seconds for the App Service container to restart.
+   *(If the deployed ZIP itself was broken, re-run Jenkins **`FAIL_GATE = false`** or `az webapp deploy` with `day-02/orderdesk-v3.zip`.)*
 
 #### 5. Re-verify & record GO / HOLD decision (12 min)
 > **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/`
@@ -400,5 +421,9 @@ Restored and smoke passed at ...
    python3 ../shared/testing/smoke.py $QaUrl
    python3 ../shared/testing/load.py $QaUrl
    ```
-2. Verify **`PASS health, version, orders, config, document`** and **`errors=0`**.
-3. Record **GO** (all checks pass + security verified) or **HOLD** (any critical failure) in your group's release notes / `#group-0X` Mattermost channel.
+2. Check every **GO / HOLD** box:
+   - [ ] `smoke.py` prints `PASS health, version, orders, config, document`
+   - [ ] `load.py` prints `errors=0` (`error_pct=0`)
+   - [ ] `/api/orders/999` returns `HTTP 404`
+   - [ ] App Service `HTTPS only = On`, Blob containers **`Private`**, `SQL_CONNECTION` uses Managed Identity
+3. Post your group's final **`GO`** (all checks pass) or **`HOLD`** (any critical failure) in your `#group-0X` Mattermost channel with Build # and `mean_ms`.
