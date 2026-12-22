@@ -302,6 +302,16 @@ Invoke-RestMethod "https://grp01-nd26-app.azurewebsites.net/api/document"
 
 You should see orders `101` (`Ready`) and `102` (`Pending`), plus `orderdesk-document-ok` from `/api/document`.
 
+> **If `/api/orders` keeps returning `HTTP 503` (while `/health` and `/api/document` return `200`):** the App's Managed Identity cannot read SQL yet. In **Azure Portal → `orderdeskdb` → Query editor**, sign in with **Microsoft Entra authentication** (the SQL Entra admin account) and run (Group 1 example):
+>
+> ```sql
+> CREATE USER [grp01-nd26-app] FROM EXTERNAL PROVIDER;
+> GRANT SELECT ON OBJECT::dbo.Orders TO [grp01-nd26-app];
+> SELECT Id, Status FROM dbo.Orders;
+> ```
+>
+> Then restart the app (`az webapp restart -g grp01-rg -n grp01-nd26-app`) and re-check `/api/orders`. *(`/api/config` returning `503` at this point is expected — it is fixed in `M06`.)*
+
 ![OrderDesk V3 Deploy and Data Verification](assets/m05-v3-deploy-output.png)
 
 Open `$AppUrl/` (e.g., `https://grp01-nd26-app.azurewebsites.net/`) in your browser to see the live **OrderDesk V3 Dashboard** with status cards and order search/filter:
