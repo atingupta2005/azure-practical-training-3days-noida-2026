@@ -44,8 +44,11 @@ if (!(Test-Path ../shared/env/learner-day01.ps1)) { Copy-Item ../shared/env/lear
 if (!(Test-Path ../shared/env/learner-days-2-and-3.ps1)) { Copy-Item ../shared/env/learner-days-2-and-3.grp01.ps1 ../shared/env/learner-days-2-and-3.ps1 }
 . ../shared/env/learner-day01.ps1
 . ../shared/env/learner-days-2-and-3.ps1
-# Default env files set $QaUrl='PENDING_AFTER_M07' until M07 finishes; fill it automatically from $QaApp
-if ($QaUrl -eq 'PENDING_AFTER_M07') { $QaUrl = "https://$QaApp.azurewebsites.net" }
+# Default env files set $QaUrl='PENDING_AFTER_M07' until M07 finishes; persist it into the file for Test-QATarget.ps1
+if ($QaUrl -eq 'PENDING_AFTER_M07') {
+    $QaUrl = "https://$QaApp.azurewebsites.net"
+    (Get-Content ../shared/env/learner-days-2-and-3.ps1) -replace 'PENDING_AFTER_M07', $QaUrl | Set-Content ../shared/env/learner-days-2-and-3.ps1 -Encoding utf8
+}
 
 # 3. Verify target is QA (never Day 1) and run baseline smoke test
 ../shared/env/Test-QATarget.ps1
