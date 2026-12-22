@@ -195,9 +195,18 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 ### 2. Run the Error and Delay experiments (40 min)
 
-> **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/` *(requires PowerShell 7 — do **not** run in Windows PowerShell 5.1)*  
-> **Why:** Injects `LAB_DEFECT=true` (`503`) and `LAB_DELAY=true` (`~1.2s`), sends telemetry traffic, and automatically restores healthy settings in `finally`.  
-> **Who does this:** **Member 2 (Active Lead)** runs one scenario at a time; **other teammates** watch **Failures** & **Performance** in Portal.
+> **Run in:** **Azure Portal UI** *(recommended to learn Azure)* — or use the automated **Cloud Shell** script below.  
+> **Who does this:** **Member 2 (Active Lead)** flips one flag at a time; **other teammates** watch **Failures** & **Performance** in `grp01-ai`.
+
+**Option A — Azure Portal UI (recommended):**
+1. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables**.
+2. Click **+ Add** (or edit existing) → **Name:** `LAB_DEFECT`, **Value:** `true` → **Apply → Apply → Confirm**.
+3. Wait ~60s, refresh **`https://grp01-nd26-qa.azurewebsites.net/api/orders`** (confirm **`HTTP 503`**) and **`/health`** (stays **`HTTP 200`**).
+4. Set **`LAB_DEFECT`** back to **`false`** → **Apply → Confirm**.
+5. Repeat with **`LAB_DELAY` = `true`** → refresh **`/api/orders`** (notice **`~1.2s` slowdown**) → set **`LAB_DELAY`** back to **`false`** → **Apply → Confirm**.
+
+<details>
+<summary>Option B — Automated script in Azure Cloud Shell (PowerShell 7)</summary>
 
 ```powershell
 # Initialize baseline flags once (required before running Invoke-QAExperiment.ps1)
@@ -209,6 +218,8 @@ az webapp config appsettings set -g $QaRG -n $QaApp --settings LAB_DEFECT=false 
 # 2. Delay experiment (/api/orders -> ~1200 ms latency)
 ./scripts/Invoke-QAExperiment.ps1 -Scenario Delay
 ```
+
+</details>
 
 Expected output:
 ```text
@@ -301,13 +312,24 @@ Expected output: `PASS health, version, orders, config, document`
 
 ### 2. Simulate a dependency failure (30 min)
 
-> **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/`  
-> **Why:** Temporarily points `BLOB_URL` to a missing blob (`missing-training-file.txt`) to prove `/health` stays **`200`** while `/api/document` fails gracefully with **`503`**, then restores and verifies `smoke.py`.  
+> **Run in:** **Azure Portal UI** *(recommended to learn Azure)* — or use the automated **Cloud Shell** script below.  
+> **Why:** Points `BLOB_URL` to a missing blob (`missing-training-file.txt`) to prove `/health` stays **`200`** while `/api/document` fails gracefully with **`503`**.  
 > **Who does this:** **Member 3 (Active Lead)**
+
+**Option A — Azure Portal UI (recommended):**
+1. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables**.
+2. Click **`BLOB_URL`**, change `proof.txt` at the end to **`missing-training-file.txt`**, and click **Apply → Apply → Confirm**.
+3. Wait ~60s and check **`/health`** (**`HTTP 200`**) vs **`/api/document`** (**`HTTP 503`**) in your browser.
+4. Restore `BLOB_URL` back to **`proof.txt`**, click **Apply → Apply → Confirm**, and verify `/api/document` returns **`orderdesk-document-ok` (`200`)**.
+
+<details>
+<summary>Option B — Automated script in Azure Cloud Shell (PowerShell 7)</summary>
 
 ```powershell
 ./scripts/Invoke-QAExperiment.ps1 -Scenario Dependency
 ```
+
+</details>
 
 Expected output:
 ```text
