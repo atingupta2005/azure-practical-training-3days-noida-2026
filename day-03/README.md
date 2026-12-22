@@ -393,22 +393,26 @@ Expected output: `PASS health, version, orders, config, document`
    ```
 2. Complete the **Browser UI check** on `$QaUrl`: confirm **`OrderDesk` / `Release: v3`**, orders **`101 Ready` / `102 Pending`**, and negative **`/api/orders/999` → `404`**.
 
-#### 3. Triage the injected defect (22 min)
-> **Run in:** **Azure Cloud Shell** + **Azure Portal** (`grp01-ai` → **Monitoring → Logs** & `grp01-nd26-qa` → **Environment variables**)
-1. After your trainer injects a fault, re-run:
+#### 3. Inject & triage a defect (22 min)
+> **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Environment variables** & `grp01-ai` → **Monitoring → Logs**) + **Azure Cloud Shell**
+1. **Inject a fault (self-service — pick ONE):** **Member 4 or 5** opens **App Services → `grp01-nd26-qa` → Settings → Environment variables**, applies **one** change below, clicks **Apply → Apply → Confirm**, and waits **~90–120 seconds**:
+   - **Option:** set **`LAB_DEFECT`** = **`true`** *(causes `/api/orders` → `503`)*
+   - **Or:** change **`BLOB_URL`** ending from `proof.txt` to **`missing-training-file.txt`** *(causes `/api/document` → `503`)*
+   *(Team tip: let the rest of your group diagnose which fault you picked without telling them!)*
+2. Re-run `smoke.py` in **Azure Cloud Shell**:
    ```powershell
    python3 ../shared/testing/smoke.py $QaUrl
    ```
    Expected failure output: `FAIL: HTTPError` (exit code `1`).
-2. Check **which endpoint failed** by opening `/health`, `/api/orders`, `/api/config`, and `/api/document` in your browser (or running `Invoke-RestMethod`).
-3. In **Azure Portal → `grp01-ai` → Monitoring → Logs** (*Last 30 minutes*), run:
+3. Check **which endpoint failed** by opening `/health`, `/api/orders`, `/api/config`, and `/api/document` in your browser (or running `Invoke-RestMethod`).
+4. In **Azure Portal → `grp01-ai` → Monitoring → Logs** (*Last 30 minutes*), run:
    ```kusto
    requests
    | where timestamp > ago(30m) and success == false
    | project timestamp, name, resultCode, duration, operation_Id
    | order by timestamp desc
    ```
-4. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables** and match the broken setting (`LAB_DEFECT`, `LAB_DELAY`, `BLOB_URL`, `TRAINING_MARKER`, or `SQL_CONNECTION`) against the triage table above.
+5. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables** and match the broken setting (`LAB_DEFECT`, `LAB_DELAY`, `BLOB_URL`, `TRAINING_MARKER`, or `SQL_CONNECTION`) against the triage table above.
 
 #### 4. Fix or roll back safely (16 min)
 > **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Settings → Environment variables**)
