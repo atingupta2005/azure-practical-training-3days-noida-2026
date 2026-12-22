@@ -391,7 +391,10 @@ Expected output: `PASS health, version, orders, config, document`
    PASS health, version, orders, config, document
    requests=20 errors=0 error_pct=0 mean_ms=241.4 max_ms=359.0 observed_rps=2.04
    ```
-2. Complete the **Browser UI check** on `$QaUrl`: confirm **`OrderDesk` / `Release: v3`**, orders **`101 Ready` / `102 Pending`**, and negative **`/api/orders/999` → `404`**.
+2. Complete the **Browser UI check** *(Group 1 examples — replace `grp01` for your group)*:
+   - **`https://grp01-nd26-qa.azurewebsites.net`** — confirm header shows **`OrderDesk`** and **`Release: v3`**, and orders **`#101 Ready`** and **`#102 Pending`**
+   - **`https://grp01-nd26-qa.azurewebsites.net/api/orders`** — confirm JSON shows `101 Ready` and `102 Pending`
+   - **`https://grp01-nd26-qa.azurewebsites.net/api/orders/999`** — confirm negative check returns **`HTTP 404`** (`{"error":"Order 999 not found"}`)
 
 #### 3. Inject & triage a defect (22 min)
 > **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Environment variables** & `grp01-ai` → **Monitoring → Logs**) + **Azure Cloud Shell**
