@@ -58,6 +58,8 @@ Verified QA target: grp01-rg / grp01-nd26-qa
 PASS health, version, orders, config, document
 ```
 
+> **If `smoke.py` prints `FAIL: Order data mismatch`:** extra test rows were left in `dbo.Orders` during Day 2 `M05`. Re-run [../day-02/sql/02-reset.sql](../day-02/sql/02-reset.sql) in `orderdeskdb` so only `101 Ready` and `102 Pending` exist.
+
 ![Day 3 Baseline Check](assets/m09-baseline-preflight.png)
 
 ## Group Roles & Checkpoints
