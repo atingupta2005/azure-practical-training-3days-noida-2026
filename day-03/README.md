@@ -365,7 +365,3 @@ Restored and smoke passed at ...
 | `/health` old `release` | `$QaUrl/health` + Jenkins console | Old ZIP deployed → redeploy `orderdesk-v3.zip` |
 
 > **Passing score:** `70/100` (any critical security or recovery failure = automatic **HOLD**). Redeploying a ZIP does **not** reset App Settings — fix settings explicitly.
-
-## End-of-Course Cleanup
-
-Wait for your trainer before deleting or stopping Azure resources. Record your final evidence in [reference/evidence.md](reference/evidence.md) (never commit passwords or tokens).
