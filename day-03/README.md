@@ -85,7 +85,7 @@ See [expected outputs](reference/expected-outputs.md), [recovery guide](referenc
 
 ![M09 Azure Testing and QA](assets/m09.png)
 
-> **One-line tip:** Checking `/health` alone misses broken SQL/Key Vault/UI. `smoke.py` checks API contracts, `ui.py` checks real browser navigation, and `load.py` measures latency. *(In Production, set `ENABLE_QA_TOOLS=false` to hide the QA tabs.)*
+> **One-line tip:** Checking `/health` alone misses broken SQL/Key Vault/UI. `smoke.py` checks API contracts, the browser checklist verifies UI navigation, and `load.py` measures latency. *(In Production, set `ENABLE_QA_TOOLS=false` to hide the QA tabs.)*
 
 ### 1. API and integration test (35 min)
 
