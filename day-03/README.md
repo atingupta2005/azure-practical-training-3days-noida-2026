@@ -320,7 +320,7 @@ Expected output: `PASS health, version, orders, config, document`
 ![Azure Portal Storage Account IAM Role Assignments](assets/portal-storage-iam.png)
 
 3. **Key Vault (`grp01-nd26-kv`):** **Access configuration** → **Azure RBAC** enabled; **IAM** → `Key Vault Secrets User` assigned to your App Service Managed Identity.
-4. **Azure SQL (`orderdeskdb`):** Least-privilege `SELECT` / `db_datareader` for app identity (never `sqladmin` inside `SQL_CONNECTION`).
+4. **Azure SQL (`orderdeskdb`):** In **`grp01-nd26-qa` → Settings → Environment variables → `SQL_CONNECTION`**, confirm it uses **`Authentication=Active Directory Managed Identity`** — **no** `User ID=` / `Password=` or `sqladmin` credentials. *(Inside SQL, the app identity only has `SELECT` on `dbo.Orders`, not `db_owner`.)*
 
 ### 2. Simulate a dependency failure (30 min)
 
