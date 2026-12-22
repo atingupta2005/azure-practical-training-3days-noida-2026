@@ -105,6 +105,16 @@ python3 ../shared/testing/smoke.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Smoke failed; investigate before continuing' }
 ```
 
+<details>
+<summary><b>What do <code>smoke.py</code> and <code>load.py</code> actually do? (Click to view)</b></summary>
+
+| Script | What it checks under the hood |
+|---|---|
+| [`shared/testing/smoke.py`](../shared/testing/smoke.py) *(27 lines)* | Validates URL (`target_policy.py`), then calls `/health` (`status=ok`, `release=v3`), `/api/orders` (exact `101 Ready`, `102 Pending` via `order_contract.py`), `/api/config` (`configured=True` from Key Vault), and `/api/document` (`orderdesk-document-ok` from Blob). In Jenkins `--stub` mode it skips Key Vault/Blob; `--force-fail` deliberately returns exit code `1`. |
+| [`shared/testing/load.py`](../shared/testing/load.py) *(21 lines)* | Sends **20 sequential requests** to `/api/orders` (`0.25s` pause, `5s` timeout), checks HTTP `200` + valid order JSON each time, and prints `errors`, `error_pct`, `mean_ms`, `max_ms`, and `observed_rps` (exits `1` if `errors > 0`). |
+
+</details>
+
 Expected output:
 ```text
 status release
@@ -438,4 +448,6 @@ Expected output: `PASS health, version, orders, config, document`
    - [ ] `load.py` prints `errors=0` (`error_pct=0`)
    - [ ] `/api/orders/999` returns `HTTP 404`
    - [ ] App Service `HTTPS only = On`, Blob containers **`Private`**, `SQL_CONNECTION` uses Managed Identity
+> **Why `GO / HOLD`?** Because this is a small lab app, once you fix the fault in Step 4 your group **will** finish at **`GO`**. We practice the **HOLD** concept because in real production teams, you never ship just because `/health` returns `200` — you declare **`HOLD`** while any check is broken (Step 3), fix it, re-run every check, and only then flip **`HOLD` → `GO`**.
+
 3. Record your decision in [reference/evidence.md](reference/evidence.md) and post your group's final **`GO`** (all checks pass) or **`HOLD`** (any critical failure) in your `#group-0X` Mattermost channel with Build # and `mean_ms`.
