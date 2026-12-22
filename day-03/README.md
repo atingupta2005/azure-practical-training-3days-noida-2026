@@ -202,7 +202,7 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 > **Who does this:** **All 5 members**
 
 1. Open **Application Insights → `grp01-ai`** (use your group number).
-2. Click **Investigate → Failures** **(1)** → set **Time range** to **Last 30 minutes** → confirm baseline errors.
+2. Click **Investigate → Failures** **(1)** → confirm you are on the **Operations** tab **(2)** → set **Time range** to **Last 30 minutes** *(you can click **View in Logs** **(3)** at the top later to jump straight into KQL)*.
 
 ![Azure Portal Application Insights Failures](assets/portal-appinsights-failures.png)
 
