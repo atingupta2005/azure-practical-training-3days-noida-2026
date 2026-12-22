@@ -206,6 +206,19 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 ![Azure Portal Application Insights Failures](assets/portal-appinsights-failures.png)
 
+**How to read the `Failures` screen (tabs & sections):**
+
+| UI Control / Section | Plain-English Meaning |
+|---|---|
+| **`Server` / `Browser` toggle** | Switch between backend API errors (`Server` — what we use today) vs client-side JavaScript errors (`Browser`). |
+| **`Operations` tab** | Incoming API endpoints (e.g., `GET /api/orders`, `GET /favicon.ico`) showing **COUNT (FAILED)** vs total **COUNT**. |
+| **`Dependencies` tab** | Outgoing calls your app makes to **Azure SQL**, **Blob Storage**, or **Key Vault** — shows which backend dependency failed. |
+| **`Exceptions` tab** | Code exceptions thrown inside `.NET` (e.g., `InvalidOperationException` when `LAB_DEFECT=true`). |
+| **`Roles` tab** | Which App Service / instance generated the errors (useful when running multiple apps or scaled instances). |
+| **Red chart (`Failed request count`)** | Spikes whenever HTTP `4xx`/`5xx` responses happen (note: browser `GET /favicon.ico` or negative `/api/orders/999` `404`s appear here too — focus on **`5xx`** / `503`!). |
+| **Green chart (`Request count`)** | Total incoming traffic volume — jumps sharply during your **`M09` Azure Load Testing** run. |
+| **Right panel (`Top 3 response codes`, `exception types`, `failed dependencies`) + `2 Samples`** | Summarizes the exact error codes and lets you click **`N Samples`** to open the full End-to-end transaction trace (`operation_Id`). |
+
 3. Click **Investigate → Performance** **(1)** → record baseline **Avg / 95th** duration **(3)**.
 
 ![Azure Portal Application Insights Performance](assets/portal-appinsights-performance.png)
