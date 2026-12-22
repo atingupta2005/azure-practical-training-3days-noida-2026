@@ -376,14 +376,17 @@ Open `$AppUrl/` (e.g., `https://grp01-nd26-app.azurewebsites.net/`) in your brow
 <details>
 <summary>Optional: Set Key Vault secret and reference using Azure CLI</summary>
 
-> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/`  
-> **Why:** Creates the `training-marker` secret in Key Vault, wires `TRAINING_MARKER` as a Key Vault reference in App Service, and confirms `/api/config` returns `{"configured":true}`.
+> **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/` *(no slow Portal UI required)*  
+> **Why:** Creates the `training-marker` secret in Key Vault, wires `TRAINING_MARKER` as a Key Vault reference in App Service, restarts the app so the resolved secret is injected, and confirms `/api/config` returns `{"configured":true}`.
 
 ```powershell
 ../shared/env/Test-Day01Target.ps1
 az keyvault secret set --vault-name $Vault --name training-marker --value 'training-only-marker' --output none
-$Ref = "@Microsoft.KeyVault(SecretUri=https://$Vault.vault.azure.net/secrets/training-marker/)"
-az webapp config appsettings set -g $RG -n $App --settings "TRAINING_MARKER=$Ref" --output none
+$Ref = "@Microsoft.KeyVault(VaultName=$Vault;SecretName=training-marker)"
+@{ TRAINING_MARKER = $Ref } | ConvertTo-Json | Set-Content -Path ./kv.tmp.json -Encoding utf8
+az webapp config appsettings set -g $RG -n $App --settings "@kv.tmp.json" --output none
+Remove-Item ./kv.tmp.json -ErrorAction SilentlyContinue
+az webapp restart -g $RG -n $App --output none
 python3 ../shared/testing/wait_readiness.py $AppUrl --phase config
 Invoke-RestMethod "$AppUrl/api/config"
 ```
