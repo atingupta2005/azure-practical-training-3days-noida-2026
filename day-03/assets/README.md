@@ -7,7 +7,6 @@ Module diagrams, Portal monitoring/security captures, and test outputs used in t
 | `m09-baseline-preflight.png` | Day 3 baseline check (`Test-QATarget.ps1`, `playwright`, `smoke.py $QaUrl`) |
 | `m09.png` | Module 9 (API, UI, integration & load testing) workflow diagram |
 | `m09-testing-outputs.png` | Annotated terminal outputs of `smoke.py`, `ui.py`, and 20-request `load.py` (`M09`) |
-| `m09-ui-browser-check.png` | Headless Chromium UI check breakdown (`OrderDesk` → `View orders` → JSON) (`M09`) |
 | `m10.png` | Module 10 (Application Insights & KQL troubleshooting) workflow diagram |
 | `portal-appinsights-failures.png` | Annotated `grp01-ai` Application Insights **Failures** blade (`M10`) |
 | `portal-appinsights-performance.png` | Annotated `grp01-ai` Application Insights **Performance** blade (`M10`) |

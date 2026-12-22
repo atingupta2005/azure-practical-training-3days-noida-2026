@@ -143,8 +143,6 @@ PASS health, version, orders, config, document
 5. **Tab 3 (`3. QA Endpoint & Negative Runner`):** Click **GET /api/orders** (`200`), then **Negative: GET /api/orders/999 (404)** (`404`).
 6. Click **View orders** in the top navigation bar → confirm the browser opens `/api/orders` showing `101 Ready` and `102 Pending`.
 
-![Module 09 Browser UI Verification](assets/m09-ui-browser-check.png)
-
 <details>
 <summary>Optional: Automate the UI check with Playwright (<code>ui.py</code> — not required)</summary>
 
@@ -159,8 +157,6 @@ python3 ../shared/testing/ui.py $QaUrl
 Expected output: `PASS browser navigation and order data`
 
 </details>
-
-![Module 09 Browser UI Verification](assets/m09-ui-browser-check.png)
 
 ### 3. Short controlled load test (50 min)
 
