@@ -1,6 +1,6 @@
 # Day 3 Scripts
 
-PowerShell helper for reversible fault and latency experiments in `M10` & `M11`.
+Optional PowerShell helper for reversible fault and latency experiments (`day-03/README.md` uses the Azure Portal UI directly for `M10` & `M11`).
 
 | File | How It Works Behind the Scenes |
 |---|---|

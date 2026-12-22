@@ -69,7 +69,7 @@ PASS health, version, orders, config, document
 | Module | Active Lead (runs shared writes) | Other 4 teammates | What to verify |
 |---|---|---|---|
 | **M09** | **Member 1** (`load.py`) | Run `smoke.py`, complete UI browser checklist | `smoke.py`, UI checks, `load.py` (`errors=0`) |
-| **M10** | **Member 2** (flips `LAB_DEFECT` / `LAB_DELAY`) | Run `queries.kql` in Portal Logs | `503` + `~1.2s` delay, `operation_Id`, restore |
+| **M10** | **Member 2** (flips `LAB_DEFECT` / `LAB_DELAY`) | Run [kql/queries.kql](kql/queries.kql) in Portal Logs | `503` + `~1.2s` delay, `operation_Id`, restore |
 | **M11** | **Member 3** (breaks & restores `BLOB_URL`) | Audit HTTPS, Blob privacy, IAM, KV RBAC | RBAC/HTTPS OK, `/api/document` `503` → `200` |
 | **M12** | **Member 4 & 5** (Deploy & fix) | Regression + KQL triage + **GO / HOLD** | Diagnose defect, fix, final **GO / HOLD** |
 
@@ -240,15 +240,9 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 1. Open **App Services → `grp01-nd26-qa` → Settings → Environment variables**.
 2. Click **+ Add** (or edit existing) → **Name:** `LAB_DEFECT`, **Value:** `true` → **Apply → Apply → Confirm**.
-3. Wait ~60s, refresh **`https://grp01-nd26-qa.azurewebsites.net/api/orders`** (confirm **`HTTP 503`**) and **`/health`** (stays **`HTTP 200`**).
-4. Set **`LAB_DEFECT`** back to **`false`** → **Apply → Confirm**.
-5. Repeat with **`LAB_DELAY` = `true`** → refresh **`/api/orders`** (notice **`~1.2s` slowdown**) → set **`LAB_DELAY`** back to **`false`** → **Apply → Confirm**.
-
-Expected output:
-```text
-Observed expected 503 and process health 200
-Restored and smoke passed at ...
-```
+3. Wait **~90–120s**, refresh **`https://grp01-nd26-qa.azurewebsites.net/api/orders`** (confirm **`HTTP 503`**) and **`/health`** (stays **`HTTP 200`**: `{"status":"ok","release":"v3"}`).
+4. Set **`LAB_DEFECT`** back to **`false`** → **Apply → Apply → Confirm**.
+5. Repeat with **`LAB_DELAY` = `true`** → refresh **`/api/orders`** (notice **`~1.2s` slowdown**) → set **`LAB_DELAY`** back to **`false`** → **Apply → Apply → Confirm**.
 
 ### 3. Investigate with KQL (40 min)
 
@@ -317,11 +311,11 @@ Expected output: `PASS health, version, orders, config, document`
 > **Run in:** **Azure Portal**  
 > **Who does this:** **All 5 members** (Group 1 examples shown; replace `01` with your group)
 
-1. **App Service (`grp01-nd26-qa`):** **Identity** → `System assigned = On`; **Configuration** → `HTTPS only = On`, `Minimum Inbound TLS Version = 1.2`.
+1. **App Service (`grp01-nd26-qa`):** **Identity** → `System assigned = On`; **Configuration** → `HTTPS only = On`, `Minimum Inbound TLS Version = 1.2`. *(Screenshot below shows `grp01-nd26-app`; check the same blade on `grp01-nd26-qa`.)*
 
 ![Azure Portal App Service Configuration HTTPS Only](assets/portal-appservice-https.png)
 
-2. **Storage (`grp01nd26st`):** **Containers** → `identity-proof` and `orders-docs` both **`Private`**; **Access control (IAM)** → `Storage Blob Data Reader` assigned only to Managed Identities (no account keys in App Settings).
+2. **Storage (`grp01nd26st`):** **Containers** → `identity-proof` and `orders-docs` both **`Private`**; **Access control (IAM)** → `Storage Blob Data Reader` assigned only to Managed Identities (no account keys in App Settings). *(Example below shows `grp01-iis`; confirm your `grp01-nd26-qa` Managed Identity is also listed.)*
 
 ![Azure Portal Storage Containers Private Access](assets/portal-storage-containers.png)
 

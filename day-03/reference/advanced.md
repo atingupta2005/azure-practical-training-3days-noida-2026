@@ -21,4 +21,4 @@ Correlate one failing `operation_Id` across `requests`, `exceptions`, and `trace
 - Explain why readiness/dependency probes belong in smoke tests while liveness probes stay lightweight.
 
 ## A12: Peer-Review Two Mock Release Candidates
-- Compare `release-evidence.txt`, `smoke.py`, `ui.py`, and `load.py` outputs from two candidate builds and write a 3-bullet **GO** or **HOLD** justification.
+- Compare `release-evidence.txt`, `smoke.py`, Browser UI check, and `load.py` outputs from two candidate builds and write a 3-bullet **GO** or **HOLD** justification.
