@@ -27,18 +27,19 @@ function WaitFault([string]$path){
     }
     return $false
 }
+$py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
 # Smoke writes output separately; exit status is authoritative.
-& python "$repoRoot/shared/testing/smoke.py" $QaUrl
+& $py "$repoRoot/shared/testing/smoke.py" $QaUrl
 if($LASTEXITCODE -ne 0){throw 'Baseline failed; no changes made'}
 $key='LAB_DEFECT';$good='false';$bad='true';$path='/api/orders'
 if($Scenario -eq 'Delay'){$key='LAB_DELAY'}
 if($Scenario -eq 'Dependency'){$key='BLOB_URL';$good="https://$Storage.blob.core.windows.net/$Container/proof.txt";$bad="https://$Storage.blob.core.windows.net/$Container/missing-training-file.txt";$path='/api/document'}
 # Read only the selected non-secret value. Do not print it.
 $actual=& az webapp config appsettings list -g $QaRG -n $QaApp --query "[?name=='$key'].value | [0]" -o tsv
-if($LASTEXITCODE -ne 0 -or $actual -ne $good){throw 'Expected baseline setting not present; no changes made'}
+if($LASTEXITCODE -ne 0 -or $actual -ne $good){throw "Expected baseline setting '$key=$good' not present. For LAB_DEFECT/LAB_DELAY run: az webapp config appsettings set -g $QaRG -n $QaApp --settings LAB_DEFECT=false LAB_DELAY=false"}
 foreach($flag in @('LAB_DEFECT','LAB_DELAY')){
     $flagValue=& az webapp config appsettings list -g $QaRG -n $QaApp --query "[?name=='$flag'].value | [0]" -o tsv
-    if($LASTEXITCODE -ne 0 -or $flagValue -ne 'false'){throw 'Both baseline flags must be false'}
+    if($LASTEXITCODE -ne 0 -or $flagValue -ne 'false'){throw "Baseline flag '$flag' must be 'false'. Run: az webapp config appsettings set -g $QaRG -n $QaApp --settings LAB_DEFECT=false LAB_DELAY=false"}
 }
 $baselineMs=0
 if($Scenario -eq 'Delay'){
@@ -56,7 +57,7 @@ try {
             Start-Sleep 5
         }
         if(!$observed){throw 'Delay not observed within window'}
-        & python "$repoRoot/shared/testing/load.py" $QaUrl
+        & $py "$repoRoot/shared/testing/load.py" $QaUrl
         if($LASTEXITCODE -ne 0){throw 'Delay test had errors'}
     } else {
         if(!(WaitFault $path)){throw 'Expected dependency failure with healthy V3 not observed'}
@@ -68,7 +69,7 @@ try {
     if($LASTEXITCODE -ne 0 -or $confirmed -ne $good){throw 'HOLD: restored setting not confirmed'}
     $restored=$false
     for($i=0;$i -lt 12;$i++){
-        & python "$repoRoot/shared/testing/smoke.py" $QaUrl
+        & $py "$repoRoot/shared/testing/smoke.py" $QaUrl
         if($LASTEXITCODE -eq 0){$restored=$true;break}
         Start-Sleep 5
     }
