@@ -133,14 +133,37 @@ PASS health, version, orders, config, document
 
 ### 2. Browser UI test (35 min)
 
-> **Run in:** **Dedicated Windows VM (`user01-vm`–`user20-vm`)** or laptop with Playwright/Chromium installed *(skip if Cloud Shell lacks Chromium)*  
-> **Who does this:** **Member 2 & 3** run `ui.py`; **all 5 members** verify the OrderDesk UI & **View orders** link
+> **Run in:** **Azure Cloud Shell** / **Apache Guacamole** (or any laptop/Windows VM) — **quick option:** if Playwright isn't installed, open `$QaUrl` in your browser, confirm the **`OrderDesk`** heading, and click **View orders** to verify `101 Ready` and `102 Pending`.  
+> **Who does this:** **1 member per group** runs `ui.py` (optional if Chromium isn't installed); **all 5 members** verify manually in browser.
 
 ```powershell
-python -c "import playwright; print('Playwright OK')"
-python ../shared/testing/ui.py $QaUrl
+python3 -c "import playwright; print('Playwright OK')"
+python3 ../shared/testing/ui.py $QaUrl
 if ($LASTEXITCODE -ne 0) { throw 'Browser test failed; ask trainer' }
 ```
+
+<details>
+<summary>First-time setup: Install Playwright & Chromium (no Git required on Windows VM)</summary>
+
+**Option A — Azure Cloud Shell (PowerShell) / Guacamole (Bash) *(fastest — repo already cloned)*:**
+```bash
+pip install --user playwright
+python3 -m playwright install chromium
+```
+
+**Option B — Dedicated Windows VM *(if Python/Playwright is not installed)*:**
+```powershell
+winget install -e --id Python.Python.3.12
+# Reopen PowerShell, then install Playwright + Chromium and download only the 3 test files:
+pip install playwright
+python -m playwright install chromium
+mkdir C:\day03-ui -Force | Out-Null; Set-Location C:\day03-ui
+$raw = "https://raw.githubusercontent.com/atingupta2005/azure-practical-training-3days-noida-2026/main/shared/testing"
+foreach ($f in 'ui.py','order_contract.py','target_policy.py') { Invoke-WebRequest "$raw/$f" -OutFile $f }
+python .\ui.py https://grp01-nd26-qa.azurewebsites.net   # Replace grp01 for your group
+```
+
+</details>
 
 Expected output: `PASS browser navigation and order data`
 
