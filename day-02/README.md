@@ -177,6 +177,8 @@ proof.txt
 5. Paste and click **Run** on [sql/02-reset.sql](sql/02-reset.sql) to seed the baseline rows (`101 Ready` and `102 Pending`).
 6. Practice resetting data: run `UPDATE dbo.Orders SET Status='Pending' WHERE Id=101;`, then run `02-reset.sql` again to watch row `101` return to `Ready`.
 
+> **Tip (if Azure Portal Query Editor is slow):** The `dbo.Orders` baseline rows (`101 Ready`, `102 Pending`) and Managed Identity `SELECT` grants are already pre-seeded across `grp01`–`grp04` — you can verify them directly in Step 3 via `/api/orders`.
+
 ### 3. Deploy OrderDesk V3 and verify live data
 
 > **Run in:** **Azure Cloud Shell (PowerShell)** inside `day-02/` *(do **not** paste PowerShell into Guacamole Bash or onto your Windows VM without Git)*  
@@ -223,6 +225,8 @@ GRANT SELECT ON OBJECT::dbo.Orders TO [grp01-nd26-app];
 4. **`wait_readiness.py` + `Invoke-RestMethod`** — Confirms `/api/orders` returns `101 Ready` / `102 Pending` from SQL and `/api/document` returns `orderdesk-document-ok` from Blob *(you can also open those URLs directly in your browser)*.
 
 **Run this block in:** **Azure Cloud Shell (PowerShell)** *(works even from a brand-new Cloud Shell window — it clones/pulls the repo, moves into `~/azure-practical-training-3days-noida-2026/day-02`, loads your `grp01` env files, deploys `day-02/orderdesk-v3.zip`, saves the 3 App Settings, and verifies live SQL & Blob responses)*
+
+> **Tip:** Right after `az webapp deploy` or `az webapp restart`, Linux `B1` containers take **~60–90 seconds** to cold-start — seeing a temporary `503` or timeout during the first minute is normal.
 
 ```powershell
 # 1. Make sure repo exists locally and step into day-02/ (where orderdesk-v3.zip lives)
@@ -341,7 +345,7 @@ Open `$AppUrl/` (e.g., `https://grp01-nd26-app.azurewebsites.net/`) in your brow
 
 ### 1. Store a secret in Key Vault and link it to App Service
 
-> **Run in:** **Azure Portal** (Key Vault + App Service), then any browser to open `$AppUrl/api/config`  
+> **Run in:** **Azure Portal** (Key Vault + App Service), then any browser to open `$AppUrl/api/config` *(if the Portal UI feels slow, jump straight to the **Optional CLI** block below — it uses JSON + restart and finishes in ~30 seconds)*  
 > **Who does this:** **Member 4 (Active Lead)** creates `training-marker` and sets `TRAINING_MARKER`; **Members 1, 2, 3, 5** verify the green resolved checkmark and open `$AppUrl/api/config` in browser
 
 1. In the **Azure Portal**, search for **Key vaults** and open your group's Key Vault (`$Vault`, e.g., `grp01-nd26-kv`).
@@ -495,6 +499,7 @@ Instead of clicking through 15 Portal screens manually for every environment (`D
 > **Why:** Generates `learner.auto.tfvars` with your subscription ID, downloads the `azurerm` provider (`init`), checks syntax (`validate`), and saves the previewed 2-resource plan (`qa.tfplan`) without creating anything yet.
 
 ```powershell
+if (!$CourseRoot) { $CourseRoot = "$HOME/azure-practical-training-3days-noida-2026/day-02" }
 Set-Location "$CourseRoot/terraform"
 if (!(Test-Path learner.auto.tfvars)) { Copy-Item grp01.tfvars.example learner.auto.tfvars }   # Use grp01..grp04 for your group
 $subId = az account show --query id -o tsv
