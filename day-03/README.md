@@ -13,7 +13,7 @@
 | **Azure Cloud Shell (PowerShell 7)** ⭐ *Recommended* | `az`, PowerShell 7, `git`, `python3` | **All Day 3 CLI, `smoke.py`, `load.py`, and `Invoke-QAExperiment.ps1` commands** |
 | **Azure Portal (Incognito `Ctrl+Shift+N`)** | Web UI | `M10` App Insights **Failures / Performance / Logs (KQL)** · `M11` HTTPS, Storage & Key Vault audit |
 | **Jenkins Web UI** (`https://azurelinuxvm.centralindia.cloudapp.azure.com/`) | Web UI | `M12` Deploy known-good release |
-| **Dedicated Windows VM (`user01-vm`–`user20-vm`)** | Browser + Playwright (if installed) | `M09` Optional `ui.py` browser test & viewing `$QaUrl` *(note: **`git` is NOT installed**)* |
+| **Dedicated Windows VM (`user01-vm`–`user20-vm`)** | Browser | Opening `$QaUrl`, Jenkins, and Azure Portal *(note: **`git` is NOT installed**)* |
 
 ### Group 1 Variable Reference (Replace `01` with `02`–`04` for your group)
 
@@ -70,7 +70,7 @@ PASS health, version, orders, config, document
 
 | Module | Active Lead (runs shared writes) | Other 4 teammates | What to verify |
 |---|---|---|---|
-| **M09** | **Member 1** (`load.py`) | Run `smoke.py`, check `$QaUrl` tabs, run `ui.py` | `smoke.py`, `ui.py`, `load.py` (`errors=0`) |
+| **M09** | **Member 1** (`load.py`) | Run `smoke.py`, complete UI browser checklist | `smoke.py`, UI checks, `load.py` (`errors=0`) |
 | **M10** | **Member 2** (`Error` / `Delay` script) | Run `queries.kql` in Portal Logs | `503` + `~1.2s` delay, `operation_Id`, restore |
 | **M11** | **Member 3** (`Dependency` script) | Audit HTTPS, Blob privacy, IAM, KV RBAC | RBAC/HTTPS OK, `/api/document` `503` → `200` |
 | **M12** | **Member 4 & 5** (Deploy & fix) | Regression + KQL triage + **GO / HOLD** | Diagnose defect, fix, final **GO / HOLD** |
@@ -133,39 +133,32 @@ PASS health, version, orders, config, document
 
 ### 2. Browser UI test (35 min)
 
-> **Run in:** **Azure Cloud Shell** / **Apache Guacamole** (or any laptop/Windows VM) — **quick option:** if Playwright isn't installed, open `$QaUrl` in your browser, confirm the **`OrderDesk`** heading, and click **View orders** to verify `101 Ready` and `102 Pending`.  
-> **Who does this:** **1 member per group** runs `ui.py` (optional if Chromium isn't installed); **all 5 members** verify manually in browser.
+> **Run in:** **Any Web Browser** (Chrome / Edge — **zero software install needed**)  
+> **Who does this:** **All 5 members** (complete this UI checklist on `$QaUrl`, e.g., `https://grp01-nd26-qa.azurewebsites.net`)
 
-```powershell
-python3 -c "import playwright; print('Playwright OK')"
-python3 ../shared/testing/ui.py $QaUrl
-if ($LASTEXITCODE -ne 0) { throw 'Browser test failed; ask trainer' }
-```
+1. Open `$QaUrl` and verify the header displays **`OrderDesk`** and **`Release: v3`**.
+2. **Tab 1 (`1. Live SQL Orders`):** Confirm green status cards (`Service Health`, `Key Vault Config`, `Blob Document`) and rows **`#101 Ready`** and **`#102 Pending`**.
+3. Type `101` into **Filter by Order ID** → confirm only `#101` shows; clear filter and click **Export CSV**.
+4. **Tab 2 (`2. Dependency SLA Inspector`):** Click **Re-measure SLA** and confirm all 4 rows show **`200`** with response times (`ms`).
+5. **Tab 3 (`3. QA Endpoint & Negative Runner`):** Click **GET /api/orders** (`200`), then **Negative: GET /api/orders/999 (404)** (`404`).
+6. Click **View orders** in the top navigation bar → confirm the browser opens `/api/orders` showing `101 Ready` and `102 Pending`.
+
+![Module 09 Browser UI Verification](assets/m09-ui-browser-check.png)
 
 <details>
-<summary>First-time setup: Install Playwright & Chromium (no Git required on Windows VM)</summary>
+<summary>Optional: Automate the UI check with Playwright (<code>ui.py</code> — not required)</summary>
 
-**Option A — Azure Cloud Shell (PowerShell) / Guacamole (Bash) *(fastest — repo already cloned)*:**
+Playwright is **optional** (the manual browser checklist above covers the UI testing topic). To run it automatically in **Cloud Shell / Guacamole**:
+
 ```bash
 pip install --user playwright
 python3 -m playwright install chromium
+python3 ../shared/testing/ui.py $QaUrl
 ```
-
-**Option B — Dedicated Windows VM *(if Python/Playwright is not installed)*:**
-```powershell
-winget install -e --id Python.Python.3.12
-# Reopen PowerShell, then install Playwright + Chromium and download only the 3 test files:
-pip install playwright
-python -m playwright install chromium
-mkdir C:\day03-ui -Force | Out-Null; Set-Location C:\day03-ui
-$raw = "https://raw.githubusercontent.com/atingupta2005/azure-practical-training-3days-noida-2026/main/shared/testing"
-foreach ($f in 'ui.py','order_contract.py','target_policy.py') { Invoke-WebRequest "$raw/$f" -OutFile $f }
-python .\ui.py https://grp01-nd26-qa.azurewebsites.net   # Replace grp01 for your group
-```
-
-</details>
 
 Expected output: `PASS browser navigation and order data`
+
+</details>
 
 ![Module 09 Browser UI Verification](assets/m09-ui-browser-check.png)
 
@@ -351,15 +344,15 @@ Restored and smoke passed at ...
 ![M12 End-to-End Assessment](assets/m12.png)
 ![Module 12 Release Assessment and GO/HOLD Flow](assets/m12-release-decision.png)
 
-> **Who does this:** **Member 4 & 5** (Jenkins deploy + fix/rollback) · **Member 1 & 2** (`smoke.py` + `ui.py` + `load.py`) · **Member 3** (KQL triage + **GO / HOLD** sign-off)
+> **Who does this:** **Member 4 & 5** (Jenkins deploy + fix/rollback) · **Member 1 & 2** (`smoke.py` + browser UI checklist + `load.py`) · **Member 3** (KQL triage + **GO / HOLD** sign-off)
 
 | Step | Time | Marks | Run & Verify |
 |---|---:|---:|---|
 | **1. Deploy release** | 18 min | 20 | Jenkins `FAIL_GATE=false`; record Build #, Git commit, SHA256 |
-| **2. Regression suite** | 16 min | 20 | `python3 ../shared/testing/smoke.py $QaUrl`, `ui.py $QaUrl`, `load.py $QaUrl` (`errors=0`) |
+| **2. Regression suite** | 16 min | 20 | `python3 ../shared/testing/smoke.py $QaUrl`, browser UI check, `load.py $QaUrl` (`errors=0`) |
 | **3. Triage injected defect** | 22 min | 25 | Re-run `smoke.py $QaUrl`; check KQL + App Settings using table below |
 | **4. Fix or roll back** | 16 min | 20 | Restore bad App Setting or redeploy known-good `orderdesk-v3.zip` |
-| **5. Final GO / HOLD** | 12 min | 15 | Re-run `smoke.py` + `ui.py` + `load.py`; record decision in `reference/evidence.md` |
+| **5. Final GO / HOLD** | 12 min | 15 | Re-run `smoke.py` + browser UI check + `load.py`; record decision in `reference/evidence.md` |
 
 | Failing Check | Check First | Root Cause & Fix |
 |---|---|---|
