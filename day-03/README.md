@@ -143,20 +143,6 @@ PASS health, version, orders, config, document
 5. **Tab 3 (`3. QA Endpoint & Negative Runner`):** Click **GET /api/orders** (`200`), then **Negative: GET /api/orders/999 (404)** (`404`).
 6. Click **View orders** in the top navigation bar → confirm the browser opens `/api/orders` showing `101 Ready` and `102 Pending`.
 
-<details>
-<summary>Optional: Automate the UI check with Playwright (<code>ui.py</code> — not required)</summary>
-
-Playwright is **optional** (the manual browser checklist above covers the UI testing topic). To run it automatically in **Cloud Shell / Guacamole**:
-
-```bash
-pip install --user playwright
-python3 -m playwright install chromium
-python3 ../shared/testing/ui.py $QaUrl
-```
-
-Expected output: `PASS browser navigation and order data`
-
-</details>
 
 ### 3. Short controlled load test (50 min)
 
@@ -181,7 +167,7 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 - **App Service Health Check** (`Monitoring → Health check` → `/health`) removes unhealthy instances automatically.
 - **Application Insights Availability Tests** (`Investigate → Availability`) run global synthetic ping checks.
-- **Azure Load Testing / Microsoft Playwright Workspaces** scale `load.py` and `ui.py` natively in Azure.
+- **Azure Load Testing** scales `load.py` natively in Azure with unified telemetry charts.
 
 </details>
 
