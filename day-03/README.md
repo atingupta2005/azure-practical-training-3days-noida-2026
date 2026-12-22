@@ -376,15 +376,15 @@ Restored and smoke passed at ...
 
 #### 2. Run regression checks (16 min)
 > **Run in:** **Azure Cloud Shell (PowerShell 7)** inside `day-03/` + **Browser**
-1. Run `smoke.py` and `load.py` against `$QaUrl` (e.g., `https://grp01-nd26-qa.azurewebsites.net`):
+1. Run `smoke.py` and `load.py` against `$QaUrl` (Group 1 example: `https://grp01-nd26-qa.azurewebsites.net`):
    ```powershell
-   python3 ../shared/testing/smoke.py $QaUrl
-   python3 ../shared/testing/load.py $QaUrl
+   python3 ../shared/testing/smoke.py https://grp01-nd26-qa.azurewebsites.net
+   python3 ../shared/testing/load.py https://grp01-nd26-qa.azurewebsites.net
    ```
-   Expected output:
+   Sample live output:
    ```text
    PASS health, version, orders, config, document
-   requests=20 errors=0 error_pct=0 mean_ms=... max_ms=... observed_rps=...
+   requests=20 errors=0 error_pct=0 mean_ms=241.4 max_ms=359.0 observed_rps=2.04
    ```
 2. Complete the **Browser UI check** on `$QaUrl`: confirm **`OrderDesk` / `Release: v3`**, orders **`101 Ready` / `102 Pending`**, and negative **`/api/orders/999` → `404`**.
 
@@ -407,11 +407,11 @@ Restored and smoke passed at ...
 
 #### 4. Fix or roll back safely (16 min)
 > **Run in:** **Azure Portal** (`grp01-nd26-qa` → **Settings → Environment variables**)
-1. Restore the broken setting:
+1. Restore the broken setting (Group 1 examples — replace `grp01` for your group):
    - **`LAB_DEFECT` / `LAB_DELAY`** → change `true` back to **`false`**
-   - **`BLOB_URL`** → change `missing-training-file.txt` back to **`proof.txt`**
-   - **`TRAINING_MARKER`** → restore `@Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`
-2. Click **Apply → Apply → Confirm** and wait ~60 seconds for the App Service container to restart.
+   - **`BLOB_URL`** → `https://grp01nd26st.blob.core.windows.net/orders-docs/proof.txt`
+   - **`TRAINING_MARKER`** → `@Microsoft.KeyVault(VaultName=grp01-nd26-kv;SecretName=training-marker)`
+2. Click **Apply → Apply → Confirm** and wait **~90–120 seconds** for the `B1` container to restart *(brief `503` or timeout during restart is normal)*.
    *(If the deployed ZIP itself was broken, re-run Jenkins **`FAIL_GATE = false`** or `az webapp deploy` with `day-02/orderdesk-v3.zip`.)*
 
 #### 5. Re-verify & record GO / HOLD decision (12 min)
