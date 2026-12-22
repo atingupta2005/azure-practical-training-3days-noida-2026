@@ -64,8 +64,6 @@ PASS health, version, orders, config, document
 
 > **If `smoke.py` prints `FAIL: Order data mismatch`:** extra test rows were left in `dbo.Orders` during Day 2 `M05`. Re-run [../day-02/sql/02-reset.sql](../day-02/sql/02-reset.sql) in `orderdeskdb` so only `101 Ready` and `102 Pending` exist.
 
-![Day 3 Baseline Check](assets/m09-baseline-preflight.png)
-
 ## Group Roles & Checkpoints
 
 | Module | Active Lead (runs shared writes) | Other 4 teammates | What to verify |
@@ -129,8 +127,6 @@ orderdesk-document-ok
 PASS health, version, orders, config, document
 ```
 
-![Module 09 Testing Outputs](assets/m09-testing-outputs.png)
-
 ### 2. Browser UI test (35 min)
 
 > **Run in:** **Any Web Browser** (Chrome / Edge — **zero software install needed**)  
@@ -162,14 +158,22 @@ requests=20 errors=0 error_pct=0 mean_ms=237.5 max_ms=485.0 observed_rps=2.05
 
 **Pass criteria:** `errors=0` (`error_pct=0%`), `mean_ms < 500 ms`, `max_ms < 1000 ms`.
 
-<details>
-<summary>Optional read: Built-in Azure QA & testing services</summary>
+### 4. Built-in Azure QA & testing services (Azure Portal)
 
-- **App Service Health Check** (`Monitoring → Health check` → `/health`) removes unhealthy instances automatically.
-- **Application Insights Availability Tests** (`Investigate → Availability`) run global synthetic ping checks.
-- **Azure Load Testing** scales `load.py` natively in Azure with unified telemetry charts.
+> **Run in:** **Azure Portal** (Incognito `Ctrl+Shift+N`)  
+> **Who does this:** **All 5 members** (Group 1 examples shown; replace `01` with your group)
 
-</details>
+1. **App Service Health Check** *(auto-removes unhealthy instances)*:
+   - Open **App Services → `grp01-nd26-qa` → Monitoring → Health check**.
+   - Check **Enable**, set **Path** to **`/health`**, and click **Save**.
+   - Wait 1–2 minutes and refresh to confirm instance status shows **`Healthy`**.
+2. **Application Insights Availability Test** *(synthetic global uptime monitoring)*:
+   - Open **Application Insights → `grp01-ai` → Investigate → Availability**.
+   - Click **+ Add Standard test**.
+   - Enter **Test name:** `orderdesk-qa-health`, **URL:** `https://grp01-nd26-qa.azurewebsites.net/health`, **Test frequency:** `5 minutes`, keep **Parse dependent requests** unchecked, and click **Create**.
+   - After ~5 minutes, confirm green **`100%` Availability** chart appears.
+3. **Azure Load Testing** *(managed cloud scale testing beyond `load.py`)*:
+   - In the Azure Portal top search bar, open **Azure Load Testing** → **+ Create** *(optional walkthrough — inspect how **Quick test** accepts a single URL such as `https://grp01-nd26-qa.azurewebsites.net/api/orders` with virtual users & duration, producing unified p90/p95/error charts)*.
 
 ---
 
